@@ -150,7 +150,7 @@
 
     switch (e.state) {
       case 'idle':
-        stop(true); e.angle = 0;
+        stop(true);
         if (d < T.detect) {
           e.state = 'chase'; e.cd = time + 950;
           this.toast(warden ? 'The Ashen Warden awakens. Water cools its flame!' : 'The Gloomroot awakens. Wind cuts rot!');
@@ -158,7 +158,7 @@
         break;
       case 'chase': {
         /* a slow, heavy stalk with a visible wind-up in the body language */
-        go(a, spd * (e.p2 ? 1.08 : 1)); e.angle *= 0.55;
+        go(a, spd * (e.p2 ? 1.08 : 1));
         if (d < e.r + 10 && vuln) this.hurtPlayer(time, e, e.touch);
         if (time > e.cd) {
           let pat;
@@ -173,8 +173,7 @@
         break;
       }
       case 'windup':
-        stop(); e.angle = Math.sin(time / 34) * 0.045;
-        Math.floor(time / 65) % 2 ? e.setTint(warden ? 0xffb35a : 0xd98cff) : e.clearTint();
+        stop(); e.setTint(warden ? 0xffb35a : 0xd98cff); // Stage 13.1: steady telegraph tint; pose frames carry the wind-up
         if (time < e.until - 160) { e.aim = a; e.castAngle = a; }
         if (time >= e.until) {
           e.clearTint();
@@ -218,7 +217,6 @@
       case 'dash': {
         const dashK = (time - e.dashAt) / (e.until - e.dashAt);
         e.setVelocity(Math.cos(e.dashAim) * (e.p2 ? 390 : 350), Math.sin(e.dashAim) * (e.p2 ? 390 : 350));
-        e.angle = Math.sin(time / 26) * 0.05;
         if (time > (e.trailAt || 0)) {
           e.trailAt = time + 62;
           this.sparks(e.x, e.y + 4, 0xff8a3a, 5, 30);
@@ -226,7 +224,7 @@
         }
         if (d < e.r + 15 && vuln) { this.hurtPlayer(time, e, e.dmg); e.dashHit = true; }
         if (time >= e.until) {
-          e.setVelocity(0, 0); e.angle = 0; e.state = 'recover'; e.until = time + (e.p2 ? 820 : 1080);
+          e.setVelocity(0, 0); e.state = 'recover'; e.until = time + (e.p2 ? 820 : 1080);
           if (e.dashHit) this.dustBurst(e.x, e.y + 8, 0xffb07a, 8);
         }
         break;

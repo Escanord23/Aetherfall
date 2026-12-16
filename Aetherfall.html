@@ -142,6 +142,34 @@ const TYPES = {
   ashenwarden: { hp: 440, spd: 42, r: 23, tex: 64, dmg: 24, touch: 9, detect: 300, weakMult: 1.8, armor: 0.8, kbMul: 0.2, slam: 105, wind: 700, rec: 850, boss: 1 }
 };
 const TYPE_KEYS = ['slime', 'spitter', 'dasher', 'brute']; // random-spawn pool (bosses are placed by story data)
+/* ===== STAGE 13.1: MONSTER ANIMATION SETS =====
+   Each species has its own frames: idle, move (walk/prowl), run (chase), prep (attack wind-up),
+   atk (strike), rec (recover), hurt (damage) and def (defeat). Bosses have no run except the Warden's charge. */
+const EN_FR = {
+  slime:       { idle: 4, move: 4, run: 4, prep: 2, atk: 3, rec: 2, hurt: 2, def: 3 },
+  spitter:     { idle: 4, move: 4, run: 4, prep: 2, atk: 3, rec: 2, hurt: 2, def: 3 },
+  dasher:      { idle: 4, move: 4, run: 4, prep: 2, atk: 3, rec: 2, hurt: 2, def: 3 },
+  brute:       { idle: 4, move: 4, prep: 2, atk: 3, rec: 2, hurt: 2, def: 4 },
+  gloomroot:   { idle: 4, move: 4, prep: 2, atk: 3, rec: 2, hurt: 2, def: 4 },
+  ashenwarden: { idle: 4, move: 4, run: 2, prep: 2, atk: 3, rec: 2, hurt: 2, def: 4 }
+};
+const EN_RATE = {
+  slime:       { idle: 5, move: 9, run: 14, prep: 4, atk: 15, rec: 4, hurt: 10, def: 8 },
+  spitter:     { idle: 4.5, move: 7, run: 11, prep: 4, atk: 14, rec: 4, hurt: 10, def: 8 },
+  dasher:      { idle: 5, move: 10, run: 16, prep: 8, atk: 16, rec: 5, hurt: 12, def: 9 },
+  brute:       { idle: 3.5, move: 5.5, prep: 3, atk: 9, rec: 2.5, hurt: 8, def: 5 },
+  gloomroot:   { idle: 3.5, move: 4, prep: 3, atk: 8, rec: 2.5, hurt: 7, def: 4.5 },
+  ashenwarden: { idle: 4, move: 4.5, run: 12, prep: 3, atk: 9, rec: 2.5, hurt: 8, def: 4.5 }
+};
+const EN_BOSS_BASE = { gloomroot: 'gloomroot_earth', ashenwarden: 'ashen_warden' };
+const EN_SUF = { move: 'w', run: 'r', prep: 'p', atk: 'a', rec: 'c', hurt: 'h', def: 'd' };
+const enemyTexKey = (type, el, kind, i) => {
+  const base = EN_BOSS_BASE[type] || (type + '_' + el);
+  if (kind === 'idle') return i ? base + '_i' + i : base;
+  return base + '_' + EN_SUF[kind] + i;
+};
+const enemyAnimKey = (type, el, kind) => EN_BOSS_BASE[type] ? type + '-' + kind : type + '-' + kind + '-' + el;
+const enemyAnimMs = (type, kind) => ((EN_FR[type] && EN_FR[type][kind]) || 1) / ((EN_RATE[type] && EN_RATE[type][kind]) || 1) * 1000;
 
 /* ===== SAVE MODULE (localStorage, private to this page) ===== */
 const Save = {
@@ -896,68 +924,162 @@ class Boot extends Phaser.Scene {
       const im = this.textures.get(k).getSourceImage(), c = document.createElement('canvas'); c.width = 52; c.height = 44;
       c.getContext('2d').drawImage(im, 12, 56, 104, 88, 0, 0, 52, 44); window.ARMOR_ICONS[id] = c.toDataURL(); this.textures.remove(k);
     });
-    // Enemy palettes share the elemental accent, but each species has its own silhouette.
+    // Stage 13.1: enemy palettes share the elemental accent, but each species has its own silhouette AND its own frame set.
     Object.keys(EL).forEach(el => {
       const c = EL[el].col;
-      // Slime: rounded body, bright crest, eyes and mouth.
-      const slimeFrame = (key, step) => {
-        const squash = step ? 1 : 0;
-        g.fillStyle(0x15251d,0.3).fillEllipse(16,29,25,5);
-        g.fillStyle(c).fillEllipse(16,20+squash,25,18-squash*2);
-        g.fillStyle(0xffffff,0.42).fillEllipse(11,14+squash,8,5);
-        g.fillStyle(0xffffff,0.25).fillRect(7,20,3,2);
-        g.fillStyle(0x17313a).fillRect(10,19,3,4).fillRect(19,19,3,4).fillRect(14,25,5,2);
-        g.fillStyle(0xffffff,0.8).fillRect(11,19,1,1).fillRect(20,19,1,1);
-        g.lineStyle(1,0x1d3430,0.8).strokeEllipse(16,20+squash,25,18-squash*2);
-        g.generateTexture(key,32,32); g.clear();
+      const put = (key, w, h) => { g.generateTexture(key, w, h); g.clear(); };
+      const bake = (type, art, D) => {
+        D.idle.forEach((o, i) => art(i ? type + '_' + el + '_i' + i : type + '_' + el, o));
+        Object.keys(EN_SUF).forEach(k => { (D[k] || []).forEach((o, i) => art(type + '_' + el + '_' + EN_SUF[k] + i, o)); });
+        if (D.move) art(type + '_' + el + '_walk', D.move[1]); // legacy alias
       };
-      slimeFrame('slime_'+el,0); slimeFrame('slime_'+el+'_walk',1);
-      // Spitter: little rooted bog-creature with a bulb, leaf horns and a glowing mouth.
-      const spitterFrame = (key, step) => {
-        g.fillStyle(0x17251d,0.35).fillEllipse(16,29,23,5);
-        g.fillStyle(0x344c35).fillRect(9,21,14,9);
-        g.fillStyle(c).fillEllipse(16,19,19,18);
-        g.fillStyle(0x4e8050).fillTriangle(8,15,3,4,14,11).fillTriangle(24,15,29,4,18,11);
-        g.fillStyle(0x9acb79).fillRect(7,16,3,5).fillRect(22,16,3,5);
-        g.fillStyle(0x25313a).fillRect(11,18,3,4).fillRect(19,18,3,4);
-        g.fillStyle(0xffdf83).fillRect(13,25,6,3);
-        g.fillStyle(c).fillCircle(16,8-step,5);
-        g.fillStyle(0xffffff,0.7).fillRect(14,5-step,2,2);
-        g.fillStyle(0x5b4631).fillRect(10,28,4,3).fillRect(18,28,4,3);
-        g.generateTexture(key,32,34); g.clear();
+      /* ---- Slime: soft blob. Squash and stretch, bounce, blink. ---- */
+      const slimeArt = (key, o) => {
+        const oy = o.lift || 0, W = 25 * (o.w || 1), H = 18 * (o.h || 1), cx = 16 + (o.x || 0), cy = 29 - H / 2 - oy;
+        g.fillStyle(0x15251d, 0.3 * (1 - Math.min(0.55, oy / 16))).fillEllipse(16, 29, 25 * (1 - Math.min(0.22, oy / 32)), 5);
+        g.fillStyle(c).fillEllipse(cx, cy, W, H);
+        g.fillStyle(0xffffff, 0.42).fillEllipse(cx - 5 - (o.x || 0) * 0.6, cy - H * 0.3, 8 * (o.w || 1), 5 * Math.min(1.25, o.h || 1));
+        g.fillStyle(0xffffff, 0.25).fillRect(cx - 9, cy, 3, 2);
+        const ey = cy - H * 0.07;
+        if (o.eyes === 'blink' || o.eyes === 'shut') g.fillStyle(0x17313a).fillRect(cx - 6, ey + 1, 3, 1).fillRect(cx + 3, ey + 1, 3, 1);
+        else if (o.eyes === 'hurt') { g.lineStyle(1.4, 0x17313a, 1).lineBetween(cx - 6, ey, cx - 3, ey + 2).lineBetween(cx - 6, ey + 3, cx - 3, ey + 1).lineBetween(cx + 3, ey, cx + 6, ey + 2).lineBetween(cx + 3, ey + 3, cx + 6, ey + 1); }
+        else { const eh = o.eyes === 'wide' ? 5 : 4; g.fillStyle(0x17313a).fillRect(cx - 6, ey, 3, eh).fillRect(cx + 3, ey, 3, eh); g.fillStyle(0xffffff, 0.8).fillRect(cx - 5, ey, 1, 1).fillRect(cx + 4, ey, 1, 1); }
+        const mw = o.mouthW || 5, mh = o.mouthH || 2, my = cy + H * 0.3;
+        if (o.mouth === 'open') { g.fillStyle(0x17313a).fillEllipse(cx, my + 1, mw, mh + 2); g.fillStyle(0x9ad8ff, 0.55).fillEllipse(cx, my + 2.2, mw * 0.5, 1.4); }
+        else g.fillStyle(0x17313a).fillRect(cx - mw / 2, my, mw, mh);
+        g.lineStyle(1, 0x1d3430, 0.8).strokeEllipse(cx, cy, W, H);
+        put(key, 32, 32);
       };
-      spitterFrame('spitter_'+el,0); spitterFrame('spitter_'+el+'_walk',1);
-      // Dasher: low, sharp-eared forest runner with a tapered body and bright eyes.
-      const dasherFrame = (key, step) => {
-        g.fillStyle(0x17251d,0.35).fillEllipse(16,28,27,5);
-        g.fillStyle(0x263b39).fillEllipse(16,20,23,14);
-        g.fillStyle(c).fillTriangle(8,17,5,2,15,12).fillTriangle(24,17,27,2,17,12);
-        g.fillStyle(0x3d7770).fillTriangle(6,22,0,16,10,16).fillTriangle(26,22,32,16,22,16);
-        g.fillStyle(c).fillRect(7,17,18,9);
-        g.fillStyle(0x26313a).fillRect(10,18,4,3).fillRect(19,18,4,3);
-        g.fillStyle(0xffe6a0).fillRect(11,18,2,2).fillRect(20,18,2,2);
-        g.fillStyle(0x4b3329).fillRect(8+step*2,26,6,4).fillRect(19-step*2,26,6,4);
-        g.fillStyle(0xe9d7a0).fillTriangle(13,24,16,28,19,24);
-        g.generateTexture(key,32,32); g.clear();
+      bake('slime', slimeArt, {
+        idle: [{}, { h: 1.04, w: 0.98 }, { h: 0.97, w: 1.02 }, { h: 1.01, w: 1, eyes: 'blink' }],
+        move: [{ w: 1.1, h: 0.82 }, { w: 0.9, h: 1.12, lift: 2 }, { w: 0.86, h: 1.2, lift: 5, eyes: 'wide' }, { w: 1.16, h: 0.74, eyes: 'shut' }],
+        run: [{ w: 1.16, h: 0.72, eyes: 'wide' }, { w: 0.82, h: 1.25, lift: 4, eyes: 'wide', mouth: 'open', mouthW: 5, mouthH: 3 }, { w: 0.8, h: 1.26, lift: 8, eyes: 'wide', mouth: 'open', mouthW: 5, mouthH: 3 }, { w: 1.24, h: 0.62, eyes: 'shut' }],
+        prep: [{ w: 1.18, h: 0.66, eyes: 'wide' }, { w: 1.26, h: 0.55, eyes: 'wide' }],
+        atk: [{ w: 0.78, h: 1.36, lift: 3, eyes: 'wide', mouth: 'open', mouthW: 6, mouthH: 4 }, { w: 0.82, h: 1.28, lift: 6, eyes: 'wide', mouth: 'open', mouthW: 6, mouthH: 4 }, { w: 1.26, h: 0.62, eyes: 'shut', mouth: 'open', mouthW: 6, mouthH: 3 }],
+        rec: [{ w: 1.08, h: 0.9 }, { w: 0.98, h: 1.05 }],
+        hurt: [{ w: 1.14, h: 0.82, x: -2, eyes: 'hurt' }, { w: 0.96, h: 1.06, x: 2, eyes: 'hurt' }],
+        def: [{ w: 1.26, h: 0.56, eyes: 'hurt', mouth: 'open', mouthW: 5, mouthH: 3 }, { w: 1.28, h: 0.34, eyes: 'shut' }, { w: 1.2, h: 0.24, x: 0.5, eyes: 'shut' }]
+      });
+      /* ---- Spitter: rooted bog creature with a bulb. Waddle, bulb charge, lob recoil. ---- */
+      const spitterArt = (key, o) => {
+        const by = o.by || 0, bx = o.bx || 0, lift = o.lift || 0, br = o.br || 5, bulbX = 16 + bx + (o.bulbX || 0), bulbY = 8 + by + (o.bulbY || 0) - lift;
+        g.fillStyle(0x17251d, 0.35 * (1 - Math.min(0.5, lift / 16))).fillEllipse(16, 29, 23, 5);
+        g.fillStyle(0x5b4631).fillRect(10, 28 - (o.footL || 0), 4, 3).fillRect(18, 28 - (o.footR || 0), 4, 3);
+        g.fillStyle(0x344c35).fillRect(9 + bx, 21 + by - lift, 14, 9);
+        g.fillStyle(0x4e8050).fillTriangle(8 + bx, 15 + by - lift, 3 + bx + (o.horn || 0), 4 + by - lift, 14 + bx, 11 + by - lift).fillTriangle(24 + bx, 15 + by - lift, 29 + bx - (o.horn || 0), 4 + by - lift, 18 + bx, 11 + by - lift);
+        g.fillStyle(c).fillEllipse(16 + bx, 19 + by - lift, 19, 18 * (o.bh || 1));
+        g.fillStyle(0x9acb79).fillRect(7 + bx, 16 + by - lift, 3, 5).fillRect(22 + bx, 16 + by - lift, 3, 5);
+        if (o.eyes === 'blink') g.fillStyle(0x25313a).fillRect(11 + bx, 20 + by - lift, 3, 1).fillRect(19 + bx, 20 + by - lift, 3, 1);
+        else if (o.eyes === 'shut') { g.lineStyle(1.3, 0x25313a, 1).lineBetween(11 + bx, 19 + by - lift, 14 + bx, 21 + by - lift).lineBetween(11 + bx, 21 + by - lift, 14 + bx, 19 + by - lift).lineBetween(19 + bx, 19 + by - lift, 22 + bx, 21 + by - lift).lineBetween(19 + bx, 21 + by - lift, 22 + bx, 19 + by - lift); }
+        else { const eh = o.eyes === 'wide' ? 5 : 4; g.fillStyle(0x25313a).fillRect(11 + bx, 18 + by - lift, 3, eh).fillRect(19 + bx, 18 + by - lift, 3, eh); if (o.eyes === 'wide') g.fillStyle(0xffe6a0, 0.8).fillRect(12 + bx, 19 + by - lift, 1, 1).fillRect(20 + bx, 19 + by - lift, 1, 1); }
+        const mw = o.mouthW || 6, mh = o.mouthH || 3, my = 25 + by - lift;
+        g.fillStyle(0xffdf83, o.mouthDim ? 0.4 : 1).fillRect(16 + bx - mw / 2, my, mw, mh);
+        if (o.glow) g.fillStyle(0xfff3c4, o.glow * 0.8).fillEllipse(16 + bx, my + mh / 2, mw + 2, mh + 1);
+        if (o.glow) g.fillStyle(0xffe6a0, 0.28 * o.glow).fillCircle(bulbX, bulbY, br + 2);
+        g.fillStyle(c).fillCircle(bulbX, bulbY, br);
+        if (br > 5) g.fillStyle(0xfff2b8, 0.55).fillCircle(bulbX, bulbY, br - 2.2);
+        g.fillStyle(0xffffff, 0.7).fillRect(bulbX - 2, bulbY - br + 3, 2, 2);
+        if (o.ring) g.lineStyle(1.2, 0xfff2b8, 0.85).strokeCircle(bulbX, bulbY, br + o.ring);
+        put(key, 32, 34);
       };
-      dasherFrame('dasher_'+el,0); dasherFrame('dasher_'+el+'_walk',1);
-      // Brute: broad stone-backed creature with layered plates, horns and a clear face.
-      const bruteFrame = (key, step) => {
-        g.fillStyle(0x17251d,0.38).fillEllipse(24,44,39,7);
-        g.fillStyle(0x343d43).fillRoundedRect(5,12,38,33,9);
-        g.fillStyle(0x59666a).fillRoundedRect(8,14,32,27,7);
-        g.fillStyle(c).fillRect(12,17,24,7);
-        g.fillStyle(0x7d8988).fillTriangle(8,17,11,2,20,16).fillTriangle(28,16,37,2,40,17);
-        g.fillStyle(0x26313a).fillRect(13,25,6,5).fillRect(29,25,6,5);
-        g.fillStyle(0xffe18b).fillRect(14,26,3,2).fillRect(30,26,3,2);
-        g.fillStyle(0x252c32).fillRect(18,34,12,4);
-        g.fillStyle(0x87938e).fillRect(10,20,4,12).fillRect(34,20,4,12);
-        g.fillStyle(0x3c474a).fillRect(8+step*2,40,11,6).fillRect(29-step*2,40,11,6);
-        g.fillStyle(0xb0b9a7,0.7).fillRect(12,15,4,2).fillRect(33,15,4,2);
-        g.lineStyle(2,0x202a30,0.9).strokeRoundedRect(5,12,38,33,9);
-        g.generateTexture(key,48,48); g.clear();
+      bake('spitter', spitterArt, {
+        idle: [{}, { by: 0.8, bulbY: -0.8 }, { by: 0 }, { by: -0.5, bulbY: 0.5, eyes: 'blink' }],
+        move: [{ bx: -1.4, footL: 2 }, { by: -0.6, footR: 2, bulbY: -0.6 }, { bx: 1.4, footL: 2 }, { by: -0.6, footR: 2, bulbY: -0.6 }],
+        run: [{ by: 0.8, footL: 2 }, { by: -0.8, lift: 1.5, footR: 2, bulbY: -1 }, { by: 0.8, bx: 1, footL: 2 }, { by: -0.8, lift: 1.5, footR: 2, bulbY: -1, bx: -1 }],
+        prep: [{ by: -1, br: 5.6, glow: 0.5, bulbY: 0.8, eyes: 'wide', mouthW: 8, mouthH: 4 }, { by: -1.2, br: 6.3, glow: 1, bulbY: 1.6, eyes: 'wide', mouthW: 9, mouthH: 5 }],
+        atk: [{ by: -1, br: 3.4, glow: 1, ring: 3.2, bulbY: -0.5, eyes: 'wide', mouthW: 10, mouthH: 6 }, { by: 1, bx: -1.5, br: 4.2, glow: 0.4, eyes: 'wide', mouthW: 8, mouthH: 4 }, { by: 0.5, bx: -0.5, br: 4.8, mouthDim: 1 }],
+        rec: [{ by: 1, eyes: 'blink', mouthDim: 1, br: 4.6 }, { by: 0.5, mouthDim: 1, br: 4.8 }],
+        hurt: [{ bx: -2, by: 0.5, eyes: 'shut', mouthDim: 1, horn: 1.5, bulbY: 1, bulbX: -1 }, { bx: 2, eyes: 'shut', horn: -1, bulbX: 1, bulbY: -0.5, mouthDim: 1 }],
+        def: [{ by: 2, eyes: 'shut', mouthDim: 1, bulbY: 4, bulbX: 3, br: 4.5, horn: -2 }, { by: 4, eyes: 'shut', mouthDim: 1, bulbY: 8, bulbX: 4, br: 4, bh: 0.75, horn: -3 }, { by: 5, eyes: 'shut', mouthDim: 1, bulbY: 10, bulbX: 3, br: 3.4, bh: 0.6, horn: -3 }]
+      });
+      /* ---- Dasher: sharp-eared forest runner. Agile prowl, spring lunge, quick recovery. ---- */
+      const dasherArt = (key, o) => {
+        const dy = (o.by || 0) - (o.lift || 0), bx = o.bx || 0, Y = v => v + dy, X = v => v + bx;
+        const legY = o.legY === undefined ? 26 + dy * 0.7 : o.legY;
+        g.fillStyle(0x17251d, 0.35 * (1 - Math.min(0.4, (o.lift || 0) / 10))).fillEllipse(16, 28, 27 * (1 - Math.min(0.18, (o.lift || 0) / 40)), 5);
+        g.fillStyle(0x263b39).fillEllipse(X(16), Y(20), 23, 14);
+        g.fillStyle(0x3d7770).fillTriangle(X(6), Y(22), X(10), Y(16), X(0) + (o.tailX || 0), Y(16) + (o.tailY || 0)).fillTriangle(X(26), Y(22), X(22), Y(16), X(32) - (o.tailX || 0), Y(16) + (o.tailY || 0));
+        g.fillStyle(c).fillTriangle(X(8), Y(17), X(5) + (o.earX || 0), 2 + dy + (o.earY || 0), X(15), Y(12)).fillTriangle(X(24), Y(17), X(27) - (o.earX || 0), 2 + dy + (o.earY || 0), X(17), Y(12));
+        g.fillStyle(0x4b3329).fillRect(8 + bx + (o.legL || 0), legY, 6, 4).fillRect(19 + bx + (o.legR || 0), legY, 6, 4);
+        g.fillStyle(c).fillRect(X(7), Y(17), 18, 9);
+        g.fillStyle(0x26313a).fillRect(X(10), Y(18), 4, 3).fillRect(X(19), Y(18), 4, 3);
+        if (o.eyes === 'blink' || o.eyes === 'shut') g.fillStyle(0xffe6a0, 0.6).fillRect(X(11), Y(20), 2, 1).fillRect(X(20), Y(20), 2, 1);
+        else if (o.eyes === 'hurt') { g.lineStyle(1.1, 0xffe6a0, 0.95).lineBetween(X(11), Y(18.6), X(13), Y(20.4)).lineBetween(X(11), Y(20.4), X(13), Y(18.6)).lineBetween(X(20), Y(18.6), X(22), Y(20.4)).lineBetween(X(20), Y(20.4), X(22), Y(18.6)); }
+        else { const eh = o.eyes === 'wide' ? 3 : 2; g.fillStyle(0xffe6a0).fillRect(X(11), Y(18), 2, eh).fillRect(X(20), Y(18), 2, eh); }
+        g.fillStyle(0xe9d7a0).fillTriangle(X(13), Y(24), X(16), Y(28), X(19), Y(24));
+        put(key, 32, 32);
       };
-      bruteFrame('brute_'+el,0); bruteFrame('brute_'+el+'_walk',1);
+      bake('dasher', dasherArt, {
+        idle: [{}, { by: 0.7, earY: -0.5 }, { earX: 1.6, tailY: -1 }, { by: 0.4, eyes: 'blink', tailY: 1 }],
+        move: [{ legL: -2, legR: 2, by: -0.4 }, { by: 0.6 }, { legL: 2, legR: -2, by: -0.4 }, { by: 0.6, tailY: -1 }],
+        run: [{ legL: 3, legR: -3, by: 1, bx: -1, earX: -1.5, tailY: -2 }, { legL: -2, legR: 2, lift: 2.5, earX: -2, earY: 3, tailY: -3 }, { legL: -3, legR: 3, by: 1, bx: 1, earX: -1.5, tailY: -2 }, { legL: 2, legR: -2, lift: 2.5, earX: -2, earY: 3, tailY: -3 }],
+        prep: [{ by: 1.8, legL: 3, legR: -3, earX: 1.5, eyes: 'wide', tailY: -3 }, { by: 3.2, legL: 4, legR: -4, earX: -2, earY: 1, eyes: 'wide', tailY: -4 }],
+        atk: [{ by: -1, lift: 1.5, legL: -4, legR: 4, earX: -3, earY: 3, eyes: 'wide', tailY: -3, bx: 1 }, { by: -0.5, lift: 2.5, legL: -5, legR: 3, earX: -3.5, earY: 3, eyes: 'wide', tailY: -4, bx: 2 }, { by: 2, legL: 3, legR: -3, eyes: 'wide', tailY: -1 }],
+        rec: [{ by: 1.2, earY: 1, eyes: 'shut' }, { by: 0.4, earY: 0.4 }],
+        hurt: [{ bx: -2.5, by: 0.5, legL: -2, legR: 2, earY: 4, earX: -2, eyes: 'hurt' }, { bx: 2, by: 0.5, earY: 3, earX: 2, eyes: 'shut' }],
+        def: [{ bx: 1, by: 2, legL: -4, legR: 4, legY: 25, earY: 5, earX: -2, eyes: 'hurt', tailY: 2 }, { by: 4, legL: -5, legR: 5, legY: 27, earY: 7, earX: -3, eyes: 'shut', tailY: 4 }, { by: 5, legL: -4, legR: 4, legY: 28, earY: 7, earX: -4, eyes: 'shut', tailY: 5 }]
+      });
+      /* ---- Brute: broad stone-backed heavy. Weighty steps, big raised-arm slam, crumbling defeat. ---- */
+      const bruteArt = (key, o) => {
+        const dx = o.dx || 0, dy = o.dy || 0, armY = o.armY || 0, X = v => v + dx, Y = v => v + dy, hx = o.horn || 0;
+        g.fillStyle(0x17251d, 0.38).fillEllipse(24, 44, 39, 7);
+        g.fillStyle(0x3c474a).fillRect(8 + (o.footL || 0), 40, 11, 6).fillRect(29 + (o.footR || 0), 40, 11, 6);
+        g.fillStyle(0x87938e).fillRect(X(10), 20 + dy + armY, 4, 12).fillRect(X(34), 20 + dy + armY, 4, 12);
+        g.fillStyle(0x343d43).fillRoundedRect(X(5), Y(12), 38, 33, 9);
+        g.fillStyle(0x59666a).fillRoundedRect(X(8), Y(14), 32, 27, 7);
+        g.fillStyle(c).fillRect(X(12), Y(17), 24, 7);
+        g.fillStyle(0x7d8988).fillTriangle(X(8), Y(17), X(11) + hx, 2 + dy, X(20), Y(16)).fillTriangle(X(28), Y(16), X(37) - hx, 2 + dy, X(40), Y(17));
+        g.fillStyle(0x26313a).fillRect(X(13), Y(25), 6, 5).fillRect(X(29), Y(25), 6, 5);
+        if (o.eyes === 'shut') { g.fillStyle(0xffe18b, 0.45).fillRect(X(14), Y(27), 4, 1).fillRect(X(30), Y(27), 4, 1); }
+        else { const gl = o.eyes === 'fury' ? 4.5 : o.eyes === 'glow' ? 3.2 : o.eyes === 'dim' ? 1.5 : 2; g.fillStyle(0xffe18b).fillRect(X(14), Y(26), gl, 2).fillRect(X(30), Y(26), gl, 2); if (o.eyes === 'fury') { g.fillStyle(0xffffff, 0.85).fillRect(X(15), Y(26), 1.2, 2).fillRect(X(31), Y(26), 1.2, 2); } }
+        if (o.mouth) { g.fillStyle(0x252c32).fillEllipse(X(24), Y(36), 12, o.mouth); g.fillStyle(0x8a3d24, 0.7).fillRect(X(20), Y(35), 8, 1.5); }
+        else g.fillStyle(0x252c32).fillRect(X(18), Y(34), 12, 4);
+        g.fillStyle(0xb0b9a7, 0.7).fillRect(X(12), Y(15), 4, 2).fillRect(X(33), Y(15), 4, 2);
+        g.lineStyle(2, 0x202a30, 0.9).strokeRoundedRect(X(5), Y(12), 38, 33, 9);
+        put(key, 48, 48);
+      };
+      const bruteDefeat = (key, stage) => {
+        if (stage === 0) return bruteArt(key, { dx: 2, dy: 1.2, armY: 5, eyes: 'shut', mouth: 5, horn: 2, footL: 1, footR: -1 });
+        if (stage === 1) {
+          g.fillStyle(0x17251d, 0.38).fillEllipse(24, 44, 39, 7);
+          g.fillStyle(0x3c474a).fillRect(8, 41, 11, 6).fillRect(29, 41, 11, 6);
+          g.fillStyle(0x343d43).fillRoundedRect(6, 20, 36, 25, 9);
+          g.fillStyle(0x59666a).fillRoundedRect(9, 22, 30, 19, 7);
+          g.fillStyle(c).fillRect(13, 25, 22, 6);
+          g.fillStyle(0x87938e).fillRect(9, 29, 4, 12).fillRect(35, 29, 4, 12);
+          g.fillStyle(0x26313a).fillRect(14, 31, 6, 3).fillRect(28, 31, 6, 3);
+          g.fillStyle(0x252c32).fillRect(19, 38, 10, 3);
+          g.lineStyle(1.5, 0x161c20, 0.9).lineBetween(16, 22, 20, 32).lineBetween(27, 23, 24, 34).lineBetween(33, 26, 30, 40);
+          g.lineStyle(2, 0x202a30, 0.9).strokeRoundedRect(6, 20, 36, 25, 9);
+        } else if (stage === 2) {
+          g.fillStyle(0x17251d, 0.38).fillEllipse(24, 44, 37, 7);
+          g.fillStyle(0x343d43).fillRoundedRect(9, 32, 30, 14, 6);
+          g.fillStyle(0x59666a).fillRoundedRect(12, 34, 24, 9, 4);
+          g.fillStyle(c, 0.8).fillRect(15, 36, 18, 4);
+          g.fillStyle(0x7d8988).fillTriangle(10, 34, 4, 28, 14, 32).fillTriangle(38, 34, 44, 28, 34, 32);
+          g.fillStyle(0x26313a).fillRect(14, 34, 5, 2).fillRect(29, 34, 5, 2);
+          g.lineStyle(1.5, 0x161c20, 0.9).lineBetween(18, 33, 21, 42).lineBetween(28, 33, 25, 43);
+          g.lineStyle(2, 0x202a30, 0.9).strokeRoundedRect(9, 32, 30, 14, 6);
+        } else {
+          g.fillStyle(0x17251d, 0.34).fillEllipse(24, 44, 33, 6);
+          g.fillStyle(0x343d43, 0.9).fillRoundedRect(12, 37, 24, 9, 4);
+          g.fillStyle(0x59666a, 0.9).fillRoundedRect(15, 38, 18, 5, 3);
+          g.fillStyle(c, 0.55).fillRect(17, 39, 14, 2);
+          g.lineStyle(1, 0x161c20, 0.8).lineBetween(20, 37, 22, 44).lineBetween(28, 37, 26, 44);
+        }
+        put(key, 48, 48);
+      };
+      bake('brute', bruteArt, {
+        idle: [{}, { dy: 0.8, armY: 1 }, { eyes: 'dim' }, { dy: -0.5, armY: -1, eyes: 'glow' }],
+        move: [{ dx: -0.8, dy: 0.8, footL: 2, footR: -1, armY: 2 }, { dy: -0.5 }, { dx: 0.8, dy: 0.8, footL: -1, footR: 2, armY: 2 }, { dy: -0.5, eyes: 'glow' }],
+        prep: [{ dy: -1, armY: -7, eyes: 'glow', mouth: 5, footL: -1, footR: 1 }, { dy: -1.4, armY: -10, eyes: 'fury', mouth: 7, footL: -2, footR: 2, horn: 1.5 }],
+        atk: [{ dy: 1.6, armY: 7, eyes: 'fury', mouth: 7, footL: 2, footR: -2 }, { dy: 2, armY: 9, eyes: 'fury', mouth: 8, footL: 3, footR: -3, horn: -1 }, { dy: 1, armY: 4, eyes: 'glow', mouth: 4 }],
+        rec: [{ dy: 0.8, armY: 2, eyes: 'dim', mouth: 3 }, { dy: 0.3, eyes: 'dim' }],
+        hurt: [{ dx: -2, dy: 0.5, armY: 2, eyes: 'shut', mouth: 4, horn: 1.5 }, { dx: 2, dy: 0.3, armY: 1, eyes: 'shut', horn: -1 }],
+        def: [0, 1, 2, 3]
+      });
+      // defeat frames of the brute are hand-authored stages, not parameter sets
+      [0, 1, 2, 3].forEach(s => bruteDefeat('brute_' + el + '_d' + s, s));
     });
     // Richer layered canopy and trunk for the remastered world props.
     // Layered canopy tree: dark under-crown, overlapping leaf clusters, bark grooves and highlights.
@@ -1144,36 +1266,125 @@ class Boot extends Phaser.Scene {
     g.fillStyle(0xdff4ff, 0.35).fillCircle(7, 7, 7).fillStyle(0xe8f4ff).fillCircle(7, 7, 4).fillStyle(0x9ad0ff).fillCircle(6, 6, 1.5); g.generateTexture('pearl', 14, 14); g.clear();
     g.fillStyle(0xff7a2a, 0.35).fillCircle(7, 7, 7).fillStyle(0xff9a3a).fillTriangle(7, 1, 12, 7, 7, 13).fillTriangle(7, 1, 2, 7, 7, 13); g.generateTexture('ember_stone', 14, 14); g.clear();
     // Stage 12.4: helmets and accessories are baked into Ayla's frames (helmetArt/accessoryArt), so no overlay sprites or extra layers are created.
-    // Gloomroot: ancient forest guardian, layered bark plates, root limbs, moss canopy and a sealed violet core.
-    g.fillStyle(0x17251d,0.42).fillEllipse(32,60,54,9);
-    g.fillStyle(0x39271f).fillRoundedRect(14,19,36,39,12).fillRect(4,31,13,9).fillRect(47,30,13,10);
-    g.fillStyle(0x765034).fillRoundedRect(17,21,30,34,9).fillStyle(0x9a7045).fillRect(21,25,5,25).fillRect(38,25,4,23);
-    g.fillStyle(0x4c3426).fillTriangle(17,31,5,20,12,40).fillTriangle(47,31,59,19,53,41);
-    g.fillStyle(0x5e3d29).fillTriangle(15,46,5,58,22,52).fillTriangle(49,45,59,58,42,52);
-    g.fillStyle(0x245637).fillCircle(32,15,17).fillCircle(17,20,11).fillCircle(47,20,11).fillCircle(8,25,7).fillCircle(56,25,7);
-    g.fillStyle(0x347b45).fillCircle(23,11,9).fillCircle(39,9,9).fillCircle(31,23,11).fillCircle(13,23,6).fillCircle(51,22,6);
-    g.fillStyle(0x79a94e).fillCircle(20,8,4).fillCircle(37,6,4).fillCircle(45,17,3).fillCircle(12,19,3);
-    g.fillStyle(0x1b2c25).fillEllipse(32,32,29,19);
-    g.fillStyle(0x6f3a98,0.35).fillCircle(32,34,13).fillStyle(0x572a83).fillCircle(32,34,9).fillStyle(0xd28aff).fillCircle(32,34,5).fillStyle(0xffe0ff).fillCircle(30,32,2);
-    g.fillStyle(0xffd5a4).fillRect(19,28,4,3).fillRect(41,28,4,3);
-    g.fillStyle(0x2d241f).fillRect(22,43,20,4).fillStyle(0xb98a58).fillRect(25,44,14,2);
-    g.lineStyle(2,0x2a3c2b,0.9).strokeRoundedRect(14,19,36,39,12);
-    g.generateTexture('gloomroot_earth', 64, 64); g.clear();
-    // Ashen Warden: a towering furnace sentinel in layered basalt armour, ember seams and a blazing core.
-    g.fillStyle(0x160f0c,0.48).fillEllipse(32,60,54,9);
-    g.fillStyle(0x272b31).fillRoundedRect(12,18,40,40,8).fillRect(4,25,13,24).fillRect(47,25,13,24);
-    g.fillStyle(0x4b5057).fillRoundedRect(17,21,30,34,6).fillStyle(0x747b7c).fillRect(20,24,5,25).fillRect(39,24,5,25);
-    g.fillStyle(0x25282c).fillTriangle(16,25,5,7,25,19).fillTriangle(48,25,59,7,39,19);
-    g.fillStyle(0x3c4248).fillTriangle(18,22,9,10,26,18).fillTriangle(46,22,55,10,38,18);
-    g.fillStyle(0x191b20).fillRoundedRect(20,4,24,24,6).fillTriangle(20,12,14,0,27,8).fillTriangle(44,12,50,0,37,8);
-    g.fillStyle(0x596168).fillRect(23,7,18,4).fillRect(20,17,24,4).fillStyle(0x24272b).fillRect(24,11,16,9);
-    g.fillStyle(0xff6a24,0.45).fillEllipse(32,15,23,13).fillStyle(0xff8a2c).fillRect(24,14,16,3).fillStyle(0xffe19a).fillRect(27,14,10,2);
-    g.fillStyle(0x1b2024).fillRoundedRect(18,29,28,25,5).fillStyle(0x8a3d24).fillRoundedRect(23,32,18,18,4);
-    g.fillStyle(0xff5b1f,0.45).fillCircle(32,41,12).fillStyle(0xff8b2e).fillCircle(32,41,8).fillStyle(0xffd47b).fillCircle(32,41,4);
-    g.fillStyle(0x20252a).fillRect(8,29,8,17).fillRect(48,29,8,17).fillStyle(0x687176).fillRect(7,32,9,3).fillRect(48,32,9,3);
-    g.fillStyle(0x292d32).fillRect(19,53,11,7).fillRect(34,53,11,7).fillStyle(0x9d4828).fillRect(22,54,5,2).fillRect(37,54,5,2);
-    g.lineStyle(2,0x17191d,0.95).strokeRoundedRect(12,18,40,40,8);
-    g.generateTexture('ashen_warden',64,64); g.clear();
+    // Stage 13.1: bosses get frame sets too. Gloomroot: ancient forest guardian, layered bark, moss canopy, violet core.
+    const rootArt = (key, o) => {
+      const dx = o.dx || 0, dy = o.dy || 0, sw = o.sway || 0, arm = o.arm || 0, core = o.core === undefined ? 1 : o.core, cb = o.bright || 0, X = v => v + dx, Y = v => v + dy;
+      g.fillStyle(0x17251d, 0.42).fillEllipse(32, 60, 54, 9);
+      g.fillStyle(0x5e3d29).fillTriangle(X(15), Y(46) - (o.leg || 0), X(5) - (o.stepL || 0), Y(58), X(22), Y(52)).fillTriangle(X(49), Y(45) - (o.legR || 0), X(59) + (o.stepR || 0), Y(58), X(42), Y(52));
+      g.fillStyle(0x4c3426).fillTriangle(X(17), Y(31), X(5), Y(20) - arm, X(12), Y(40)).fillTriangle(X(47), Y(31), X(59), Y(19) - arm, X(53), Y(41));
+      g.fillStyle(0x39271f).fillRoundedRect(X(14), Y(19), 36, 39, 12).fillRect(X(4), Y(31), 13, 9).fillRect(X(47), Y(30), 13, 10);
+      g.fillStyle(0x765034).fillRoundedRect(X(17), Y(21), 30, 34, 9);
+      g.fillStyle(0x9a7045).fillRect(X(21), Y(25), 5, 25).fillRect(X(38), Y(25), 4, 23);
+      g.fillStyle(0x245637).fillCircle(32 + sw, 15 + dy, 17).fillCircle(17 + sw * 1.3, 20 + dy, 11).fillCircle(47 + sw * 1.3, 20 + dy, 11).fillCircle(8 + sw * 1.6, 25 + dy, 7).fillCircle(56 + sw * 1.6, 25 + dy, 7);
+      g.fillStyle(0x347b45).fillCircle(23 + sw, 11 + dy, 9).fillCircle(39 + sw, 9 + dy, 9).fillCircle(31 + sw, 23 + dy, 11).fillCircle(13 + sw * 1.3, 23 + dy, 6).fillCircle(51 + sw * 1.3, 22 + dy, 6);
+      g.fillStyle(0x79a94e).fillCircle(20 + sw, 8 + dy, 4).fillCircle(37 + sw, 6 + dy, 4).fillCircle(45 + sw * 1.3, 17 + dy, 3).fillCircle(12 + sw * 1.3, 19 + dy, 3);
+      g.fillStyle(0x1b2c25).fillEllipse(X(32), Y(32), 29, 19);
+      g.fillStyle(0x6f3a98, 0.35 + cb * 0.3).fillCircle(X(32), Y(34), (13 + cb * 3) * core);
+      g.fillStyle(0x572a83).fillCircle(X(32), Y(34), 9 * core);
+      g.fillStyle(0xd28aff).fillCircle(X(32), Y(34), (5 + cb * 1.5) * core);
+      g.fillStyle(0xffe0ff).fillCircle(X(30), Y(32), 2 * core);
+      if (o.eyes === 'shut') { g.fillStyle(0x8a6a58, 0.7).fillRect(X(19), Y(29), 4, 1).fillRect(X(41), Y(29), 4, 1); }
+      else if (o.eyes === 'fury') { g.fillStyle(0xffe6b8).fillRect(X(19), Y(27), 4, 4).fillRect(X(41), Y(27), 4, 4); g.fillStyle(0x6f3a98).fillRect(X(20), Y(28), 2, 2).fillRect(X(42), Y(28), 2, 2); }
+      else { g.fillStyle(0xffd5a4).fillRect(X(19), Y(28), 4, 3).fillRect(X(41), Y(28), 4, 3); }
+      if (o.mouth) { g.fillStyle(0x2d241f).fillEllipse(X(32), Y(44), 20, o.mouth); g.fillStyle(0xb98a58).fillRect(X(25), Y(44) - o.mouth / 2 + 1, 14, 2); }
+      else { g.fillStyle(0x2d241f).fillRect(X(22), Y(43), 20, 4); g.fillStyle(0xb98a58).fillRect(X(25), Y(44), 14, 2); }
+      g.lineStyle(2, 0x2a3c2b, 0.9).strokeRoundedRect(X(14), Y(19), 36, 39, 12);
+      g.generateTexture(key, 64, 64); g.clear();
+    };
+    const rootFall = (key, low) => {
+      const d = low ? 5 : 0, a = low ? 0.86 : 1;
+      g.fillStyle(0x17251d, 0.4).fillEllipse(32, 58 + d, 52 - d * 2, 9);
+      g.fillStyle(0x39271f, a).fillRoundedRect(13 + d, 34 + d, 38 - d * 2, 23 - d, 10);
+      g.fillStyle(0x765034, a).fillRoundedRect(17 + d, 37 + d, 30 - d * 2, 17 - d, 8);
+      g.fillStyle(0x4c3426, a).fillTriangle(13 + d, 38 + d, 4, 30 + d, 18 + d, 34 + d).fillTriangle(51 - d, 38 + d, 60, 30 + d, 46 - d, 34 + d);
+      g.fillStyle(0x245637, a).fillCircle(18 + d, 35 + d, 8).fillCircle(46 - d, 35 + d, 8).fillCircle(32, 33 + d, 9);
+      g.fillStyle(0x347b45, a).fillCircle(25 + d * 0.5, 32 + d, 5).fillCircle(40 - d * 0.5, 31 + d, 5);
+      g.fillStyle(0x1b2c25, a).fillEllipse(32, 45 + d, 26, 13);
+      g.fillStyle(0x572a83, a).fillCircle(32, 45 + d, 6); g.fillStyle(0xd28aff, 0.6 * a).fillCircle(32, 45 + d, 3);
+      g.lineStyle(1.5, 0x2a3c2b, 0.8).lineBetween(20 + d, 38 + d, 26, 54 + d * 0.4).lineBetween(42 - d, 37 + d, 36, 55 + d * 0.4);
+      g.generateTexture(key, 64, 64); g.clear();
+    };
+    const RG = {
+      idle: [{}, { dy: 0.8, sway: 1.2, core: 1.08 }, { sway: -0.8, core: 0.95 }, { dy: -0.4, sway: 0.6, core: 1.03 }],
+      move: [{ dy: 0.8, sway: -1.4, stepL: 2, leg: 1 }, { dy: -0.4 }, { dy: 0.8, sway: 1.4, stepR: 2, legR: 1 }, { dy: -0.4, sway: 0.3 }],
+      prep: [{ dy: -0.4, arm: 5, bright: 0.6, eyes: 'fury', mouth: 5, sway: 1 }, { dy: -0.8, arm: 8, bright: 1, eyes: 'fury', mouth: 9, sway: -1, core: 1.08 }],
+      atk: [{ dy: 1.5, arm: -3, bright: 1, eyes: 'fury', mouth: 10, core: 1.15 }, { dy: 2, arm: -4, bright: 0.6, mouth: 8, core: 1.1 }, { dy: 1, arm: -1, bright: 0.3, mouth: 4, core: 1.03 }],
+      rec: [{ dy: 1, bright: 0.2, eyes: 'shut' }, { dy: 0.4, eyes: 'shut', core: 0.98 }],
+      hurt: [{ dx: -2, dy: 0.4, sway: -2, bright: 0.9, eyes: 'fury', core: 1.12 }, { dx: 2, sway: 2, eyes: 'fury', bright: 0.4 }]
+    };
+    Object.keys(RG).forEach(kind => RG[kind].forEach((o, i) => rootArt(enemyTexKey('gloomroot', 'earth', kind, i), o)));
+    rootArt(enemyTexKey('gloomroot', 'earth', 'def', 0), { dx: 2, dy: 1.5, sway: 3, eyes: 'shut', bright: 0.5, arm: -2, mouth: 5 });
+    rootArt(enemyTexKey('gloomroot', 'earth', 'def', 1), { dx: -2, dy: 2, sway: -3, eyes: 'shut', bright: 0.15, core: 0.75, arm: -1, mouth: 3 });
+    rootFall(enemyTexKey('gloomroot', 'earth', 'def', 2), false);
+    rootFall(enemyTexKey('gloomroot', 'earth', 'def', 3), true);
+    // Ashen Warden: towering furnace sentinel in basalt armour, ember seams and a blazing core.
+    const wardenArt = (key, o) => {
+      const dx = o.dx || 0, dy = o.dy || 0, arm = o.arm || 0, core = o.core === undefined ? 1 : o.core, vis = o.vis === undefined ? 1 : o.vis, X = v => v + dx, Y = v => v + dy;
+      g.fillStyle(0x160f0c, 0.48).fillEllipse(32, 60, 54, 9);
+      g.fillStyle(0x292d32).fillRect(X(19) - (o.stepL || 0), 53 + (o.footY || 0), 11, 7).fillRect(X(34) + (o.stepR || 0), 53 + (o.footY || 0), 11, 7);
+      g.fillStyle(0x9d4828, 0.55 + 0.45 * (o.ember || 0)).fillRect(X(22) - (o.stepL || 0), 54 + (o.footY || 0), 5, 2).fillRect(X(37) + (o.stepR || 0), 54 + (o.footY || 0), 5, 2);
+      g.fillStyle(0x272b31).fillRoundedRect(X(12), Y(18), 40, 40, 8).fillRect(X(4), 25 + dy + arm, 13, 24).fillRect(X(47), 25 + dy + arm, 13, 24);
+      g.fillStyle(0x4b5057).fillRoundedRect(X(17), Y(21), 30, 34, 6);
+      g.fillStyle(0x747b7c).fillRect(X(20), Y(24), 5, 25).fillRect(X(39), Y(24), 5, 25);
+      g.fillStyle(0x25282c).fillTriangle(X(16), Y(25), X(5), Y(7) - arm, X(25), Y(19)).fillTriangle(X(48), Y(25), X(59), Y(7) - arm, X(39), Y(19));
+      g.fillStyle(0x3c4248).fillTriangle(X(18), Y(22), X(9), Y(10) - arm, X(26), Y(18)).fillTriangle(X(46), Y(22), X(55), Y(10) - arm, X(38), Y(18));
+      g.fillStyle(0x191b20).fillRoundedRect(X(20), Y(4), 24, 24, 6).fillTriangle(X(20), Y(12), 14 + dx, dy, X(27), Y(8)).fillTriangle(X(44), Y(12), 50 + dx, dy, X(37), Y(8));
+      g.fillStyle(0x596168).fillRect(X(23), Y(7), 18, 4).fillRect(X(20), Y(17), 24, 4);
+      g.fillStyle(0x24272b).fillRect(X(24), Y(11), 16, 9);
+      g.fillStyle(0xff6a24, 0.3 + 0.35 * vis).fillEllipse(X(32), Y(15), 23, 13);
+      g.fillStyle(0xff8a2c, 0.7 + 0.3 * vis).fillRect(X(24), Y(14), 16, 3);
+      g.fillStyle(0xffe19a, 0.6 + 0.4 * vis).fillRect(X(27), Y(14), 10, 2);
+      g.fillStyle(0x1b2024).fillRoundedRect(X(18), Y(29), 28, 25, 5);
+      g.fillStyle(0x8a3d24).fillRoundedRect(X(23), Y(32), 18, 18, 4);
+      g.fillStyle(0xff5b1f, 0.35 + 0.25 * vis).fillCircle(X(32), Y(41), (12 + (core - 1) * 8) * core);
+      g.fillStyle(0xff8b2e).fillCircle(X(32), Y(41), 8 * core);
+      g.fillStyle(0xffd47b).fillCircle(X(32), Y(41), 4 * core);
+      g.fillStyle(0x20252a).fillRect(X(8), 29 + dy + arm, 8, 17).fillRect(X(48), 29 + dy + arm, 8, 17);
+      g.fillStyle(0x687176).fillRect(X(7), 32 + dy + arm, 9, 3).fillRect(X(48), 32 + dy + arm, 9, 3);
+      g.lineStyle(2, 0x17191d, 0.95).strokeRoundedRect(X(12), Y(18), 40, 40, 8);
+      g.generateTexture(key, 64, 64); g.clear();
+    };
+    const wardenFall = (key, stage) => {
+      const a = stage === 1 ? 1 : 0.92;
+      g.fillStyle(0x160f0c, 0.46).fillEllipse(32, 60, 54 - stage * 4, 9);
+      if (stage === 1) {
+        g.fillStyle(0x292d32).fillRect(19, 54, 11, 6).fillRect(34, 54, 11, 6);
+        g.fillStyle(0x272b31).fillRoundedRect(11, 27, 42, 29, 8);
+        g.fillStyle(0x4b5057).fillRoundedRect(16, 30, 32, 22, 6);
+        g.fillStyle(0x747b7c).fillRect(19, 32, 5, 15).fillRect(40, 32, 5, 15);
+        g.fillStyle(0x191b20).fillRoundedRect(23, 14, 24, 20, 6).fillTriangle(23, 22, 15, 10, 29, 18).fillTriangle(41, 22, 49, 10, 35, 18);
+        g.fillStyle(0xff6a24, 0.35).fillEllipse(35, 24, 20, 10); g.fillStyle(0xff8a2c, 0.6).fillRect(28, 23, 14, 2);
+        g.fillStyle(0x1b2024).fillRoundedRect(19, 35, 26, 17, 5);
+        g.fillStyle(0xff5b1f, 0.28).fillCircle(32, 43, 10); g.fillStyle(0xff8b2e, 0.7).fillCircle(32, 43, 5); g.fillStyle(0xffd47b, 0.8).fillCircle(32, 43, 2.4);
+        g.lineStyle(1.5, 0x101216, 0.9).lineBetween(18, 32, 24, 48).lineBetween(44, 30, 38, 50).lineBetween(31, 30, 33, 48);
+        g.lineStyle(2, 0x17191d, 0.95).strokeRoundedRect(11, 27, 42, 29, 8);
+      } else {
+        const low = stage === 3;
+        g.fillStyle(0x191b20, a).fillRoundedRect(14, low ? 39 : 36, 36, low ? 12 : 17, 6);
+        g.fillStyle(0x272b31, a).fillRoundedRect(11, low ? 42 : 40, 42, low ? 9 : 12, 5);
+        g.fillStyle(0x4b5057, a).fillRoundedRect(16, low ? 44 : 42, 32, low ? 6 : 8, 3);
+        g.fillStyle(0x9d4828, a).fillRect(20, low ? 45 : 44, 6, 2).fillRect(39, low ? 45 : 44, 6, 2);
+        if (!low) { g.fillStyle(0x24272b, a).fillRoundedRect(25, 32, 14, 8, 3); g.fillStyle(0xff8a2c, 0.5).fillRect(28, 35, 8, 2); }
+        g.fillStyle(0xff5b1f, 0.25 * a).fillCircle(32, low ? 46 : 44, low ? 5 : 8);
+        g.fillStyle(0xffd47b, low ? 0.35 : 0.7).fillCircle(32, low ? 46 : 44, low ? 1.5 : 3);
+        g.lineStyle(1.5, 0x101216, 0.8).lineBetween(20, low ? 41 : 37, 26, low ? 49 : 54).lineBetween(43, low ? 41 : 37, 37, low ? 50 : 55);
+      }
+      g.generateTexture(key, 64, 64); g.clear();
+    };
+    const WG = {
+      idle: [{}, { dy: 0.7, core: 1.08, vis: 0.8 }, { vis: 0.85, ember: 1 }, { dy: -0.4, core: 0.95, vis: 0.7 }],
+      move: [{ dy: 0.8, stepL: 2, arm: 1, core: 1.05 }, { dy: -0.4, ember: 1 }, { dy: 0.8, stepR: 2, arm: 1, core: 1.05 }, { dy: -0.4, ember: 0.5 }],
+      run: [{ dx: 1, dy: 0.5, stepL: 4, stepR: -4, arm: -3, vis: 1, core: 1.15, ember: 1 }, { dx: 1, dy: -0.3, stepL: -4, stepR: 4, arm: -3, vis: 1, core: 1.1, ember: 1 }],
+      prep: [{ dy: -0.3, arm: -7, vis: 1, core: 1.18, ember: 1 }, { dy: -0.5, arm: -10, vis: 1, core: 1.3, ember: 1 }],
+      atk: [{ dy: 1.5, arm: 6, vis: 1, core: 1.25, ember: 1, footY: 1 }, { dy: 2, arm: 8, vis: 0.9, core: 1.15, ember: 1, footY: 1 }, { dy: 0.8, arm: 2, vis: 0.6, ember: 0.5 }],
+      rec: [{ dy: 0.8, arm: 1, vis: 0.4, core: 0.92, ember: 0.4 }, { dy: 0.3, vis: 0.45, ember: 0.3 }],
+      hurt: [{ dx: -2, dy: 0.4, vis: 1, core: 1.12, arm: 1, ember: 1 }, { dx: 2, dy: 0.2, vis: 0.5, core: 0.96, ember: 0.5 }]
+    };
+    Object.keys(WG).forEach(kind => WG[kind].forEach((o, i) => wardenArt(enemyTexKey('ashenwarden', 'fire', kind, i), o)));
+    wardenArt(enemyTexKey('ashenwarden', 'fire', 'def', 0), { dx: 2, dy: 1.6, arm: 5, vis: 0.8, core: 1.1, ember: 1 });
+    wardenFall(enemyTexKey('ashenwarden', 'fire', 'def', 1), 1);
+    wardenFall(enemyTexKey('ashenwarden', 'fire', 'def', 2), 2);
+    wardenFall(enemyTexKey('ashenwarden', 'fire', 'def', 3), 3);
     g.destroy();
     buildEmblemTextures(this);
     buildCombatTextures(this);
@@ -1204,10 +1415,17 @@ class Game extends Phaser.Scene {
       // Fresh dodge animation: four low, forward-driving poses (preserved, refined in Stage 11).
       mk('dodge', 4, 'ayla_dodge_', 18, 0); mk('hurt', 2, 'ayla_hurt_', 9, 0);
     });
-    ['slime','spitter','dasher','brute'].forEach(type => ORDER.forEach(el => {
-      const key = type+'-move-'+el;
-      if (!this.anims.exists(key)) this.anims.create({ key, frames: [{key:type+'_'+el},{key:type+'_'+el+'_walk'}], frameRate: 7, repeat: -1 });
-    }));
+    // Stage 13.1: monster animation sets. Frame lists live in EN_FR/EN_RATE; the old 'type-move-el' keys are kept.
+    [...['slime','spitter','dasher','brute'].flatMap(type => ORDER.map(el => [type, el])), ['gloomroot','earth'], ['ashenwarden','fire']].forEach(([type, el]) => {
+      const F = EN_FR[type], R = EN_RATE[type];
+      const add = (kind, repeat) => {
+        if (!F[kind]) return;
+        const key = enemyAnimKey(type, el, kind);
+        if (this.anims.exists(key)) return;
+        this.anims.create({ key, frames: Array.from({ length: F[kind] }, (_, i) => ({ key: enemyTexKey(type, el, kind, i) })), frameRate: R[kind], repeat });
+      };
+      add('idle', -1); add('move', -1); add('run', -1); add('prep', 0); add('atk', 0); add('rec', 0); add('hurt', 0); add('def', 0);
+    });
     this.player.body.setSize(14, 12).setOffset(9, 23);
     Object.assign(this, { hp: CFG.playerHP, energy: CFG.energyMax, dead: false, face: 0, atkReady: 0, atkTotal: CFG.attackCooldown,
       invulUntil: 0, hitStun: 0, lungeUntil: 0, attackAnimUntil: 0, atkQueued: false, dodgeQueued: false, stick: null, combo: 0, comboAt: 0,
@@ -1299,12 +1517,12 @@ class Game extends Phaser.Scene {
     const texture = type === 'ashenwarden' ? 'ashen_warden' : type + '_' + el;
     const e = this.enemies.create(x, y, texture).setDepth(5).setCollideWorldBounds(true).setScale(type === 'ashenwarden' ? 1.35 : base);
     const off = T.tex / 2 - T.r; e.body.setCircle(T.r, off, off + 4);
-    if (type !== 'ashenwarden' && type !== 'gloomroot') e.anims.play(type+'-move-'+el, true);
     const hp = Math.round(T.hp * (1 + 0.12 * w) * (elite ? 1.6 : 1));
     Object.assign(e, { type, el, elite, base: type === 'ashenwarden' ? 1.35 : base, r: T.r * (type === 'ashenwarden' ? 1.35 : base), hp, maxHp: hp, spd: T.spd * (1 + 0.02 * w) * (elite ? 1.15 : 1),
       dmg: Math.round(T.dmg * (1 + 0.08 * w) * (elite ? 1.25 : 1)), touch: Math.round(T.touch * (1 + 0.08 * w) * (elite ? 1.25 : 1)),
       stun: 0, state: 'idle', until: 0, cd: this.time.now + 700, aim: 0, wx: 0, wy: 0, burnUntil: 0, burnTick: 0, slowUntil: 0, galeId: 0,
-      thinkAt: 0, d: 999, a: 0, ph: Math.random() * 6.28, dir: Math.random() < 0.5 ? 1 : -1, dying: false, seen: false });
+      thinkAt: 0, d: 999, a: 0, ph: Math.random() * 6.28, dir: Math.random() < 0.5 ? 1 : -1, dying: false, seen: false,
+      animKind: null, prevState: 'idle', strikeUntil: 0, faceX: 1, hurtSeq: 0, lastHurtSeq: 0, animRestart: false });
     return e;
   }
 
@@ -1325,7 +1543,7 @@ class Game extends Phaser.Scene {
   shoot(e) { // ranged enemy projectile; speed/effect depend on its element
     const sp = e.el === 'wind' ? 200 : 150, img = this.add.image(e.x, e.y, 'spark').setTint(EL[e.el].col).setScale(2.2).setDepth(925);
     this.shots.push({ img, x: e.x, y: e.y, vx: Math.cos(e.aim) * sp, vy: Math.sin(e.aim) * sp, life: 1800, dmg: e.dmg, el: e.el });
-    Sfx.elem(e.el); this.tweens.add({ targets: e, scaleX: e.base * 0.8, scaleY: e.base * 1.2, duration: 80, yoyo: true });
+    Sfx.elem(e.el); // recoil is shown by the attack animation
   }
 
   updateShots(time, delta) {
@@ -1409,10 +1627,17 @@ class Game extends Phaser.Scene {
     if (e.dying) return;
     if (Math.random() < (e.elite ? 0.25 : 0.05)) this.dropItem();
     G.kills++; G.gold += e.type === 'gloomroot' ? 100 : e.type === 'ashenwarden' ? 180 : e.elite ? 8 : 3; if (e.type === 'gloomroot' || e.type === 'ashenwarden') this.bossDown(e.type); commit();
-    e.dying = true; e.body.enable = false; e.setVelocity(0); e.clearTint();
-    this.sparks(e.x, e.y, EL[e.el].col, e.type === 'brute' ? 24 : 14, 45); Sfx.die();
-    if (e.type === 'brute' || e.elite) this.cameras.main.shake(120, 0.005);
-    this.tweens.add({ targets: e, scaleX: e.base * 1.4, scaleY: 0.1, alpha: 0, angle: 90, duration: 320, onComplete: () => e.destroy() });
+    const boss = e.type === 'gloomroot' || e.type === 'ashenwarden';
+    e.dying = true; e.body.enable = false; e.setVelocity(0); e.clearTint(); e.angle = 0; e.setScale(e.base);
+    this.sparks(e.x, e.y, EL[e.el].col, boss ? 34 : e.type === 'brute' ? 24 : 14, 45); Sfx.die();
+    if (boss || e.type === 'brute' || e.elite) this.cameras.main.shake(boss ? 240 : 120, boss ? 0.007 : 0.005);
+    // Stage 13.1: a real defeat animation plays, then the sprite fades out and is removed (no animation or timer keeps running).
+    const deathMs = enemyAnimMs(e.type, 'def');
+    e.animKind = 'def'; e.animRestart = false; e.anims.timeScale = 1; e.anims.play(enemyAnimKey(e.type, e.el, 'def'), true);
+    this.time.delayedCall(Math.max(60, deathMs - 160), () => {
+      if (!e.active) return;
+      this.tweens.add({ targets: e, alpha: 0, duration: 160, onComplete: () => { if (e.active) e.destroy(); } });
+    });
   }
 
   hitEnemy(e, a, dmg, time, big, el, o) {
@@ -1432,8 +1657,7 @@ class Game extends Phaser.Scene {
     e.stun = time + Math.max(80, (big ? 350 : 220) + (el === 'earth' ? 200 : 0) + (weak ? 150 : 0) - (resist ? 100 : 0));
     if ((e.state === 'windup' || e.state === 'lunge') && e.type !== 'brute') { e.state = 'chase'; e.cd = time + 700; } // hits interrupt attacks
     e.setVelocity(Math.cos(a) * kb, Math.sin(a) * kb);
-    e.setTintFill(weak ? C : 0xffffff); this.time.delayedCall(90, () => e.active && e.clearTint());
-    this.tweens.add({ targets: e, scaleX: weak ? 1.5 : 1.3, scaleY: weak ? 0.6 : 0.7, duration: 80, yoyo: true });
+    e.hurtSeq = (e.hurtSeq || 0) + 1; e.setTintFill(weak ? C : 0xffffff); this.time.delayedCall(90, () => e.active && e.clearTint());
     // element-specific reactions
     if (el === 'fire' && !resist) { e.burnUntil = time + 1500; e.burnTick = time + 500; }
     if (el === 'water' && !resist) e.slowUntil = time + (o.slow || (weak ? 2500 : 1500));
@@ -1921,6 +2145,47 @@ class Game extends Phaser.Scene {
     if (this.hp <= 0) { this.dead = true; this.player.setVelocity(0); this.over.setVisible(true); Sfx.die(); }
   }
 
+  /* ---------- Stage 13.1: monster animation state machine (presentation only; AI, stats, hitboxes and drops are untouched) ---------- */
+  updateEnemyAnim(e, time) {
+    if (!e.active || !e.anims) return;
+    const T = TYPES[e.type], F = EN_FR[e.type], a = e.anims;
+    if (!F) return;
+    const vx = e.body.velocity.x, vy = e.body.velocity.y, sp = Math.hypot(vx, vy), moving = sp > 8;
+    // windup -> lunge/recover means the attack fired: play the strike frames now
+    if (e.prevState === 'windup' && e.state !== 'windup' && (e.state === 'recover' || e.state === 'lunge')) {
+      e.strikeUntil = time + enemyAnimMs(e.type, 'atk'); e.animRestart = true;
+    }
+    let kind;
+    if (time < e.stun) kind = 'hurt';
+    else if (e.state === 'lunge' || time < (e.strikeUntil || 0)) kind = 'atk';
+    else if (e.state === 'windup') kind = 'prep';
+    else if (e.state === 'recover') kind = 'rec';
+    else if (e.state === 'dash') kind = F.run ? 'run' : 'move';
+    else if (moving) kind = (e.state !== 'idle' && F.run && !EN_BOSS_BASE[e.type]) ? 'run' : 'move';
+    else kind = e.state === 'idle' ? 'idle' : (F.run && !EN_BOSS_BASE[e.type] ? 'run' : 'move'); // never blink to idle between chase steps
+
+    if (kind === 'hurt' && e.lastHurtSeq !== e.hurtSeq) { e.lastHurtSeq = e.hurtSeq; e.animRestart = true; }
+    if (e.animRestart || e.animKind !== kind) {
+      const key = enemyAnimKey(e.type, e.el, kind);
+      if (e.animRestart && a.isPlaying && a.currentAnim && a.currentAnim.key === key) a.stop();
+      e.animRestart = false; e.animKind = kind;
+      a.play(key, true);
+    }
+    // stride speed follows real velocity, so feet do not slide when slowed or hasted
+    let ts = 1;
+    if (kind === 'move' || kind === 'run') { ts = Phaser.Math.Clamp(sp / Math.max(1, T.spd), 0.55, 1.35); if (e.state === 'dash') ts = 2.2; }
+    a.timeScale = ts;
+    // facing: aim while attacking, travel direction while moving, keep the last side otherwise
+    let fx = e.faceX || 1;
+    if (kind === 'prep' || kind === 'atk') fx = Math.cos(e.aim || 0) < 0 ? -1 : 1;
+    else if (moving && Math.abs(vx) > 3) fx = vx < 0 ? -1 : 1;
+    e.faceX = fx; e.setFlipX(fx < 0);
+    // no stray tweens or rotations may stretch the frames
+    if (e.angle !== 0) e.angle = 0;
+    if (e.scaleX !== e.base || e.scaleY !== e.base) e.setScale(e.base);
+    e.prevState = e.state;
+  }
+
   /* ---------- enemy AI: per-type behavior; target distance/angle are cached and refreshed ~every 80ms (cheap with many enemies) ---------- */
   updateEnemy(e, time) {
     const p = this.player, T = TYPES[e.type];
@@ -1929,17 +2194,17 @@ class Game extends Phaser.Scene {
       e.d = Phaser.Math.Distance.Between(e.x, e.y, p.x, p.y); e.a = Phaser.Math.Angle.Between(e.x, e.y, p.x, p.y);
     }
     const d = e.d, a = e.a;
-    if (time < e.stun) { e.angle = 0; return; } // hit reaction
+    if (time < e.stun) return; // hit reaction (shown by the hurt animation)
     const vuln = time > this.invulUntil && time >= this.dodgeUntil;
     const spd = e.spd * (time < e.slowUntil ? 0.5 : 1) * (e.el === 'wind' ? 1.1 : 1);
-    const go = (ang, s) => { e.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s); e.setFlipX(Math.cos(ang) < 0); const bob = Math.sin(time / 75 + e.ph); e.angle = bob * (e.type === 'brute' ? 3 : 6); e.setScale(e.base * (1 + Math.abs(bob) * 0.025), e.base * (1 - Math.abs(bob) * 0.035)); }; // directional movement, weight and waddle
-    const stop = breathe => { e.setVelocity(0); e.angle = 0; e.setScale(e.base, e.base * (breathe ? 1 + 0.045 * Math.sin(time / 220 + e.ph) : 1)); }; // idle breathing
+    const go = (ang, s) => { e.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s); }; // Stage 13.1: velocity only; updateEnemyAnim() drives facing, pose and animation
+    const stop = breathe => { e.setVelocity(0); }; // idle breathing is part of the idle animation now
     if (T.boss) return this.bossAI(e, time, d, a, go, stop, vuln, spd);
     switch (e.state) {
       case 'idle':
         if (d < T.detect) { e.state = 'chase'; if (!e.seen) { e.seen = true; this.popup(e.x, e.y - e.r - 14, '!', '#ffd54a', 14); } break; }
         if (time > e.until) { const w = Math.random() < 0.5, r = Math.random() * 6.28; e.wx = w ? Math.cos(r) * 20 : 0; e.wy = w ? Math.sin(r) * 20 : 0; e.until = time + Phaser.Math.Between(800, 1800); }
-        e.setVelocity(e.wx, e.wy); e.angle = 0; e.setScale(e.base, e.base * (1 + 0.05 * Math.sin(time / 220 + e.ph))); break;
+        e.setVelocity(e.wx, e.wy); break;
       case 'chase':
         if (d > T.detect + 80) { e.state = 'idle'; break; }
         if (T.ranged) { // keep distance, strafe, shoot
@@ -1949,23 +2214,23 @@ class Game extends Phaser.Scene {
           go(e.type === 'dasher' && d < 150 ? a + e.dir * 1.1 : a, spd); // dashers circle before striking
           if (d < T.trig && time > e.cd) {
             e.state = 'windup'; e.until = time + T.wind; e.aim = a; stop(); Sfx.warn(); this.popup(e.x, e.y - e.r - 14, '!', '#ff4040', 18);
-            this.tweens.add({ targets: e, scaleX: e.base * 1.2, scaleY: e.base * 0.8, duration: 150, yoyo: true }); // anticipation
+            // Stage 13.1: the prep animation frames show the anticipation
           } else if (d < e.r + 8 && vuln) this.hurtPlayer(time, e, e.touch);
         }
         break;
       case 'windup': // telegraph: stop, flash red, keep aiming until the last moment
         stop(); if (time < e.until - 150) e.aim = a;
-        Math.floor(time / 70) % 2 ? e.setTint(0xff4040) : e.clearTint();
+        e.setTint(0xff6a5a); // steady warm telegraph tint (no flashing)
         if (time >= e.until) {
           e.clearTint();
           if (T.ranged) { this.shoot(e); e.state = 'recover'; e.until = time + T.rec; e.cd = time + T.fireCd + Math.random() * 400; }
           else if (T.slam) { this.slam(e, time); e.state = 'recover'; e.until = time + T.rec; }
-          else { e.state = 'lunge'; e.until = time + T.ms; e.setVelocity(Math.cos(e.aim) * T.lspd, Math.sin(e.aim) * T.lspd); e.setScale(e.base * 1.25, e.base * 0.85); }
+          else { e.state = 'lunge'; e.until = time + T.ms; e.setVelocity(Math.cos(e.aim) * T.lspd, Math.sin(e.aim) * T.lspd); }
         }
         break;
       case 'lunge':
         if (d < e.r + 12 && vuln) this.hurtPlayer(time, e, e.dmg);
-        if (time >= e.until) { e.state = 'recover'; e.until = time + T.rec; e.setVelocity(0); e.setScale(e.base); }
+        if (time >= e.until) { e.state = 'recover'; e.until = time + T.rec; e.setVelocity(0); }
         break;
       case 'recover': // vulnerable opening for the player
         stop(true);
@@ -2443,7 +2708,7 @@ class Game extends Phaser.Scene {
         else if (d < e.r + 10 && vuln) this.hurtPlayer(time, e, e.touch);
         break;
       case 'windup':
-        stop(); Math.floor(time / 70) % 2 ? e.setTint(0xd98cff) : e.clearTint();
+        stop(); e.setTint(e.type === 'ashenwarden' ? 0xffb35a : 0xd98cff); // steady telegraph tint
         if (time >= e.until) {
           e.clearTint();
           if (e.atk === 'slam') this.slam(e, time);
@@ -2583,14 +2848,7 @@ class Game extends Phaser.Scene {
       if (time < e.burnUntil && time > e.burnTick) { e.burnTick = time + 500; this.burn(e); }
       if (!e.active || e.dying) return;
       this.updateEnemy(e, time);
-      if (e.type !== 'ashenwarden' && e.type !== 'gloomroot' && e.active) {
-        const moving = Math.abs(e.body.velocity.x) + Math.abs(e.body.velocity.y) > 8;
-        if (moving) {
-          const key = e.type+'-move-'+e.el;
-          if (!e.anims.isPlaying || !e.anims.currentAnim || e.anims.currentAnim.key !== key) e.anims.play(key, true);
-          e.setFlipX(e.body.velocity.x < -3);
-        } else if (e.anims.isPlaying) { e.anims.stop(); e.setTexture(e.type+'_'+e.el); }
-      }
+      this.updateEnemyAnim(e, time);
       e.setDepth(e.y);
     });
     this.updateShots(time, delta); this.syncGear();
@@ -2851,7 +3109,7 @@ refit();
 
     switch (e.state) {
       case 'idle':
-        stop(true); e.angle = 0;
+        stop(true);
         if (d < T.detect) {
           e.state = 'chase'; e.cd = time + 950;
           this.toast(warden ? 'The Ashen Warden awakens. Water cools its flame!' : 'The Gloomroot awakens. Wind cuts rot!');
@@ -2859,7 +3117,7 @@ refit();
         break;
       case 'chase': {
         /* a slow, heavy stalk with a visible wind-up in the body language */
-        go(a, spd * (e.p2 ? 1.08 : 1)); e.angle *= 0.55;
+        go(a, spd * (e.p2 ? 1.08 : 1));
         if (d < e.r + 10 && vuln) this.hurtPlayer(time, e, e.touch);
         if (time > e.cd) {
           let pat;
@@ -2874,8 +3132,7 @@ refit();
         break;
       }
       case 'windup':
-        stop(); e.angle = Math.sin(time / 34) * 0.045;
-        Math.floor(time / 65) % 2 ? e.setTint(warden ? 0xffb35a : 0xd98cff) : e.clearTint();
+        stop(); e.setTint(warden ? 0xffb35a : 0xd98cff); // Stage 13.1: steady telegraph tint; pose frames carry the wind-up
         if (time < e.until - 160) { e.aim = a; e.castAngle = a; }
         if (time >= e.until) {
           e.clearTint();
@@ -2919,7 +3176,6 @@ refit();
       case 'dash': {
         const dashK = (time - e.dashAt) / (e.until - e.dashAt);
         e.setVelocity(Math.cos(e.dashAim) * (e.p2 ? 390 : 350), Math.sin(e.dashAim) * (e.p2 ? 390 : 350));
-        e.angle = Math.sin(time / 26) * 0.05;
         if (time > (e.trailAt || 0)) {
           e.trailAt = time + 62;
           this.sparks(e.x, e.y + 4, 0xff8a3a, 5, 30);
@@ -2927,7 +3183,7 @@ refit();
         }
         if (d < e.r + 15 && vuln) { this.hurtPlayer(time, e, e.dmg); e.dashHit = true; }
         if (time >= e.until) {
-          e.setVelocity(0, 0); e.angle = 0; e.state = 'recover'; e.until = time + (e.p2 ? 820 : 1080);
+          e.setVelocity(0, 0); e.state = 'recover'; e.until = time + (e.p2 ? 820 : 1080);
           if (e.dashHit) this.dustBurst(e.x, e.y + 8, 0xffb07a, 8);
         }
         break;
