@@ -1,0 +1,25 @@
+# Local build tools and caches (not part of the source)
+build/apk/tools/
+build/apk/build/
+build/apk/app/assets/
+build/apk/app/res/
+build/apk/aetherfall.keystore
+build/libs/
+build/pw/
+build/apt/
+build/debs/
+
+# Intermediate build files
+build/p*.txt
+build/check.js
+build/final_inline.js
+build/phaser.min.js
+build/download_server.py
+
+# Logs and leftovers
+*.log
+*.pid
+Aetherfall.apk.idsig
+
+# Test screenshots
+build/apk/*.png
