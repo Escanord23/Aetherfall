@@ -16,8 +16,8 @@ rep('const CN = { idle: 12, walk: 8, run: 8, attack: 4, dodge: 4, hurt: 2 };',
     'const CN = { idle: 12, walk: 8, run: 8, attack: 4, dodge: 4, hurt: 2, jump: 4 };')
 rep("      else if (action === 'hurt') { lean = [-2.8, -1.2][step];",
     "      else if (action === 'jump') { lean = [0.4, 1.2, 1.8, 1.0][step]; crouch = [1.8, 0.8, 0.0, 0.4][step]; sA = [-2.0, -3.4, -4.2, -3.0][step]; sB = -sA; lA = [0.5, 2.2, 3.4, 2.0][step]; lB = [0.4, 1.3, 2.8, 1.7][step]; arm = [-2.0, -3.0, -3.8, -2.8][step]; hair = [1.6, 2.9, 3.2, 2.2][step]; rib = hair * 1.1; mouth = [1, 1, 0, 0][step]; }\n      else if (action === 'hurt') { lean = [-2.8, -1.2][step];")
-rep("        for (let i = 0; i < 2; i++) hf('ayla_hurt_' + dir + '_' + i, dir, i, 'hurt', armorId);",
-    "        for (let i = 0; i < 4; i++) hf('ayla_jump_' + dir + '_' + i, dir, i, 'jump', armorId);\n        for (let i = 0; i < 2; i++) hf('ayla_hurt_' + dir + '_' + i, dir, i, 'hurt', armorId);")
+rep("        for (let i = 0; i < 2; i++) hf('ayla_hurt_' + dir + '_' + i, dir, i, 'hurt', armorId, gear);",
+    "        for (let i = 0; i < 4; i++) hf('ayla_jump_' + dir + '_' + i, dir, i, 'jump', armorId, gear);\n        for (let i = 0; i < 2; i++) hf('ayla_hurt_' + dir + '_' + i, dir, i, 'hurt', armorId, gear);")
 
 # ---- HUD: jump glyph ----------------------------------------------------------
 rep("    } else if (k === 'cycle') {",

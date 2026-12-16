@@ -69,6 +69,45 @@ body{background:var(--bg)}
 .card::-webkit-scrollbar,.inv-scroll::-webkit-scrollbar{width:6px}.card::-webkit-scrollbar-thumb,.inv-scroll::-webkit-scrollbar-thumb{background:#b8975a;border-radius:3px}
 #toast{background:linear-gradient(180deg,rgba(34,36,74,.96),rgba(16,18,40,.96));border:1px solid rgba(228,207,148,.75);box-shadow:0 4px 14px rgba(0,0,0,.5)}
 @media (prefers-reduced-motion:reduce){#ui.dlg .card,#ui.dlg .card>small:last-child{animation:none}}
+
+/* ===== Stage 12.4: responsive inventory (PC, mobile portrait, mobile landscape) ===== */
+.inv-card{width:min(760px,100%);max-width:760px;height:min(640px,var(--inv-h,calc(100dvh - var(--sa-t) - var(--sa-b) - 24px)));max-height:100%;padding:12px 14px;overflow:hidden}
+.inv-head{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin:0 0 8px}
+.inv-head h3{flex:1 1 auto;min-width:0;margin:0}
+.inv-close{flex:0 0 auto!important;width:36px;height:36px;min-height:36px!important;padding:0!important;margin:0!important;border-radius:50%!important;line-height:1;font-size:16px!important}
+.inv-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,250px);gap:12px;overflow:hidden}
+.inv-left{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:hidden}
+.eqrow{display:flex;gap:10px;align-items:center;flex-wrap:nowrap;min-width:0}
+.pv{flex:0 0 auto;width:96px;height:96px;display:block}
+.eqslots{flex:1 1 auto;min-width:0;max-width:230px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.card .eqslots .slot{width:100%;height:46px;margin:0;flex-direction:row;gap:6px;font-size:20px;min-width:0}
+.card .eqslots .slot small{font-size:9px;margin-top:0;text-transform:capitalize;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inv-stats{flex:0 0 auto;line-height:1.3}
+.inv-stats small{display:block;opacity:.85}
+.inv-left .tabs{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.card .inv-left .tabs button{margin:0;padding:4px 2px!important;min-height:30px!important;min-width:0;font-size:11px!important;text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.78}
+.inv-grid{flex:1 1 auto;min-height:84px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;align-content:flex-start;display:flex;flex-wrap:wrap;padding:4px;border:1px solid rgba(228,207,148,.16);border-radius:10px;background:rgba(0,0,0,.18);scrollbar-width:thin;scrollbar-color:#b8975a rgba(255,255,255,.06)}
+.inv-grid::-webkit-scrollbar{width:6px}.inv-grid::-webkit-scrollbar-thumb{background:#b8975a;border-radius:3px}
+.inv-body .det{margin:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#b8975a rgba(255,255,255,.06)}
+.inv-body .det b{line-height:1.6}
+.inv-body .det button{margin-top:8px}
+.inv-foot{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:8px;margin-top:8px;border-top:1px solid #ffffff22}
+.inv-foot button{margin:0}
+.inv-card.compact{padding:8px 10px}
+.inv-card.compact .inv-head{margin-bottom:4px}.inv-card.compact .inv-head h3{font-size:14px}.inv-card.compact .inv-close{width:32px;height:32px;min-height:32px!important}
+.inv-card.compact .inv-left{gap:5px}.inv-card.compact .pv{width:68px;height:68px}
+.inv-card.compact .card .eqslots .slot,.inv-card.compact .eqslots .slot{height:37px;font-size:17px}
+.inv-card.compact .card .inv-left .tabs button,.inv-card.compact .inv-left .tabs button{min-height:26px!important}
+.inv-card.compact .inv-body .det{padding:6px 8px}.inv-card.compact .inv-foot{padding-top:5px;margin-top:5px}.inv-card.compact .inv-foot button{min-height:32px!important;padding:5px 12px!important}
+.inv-card.narrow .inv-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;overflow-y:auto;gap:8px;-webkit-overflow-scrolling:touch}
+.inv-card.narrow .inv-left{overflow:visible;min-height:auto}
+.inv-card.narrow .inv-grid{flex:0 0 auto;max-height:34dvh;min-height:96px}
+.inv-card.narrow .inv-body .det{overflow:visible}
+@media (max-width:380px){
+  .pv{width:80px;height:80px}
+  .card .eqslots .slot{height:42px;font-size:18px}
+  .card .inv-left .tabs button{font-size:10px!important}
+}
 </style>
 </head>
 <body>
@@ -509,8 +548,9 @@ class Boot extends Phaser.Scene {
     // Left and right are drawn separately (not mirrored sprites): the sword stays in her RIGHT hand, so when she faces left it sits on the far side.
     const S = heroScale, TAU = Math.PI * 2, OL = 0x2e1f1c;
     const CN = { idle: 12, walk: 8, run: 8, attack: 4, dodge: 4, hurt: 2, jump: 4 };
-    window.makeHeroFrame = (g) => (key, dir, step, action, armorId) => {
+    window.makeHeroFrame = (g) => (key, dir, step, action, armorId, gear) => {
       const K = window.ARMOR_KITS[armorId] || null;
+      const HE = (gear && gear.helmet) || '', AC = (gear && gear.accessory) || ''; // Stage 12.4: helmet + accessory baked into the same frame, like armor
       const N = CN[action], ph = (step % N) / N * TAU, s = Math.sin(ph), c = Math.cos(ph);
       const front = dir === 'down', back = dir === 'up', side = !front && !back, MIR = dir === 'left';
       let bob = 0, lean = 0, crouch = 0, sA = 0, sB = 0, lA = 0, lB = 0, arm = 0, hair = 0, rib = 0, eyes = 0, mouth = 0, streak = 0;
@@ -627,6 +667,11 @@ class Boot extends Phaser.Scene {
         if (K) LI(K.cuff, ex + (wx - ex) * 0.55, ey + (wy - ey) * 0.55, ex + (wx - ex) * 0.85, ey + (wy - ey) * 0.85, 3.2, 1); else LI(0xb58a58, ex + (wx - ex) * 0.1, ey + (wy - ey) * 0.1, ex + (wx - ex) * 0.3, ey + (wy - ey) * 0.3, 3.1, 0.9);
         if (ang !== null) sword(hd[0], hd[1], ang);
         CI(OL, hd[0], hd[1], 2.15, 0.9); CI(0x6a432d, hd[0], hd[1], 1.75); CI(0xe8b88f, hd[0] + (front ? -0.5 : 0.5), hd[1] + 0.9, 0.65);
+        if (AC === 'signet' && ang !== null) { // Gale Signet: glowing green ring worn over the sword glove, drawn after the hand so it stays visible in every swing
+          const rw = wx + (hd[0] - wx) * 0.42, rwy = wy + (hd[1] - wy) * 0.42;
+          LI(OL, rw, rwy, hd[0], hd[1], 3.4, 0.95); LI(0x4fcf9a, rw, rwy, hd[0], hd[1], 2.6); LI(0x7fe8b8, rw, rwy, hd[0], hd[1], 1.6);
+          CI(OL, rw, rwy, 1.75, 0.9); CI(0xb9ffe0, rw, rwy, 1.25); CI(0xffffff, rw - 0.4, rwy - 0.4, 0.55, 0.95);
+        }
         shoulderPad(sh[0], sh[1]); };
       // carried / swinging sword pose (hand position + blade angle) for the current direction
       const D = Math.PI / 180;
@@ -643,6 +688,87 @@ class Boot extends Phaser.Scene {
         const sw = (action === 'run' ? 0.4 : action === 'walk' ? 0.8 : 0) * -s * 0.9;
         if (front) { swH = [8.6, 25.8 + sw]; swA = (104 - sw * 3) * D; } else if (back) { swH = [23.4, 25.8 + sw]; swA = (76 + sw * 3) * D; } else { swH = [19.5 + arm * -0.5, 25.4]; swA = (action === 'run' ? 24 : 46 + s * (action === 'walk' ? 6 : 0)) * D; }
       }
+      // ---------- Stage 12.4: helmet + accessory art (drawn into the frame at head/chest anchors, so they follow every pose and facing)
+      const helmetArt = (mode) => {
+        if (!HE) return;
+        const c = { hood: 0x556070, warden_helm: 0x9aa6b4, circlet: 0xffd54a, ashen_helm: 0x7a4a3a }[HE] || 0x556070;
+        const dk = { hood: 0x3a4352, warden_helm: 0x6e7a88, circlet: 0xb8902a, ashen_helm: 0x4f2e24 }[HE] || 0x3a4352;
+        const lt = { hood: 0x76859b, warden_helm: 0xc6d0dc, circlet: 0xffe9a0, ashen_helm: 0xa0684c }[HE] || 0x76859b;
+        if (mode === 'front') {
+          if (HE === 'circlet') { PO(dk, [[9.3, 8.7], [22.7, 8.7], [22.4, 10.3], [9.6, 10.3]], 1, true); PO(c, [[9.8, 9.0], [22.2, 9.0], [22.0, 9.9], [10.0, 9.9]]); CI(0xff6ec7, 16, 9.4, 1.45); CI(0xffffff, 15.5, 8.9, 0.55); CI(c, 9.6, 9.7, 0.75); CI(c, 22.4, 9.7, 0.75); return; }
+          if (HE === 'hood') {
+            PO(c, [[9.1, 11.2], [8.3, 7.6], [10.4, 4.0], [16, 2.5], [21.6, 4.0], [23.7, 7.6], [22.9, 11.2], [20.4, 8.4], [16, 7.3], [11.6, 8.4]], 1, true);
+            PO(dk, [[10.8, 8.6], [13.4, 7.2], [18.6, 7.2], [21.2, 8.6], [20.4, 9.7], [11.6, 9.7]], 0.85);
+            LN(lt, 10.8, 5.6, 15.4, 3.4, 0.6, 0.65); CI(lt, 16, 3.0, 0.9, 0.8);
+          } else if (HE === 'warden_helm') {
+            PO(c, [[8.9, 10.4], [9.4, 6.2], [12.2, 3.7], [16, 3.0], [19.8, 3.7], [22.6, 6.2], [23.1, 10.4], [20.9, 10.9], [11.1, 10.9]], 1, true);
+            PO(lt, [[10.6, 5.6], [16, 4.0], [18.2, 4.8], [13.2, 6.0]], 0.55);
+            PO(dk, [[9.2, 9.2], [22.8, 9.2], [22.7, 11.1], [9.3, 11.1]], 1, true); LN(lt, 9.8, 9.7, 22.2, 9.7, 0.45, 0.7);
+            PO(c, [[15.1, 10.2], [16.9, 10.2], [16.6, 16.0], [16, 16.8], [15.4, 16.0]], 1, true);
+            PO(dk, [[9.3, 10.9], [11.4, 11.2], [12.0, 15.4], [10.0, 14.6]], 1, true); PO(dk, [[22.7, 10.9], [20.6, 11.2], [20.0, 15.4], [22.0, 14.6]], 1, true);
+            CI(lt, 10.6, 10.1, 0.45); CI(lt, 21.4, 10.1, 0.45);
+          } else if (HE === 'ashen_helm') {
+            PO(c, [[9.0, 10.6], [9.6, 6.4], [12.4, 3.8], [16, 3.1], [19.6, 3.8], [22.4, 6.4], [23.0, 10.6], [21.0, 11.1], [11.0, 11.1]], 1, true);
+            PO(c, [[10.2, 7.0], [6.8, 3.4], [12.0, 4.4]], 1, true); PO(c, [[21.8, 7.0], [25.2, 3.4], [20.0, 4.4]], 1, true);
+            PO(dk, [[13.0, 4.4], [19.0, 4.4], [16.0, 1.6]], 1, true); LN(lt, 16, 1.9, 16, 4.2, 0.5, 0.8);
+            PO(dk, [[9.3, 9.3], [22.7, 9.3], [22.6, 11.2], [9.4, 11.2]], 1, true); CI(0xff8a3a, 16, 10.2, 0.9); CI(0xffe0a8, 16, 10.0, 0.4);
+            PO(dk, [[9.4, 11.0], [11.6, 11.3], [12.0, 15.0], [10.1, 14.2]], 1, true); PO(dk, [[22.6, 11.0], [20.4, 11.3], [20.0, 15.0], [21.9, 14.2]], 1, true);
+          }
+        } else if (mode === 'back') {
+          if (HE === 'circlet') { PO(dk, [[9.3, 8.8], [22.7, 8.8], [22.4, 10.4], [9.6, 10.4]], 1, true); PO(c, [[9.8, 9.1], [22.2, 9.1], [22.0, 10.0], [10.0, 10.0]]); return; }
+          if (HE === 'hood') {
+            PO(c, [[8.8, 15.4], [8.1, 9.4], [10.4, 5.2], [16, 3.6], [21.6, 5.2], [23.9, 9.4], [23.2, 15.4], [19.4, 13.4], [12.6, 13.4]], 1, true);
+            PO(dk, [[11.2, 13.4], [16, 11.6], [20.8, 13.4], [16.2, 15.4]], 0.7); LN(lt, 10.8, 6.8, 15.2, 4.4, 0.6, 0.6);
+          } else if (HE === 'warden_helm') {
+            PO(c, [[9.0, 10.8], [9.5, 6.4], [12.2, 4.0], [16, 3.2], [19.8, 4.0], [22.5, 6.4], [23.0, 10.8], [20.6, 11.4], [11.4, 11.4]], 1, true);
+            PO(dk, [[9.6, 10.0], [22.4, 10.0], [22.3, 11.6], [9.7, 11.6]], 1, true);
+            PO(c, [[10.4, 11.2], [21.6, 11.2], [20.2, 15.8], [16, 16.8], [11.8, 15.8]], 1, true); LN(lt, 11.4, 13.2, 20.6, 13.2, 0.45, 0.5); CI(lt, 16, 5.0, 0.8, 0.7);
+          } else if (HE === 'ashen_helm') {
+            PO(c, [[9.2, 11.0], [9.8, 6.6], [12.4, 4.2], [16, 3.4], [19.6, 4.2], [22.2, 6.6], [22.8, 11.0], [20.6, 11.7], [11.4, 11.7]], 1, true);
+            PO(c, [[10.4, 7.2], [7.0, 3.6], [12.2, 4.6]], 1, true); PO(c, [[21.6, 7.2], [25.0, 3.6], [19.8, 4.6]], 1, true);
+            PO(dk, [[13.0, 4.8], [19.0, 4.8], [16.0, 1.9]], 1, true);
+            PO(dk, [[10.2, 11.4], [21.8, 11.4], [20.2, 15.8], [16, 16.6], [11.8, 15.8]], 1, true); CI(0xff8a3a, 16, 13.0, 0.8);
+          }
+        } else { // side (drawn facing right; px() mirrors it for left)
+          if (HE === 'circlet') { PO(dk, [[9.4, 8.6], [21.8, 8.6], [21.4, 10.2], [9.9, 10.2]], 1, true); PO(c, [[9.9, 8.9], [21.4, 8.9], [21.2, 9.8], [10.2, 9.8]]); CI(0xff6ec7, 20.4, 9.3, 1.15); CI(c, 10.2, 9.4, 0.65); return; }
+          if (HE === 'hood') {
+            PO(c, [[7.9, 12.0], [7.4, 8.4], [9.6, 4.8], [14.4, 3.2], [19.4, 4.4], [22.2, 8.0], [22.0, 10.0], [18.8, 8.4], [15.8, 8.0], [14.6, 12.4]], 1, true);
+            PO(dk, [[14.8, 8.6], [18.4, 8.8], [21.0, 9.8], [18.6, 9.4], [15.6, 9.6]], 0.8); LN(lt, 9.8, 6.6, 13.6, 4.2, 0.6, 0.6);
+          } else if (HE === 'warden_helm') {
+            PO(c, [[8.4, 11.4], [8.8, 6.8], [11.4, 4.4], [15.2, 3.6], [19.0, 4.6], [21.6, 7.8], [21.8, 10.2], [18.8, 9.0], [14.6, 9.2], [12.8, 11.6]], 1, true);
+            PO(dk, [[9.0, 9.4], [21.6, 8.6], [21.6, 10.2], [9.4, 11.0]], 1, true);
+            PO(c, [[11.0, 10.8], [15.2, 10.2], [14.8, 15.6], [12.2, 15.0]], 1, true); PO(c, [[20.6, 9.6], [22.4, 10.0], [22.2, 12.6], [20.8, 12.0]], 1, true);
+            CI(lt, 13.4, 8.8, 0.45); CI(lt, 19.4, 8.4, 0.45); LN(lt, 10.2, 6.4, 14.8, 4.8, 0.5, 0.5);
+          } else if (HE === 'ashen_helm') {
+            PO(c, [[8.6, 11.6], [9.0, 7.0], [11.4, 4.6], [15.2, 3.8], [18.8, 4.8], [21.4, 8.0], [21.6, 10.4], [18.8, 9.2], [14.8, 9.4], [13.0, 11.8]], 1, true);
+            PO(c, [[11.2, 7.0], [8.0, 2.8], [13.6, 4.6]], 1, true); PO(dk, [[13.4, 4.8], [17.0, 2.0], [17.4, 4.8]], 1, true);
+            PO(dk, [[9.2, 9.6], [21.4, 8.8], [21.4, 10.4], [9.6, 11.2]], 1, true); PO(dk, [[11.4, 11.0], [15.0, 10.4], [14.6, 15.4], [12.2, 14.8]], 1, true);
+            CI(0xff8a3a, 17.4, 9.8, 0.8);
+          }
+        }
+      };
+      const accessoryArt = (mode) => {
+        if (!AC || AC === 'signet') return; // signet ring is drawn on the sword hand in armDraw
+        if (mode === 'front') {
+          if (AC === 'pendant') {
+            LN(0x6a432d, 13.2, 17.9, 16, 20.6, 0.55, 0.95); LN(0x6a432d, 18.8, 17.9, 16, 20.6, 0.55, 0.95);
+            CI(OL, 16, 21.4, 2.25, 0.95); CI(0xff9a5a, 16, 21.4, 1.8); CI(0xffd2a8, 15.5, 20.9, 0.6); CI(0xffcf9a, 16, 21.4, 0.8, 0.55);
+          } else if (AC === 'ember_charm') {
+            LN(0x6a432d, 13.4, 17.9, 16, 20.5, 0.55, 0.95); LN(0x6a432d, 18.6, 17.9, 16, 20.5, 0.55, 0.95);
+            CI(OL, 16, 21.5, 2.3, 0.95); CI(0xff6a3d, 16, 21.5, 1.85); CI(0xffb35a, 16, 21.9, 1.15); CI(0xfff0c0, 16, 21.2, 0.55, 0.95);
+          } else if (AC === 'tidecharm') {
+            LN(0x2f6f9a, 12.2, 24.0, 12.5, 26.2, 0.55, 0.95); CI(OL, 12.5, 27.2, 2.25, 0.95); CI(0x4aa8ff, 12.5, 27.2, 1.8); CI(0xbfeaff, 12.0, 26.7, 0.6); CI(0x8fd4ff, 12.5, 27.2, 0.85, 0.55);
+          }
+        } else if (mode === 'back') {
+          if (AC === 'pendant') { LN(0x6a432d, 13.4, 17.9, 16, 18.9, 0.5, 0.9); LN(0x6a432d, 18.6, 17.9, 16, 18.9, 0.5, 0.9); CI(OL, 16, 19.3, 1.8, 0.85); CI(0xff9a5a, 16, 19.3, 1.35); CI(0xffd2a8, 15.6, 18.9, 0.45); }
+          else if (AC === 'ember_charm') { LN(0x6a432d, 15.4, 17.9, 16, 18.9, 0.5, 0.9); LN(0x6a432d, 16.6, 17.9, 16, 18.9, 0.5, 0.9); CI(OL, 16, 19.4, 1.95, 0.85); CI(0xff6a3d, 16, 19.4, 1.5); CI(0xffb35a, 16, 19.7, 0.85); }
+          else if (AC === 'tidecharm') { LN(0x2f6f9a, 12.0, 24.0, 12.4, 26.2, 0.5, 0.9); CI(OL, 12.4, 27.1, 2.05, 0.9); CI(0x4aa8ff, 12.4, 27.1, 1.65); CI(0xbfeaff, 12.0, 26.7, 0.55); }
+        } else { // side facing right
+          if (AC === 'pendant') { LN(0x6a432d, 16.2, 18.2, 18.2, 20.9, 0.55, 0.95); CI(OL, 18.4, 21.8, 2.25, 0.95); CI(0xff9a5a, 18.4, 21.8, 1.8); CI(0xffd2a8, 17.9, 21.3, 0.6); }
+          else if (AC === 'ember_charm') { LN(0x6a432d, 16.0, 18.2, 17.6, 20.8, 0.55, 0.95); CI(OL, 17.8, 21.7, 2.2, 0.95); CI(0xff6a3d, 17.8, 21.7, 1.75); CI(0xffb35a, 17.8, 22.0, 1.0); CI(0xfff0c0, 17.8, 21.4, 0.5, 0.95); }
+          else if (AC === 'tidecharm') { LN(0x2f6f9a, 13.6, 24.2, 13.2, 26.2, 0.55, 0.95); CI(OL, 13.1, 27.1, 2.2, 0.95); CI(0x4aa8ff, 13.1, 27.1, 1.75); CI(0xbfeaff, 12.7, 26.7, 0.6); }
+        }
+      };
       const hs = hair, GY = 36.4;
       // ---- ground shadow (scales with how high the stepping foot is, so feet read as grounded)
       OFF = 0; EL(0x17251d, 16 + (side ? lean * 0.3 : 0), 36.6, 20 - Math.max(lA, lB) * 0.6 + crouch * 0.8, 5, 0.4);
@@ -675,6 +801,7 @@ class Boot extends Phaser.Scene {
         PO(0xdfae83, [[14.4, 17], [17.6, 17], [17.6, 19], [14.4, 19]]);
         if (K) { PO(0xb94a42, [[13, 17.7], [19, 17.7], [16, 20.8]], 1, true); PO(0xe85b51, [[14, 18], [18, 18], [16, 19.9]], 0.9); armorCollar(); }
         else { PO(0xb94a42, [[11.4, 17.6], [20.6, 17.6], [16, 23.4]], 1, true); PO(0xe85b51, [[12.6, 18], [19.4, 18], [16, 21.3]], 0.9); CI(0x8f3933, 16, 19.2, 1.0); }
+        accessoryArt('front');
         EL(0x3f2a24, 16, 11, 14.4, 13.6); EL(0xeec59b, 16, 12.9, 11.2, 11.4, 1, true); EL(0xe3b68c, 16, 17.7, 6.6, 1.4, 0.6);
         EL(0xf0a090, 11.8, 15.6, 2.4, 1.4, 0.45); EL(0xf0a090, 20.2, 15.6, 2.4, 1.4, 0.45);
         const tl = (action === 'attack' || action === 'dodge') ? 0.6 : 0.1; eye(13.1, 13.4, tl); eye(18.9, 13.4, -tl);
@@ -683,7 +810,7 @@ class Boot extends Phaser.Scene {
         PO(0x65402f, [[9.5, 9], [8.4, 15], [9.2, 18.8], [11.7, 14.6], [11.5, 10]], 1, true); PO(0x65402f, [[22.5, 9], [23.6, 15], [22.8, 18.8], [20.3, 14.6], [20.5, 10]], 1, true);
         PO(0x65402f, [[10, 8.6], [11.2, 14], [14.4, 8.2]]); PO(0x65402f, [[13.4, 8], [15.4, 12.8], [17.6, 8]]); PO(0x65402f, [[16.8, 8.2], [19.8, 13.8], [22.2, 9]]);
         LN(0x4a2f22, 11.4, 9, 11.2, 13.4, 0.4, 0.9); LN(0x4a2f22, 15.2, 8.4, 15.4, 12, 0.4, 0.9); LN(0x4a2f22, 18.4, 8.8, 19.6, 13, 0.4, 0.9);
-        EL(0x9a6a48, 13.6, 5.2, 7, 1.7, 0.75); EL(0x8a5a3e, 9.6, 12.5, 1.0, 5, 0.6); bow(21.6, 6.2, 0.35, 1);
+        EL(0x9a6a48, 13.6, 5.2, 7, 1.7, 0.75); EL(0x8a5a3e, 9.6, 12.5, 1.0, 5, 0.6); helmetArt('front'); bow(21.6, 6.2, 0.35, 1);
         if (streak) { [8, 16, 24].forEach((x, k) => LN(0xcfe9ff, x + k - 1, 1.5 - k * 0.3, x + k - 1, 7 + streak * 3, 0.6, 0.35)); }
         armDraw([11.2, 19.2], swH, -0.9, swA);
       } else if (back) {
@@ -691,11 +818,12 @@ class Boot extends Phaser.Scene {
         armDraw([11.2, 19.2], [8.4 + arm * -0.15, 25.4 - Math.abs(arm) * 0.15 - (action === 'attack' ? 1 : 0)], -0.9, null);
         armDraw([20.8, 19.2], swH, 0.9, swA);
         R(0xdfae83, 14.4, 17, 3.2, 2); if (K) { PO(0xb94a42, [[13, 17.7], [19, 17.7], [16, 19.8]], 1, true); armorCollar(); } else PO(0xb94a42, [[11.4, 17.6], [20.6, 17.6], [16, 21.6]], 1, true);
+        accessoryArt('back');
         EL(0x65402f, 16, 12.2, 14.4, 13.4, 1, true); EL(0x4a2f22, 16, 15.2, 11, 6, 0.55);
         LN(0x4a2f22, 12.4, 8, 12, 16.4, 0.5, 0.9); LN(0x4a2f22, 16, 7, 16, 17.6, 0.5, 0.9); LN(0x4a2f22, 19.8, 8, 20.2, 16.2, 0.5, 0.9);
         EL(0x9a6a48, 13.5, 6.2, 7.5, 1.8, 0.75); EL(0x8a5a3e, 10.4, 11.5, 1.0, 4, 0.5);
         strand(0x65402f, [20.4, 7.2], [24.2 + hs * 0.5, 13], [22.4 + hs * 0.9, 26.5], 5.0, true); strand(0x7a4d37, [20.8, 8.4], [23.6 + hs * 0.4, 14], [21.8 + hs * 0.8, 23.5], 2.4); LN(0x9a6a48, 21.4, 10, 22.4 + hs * 0.4, 20, 0.5, 0.8);
-        bow(20.6, 6.4, 0.3, 1);
+        helmetArt('back'); bow(20.6, 6.4, 0.3, 1);
         if (streak) { [8, 16, 24].forEach((x, k) => LN(0xcfe9ff, x + k - 1, 33 - streak * 2, x + k - 1, 38, 0.6, 0.3)); }
       } else {
         // far-side leg + (far arm with sword when facing left)
@@ -703,7 +831,7 @@ class Boot extends Phaser.Scene {
         LB(legHose(true), 15.6, 27.4 + ub, fB, GY - lB - 4.2, 3.4); bootS(fB, lB, true);
         OFF = ub;
         const free = [16.5 + arm * 0.55, 24.8 - Math.abs(arm) * 0.12 - (action === 'attack' ? 1.2 : 0)];
-        if (MIR) { armDraw([15.6, 19.2], swH, 0.9, swA); } else { armDraw([15.6, 19.2], free, -0.8, null); }
+        if (!MIR) { armDraw([15.6, 19.2], free, -0.8, null); } // facing left: the sword arm is drawn after the body (below), like the right-facing near arm
         // ponytail trailing behind, tapered and swaying
         const tipX = 5.6 - hs * 1.3, tipY = 21.5 - hs * 2.1;
         strand(0x65402f, [11.4, 7.6], [5.2 - hs * 0.6, 8.6 - hs * 0.3], [tipX, tipY], 4.8, true); strand(0x7a4d37, [11.2, 8.6], [6.4 - hs * 0.5, 10.6], [tipX + 1.6, tipY - 2.2], 2.4); LN(0x9a6a48, 9.6, 9, tipX + 2.2, tipY - 6, 0.5, 0.8);
@@ -727,33 +855,38 @@ class Boot extends Phaser.Scene {
         PO(0x65402f, [[15, 7.6], [19.2, 8.2], [22, 11.8], [19.8, 10.6], [18.2, 13.6], [16.6, 9.6]], 1, true); PO(0x65402f, [[14.2, 10], [16.2, 15.4], [18, 9.4]]);
         PO(0x65402f, [[16.4, 10.2], [15.4, 17.2], [13.4, 17.8], [13.6, 12]], 1, true); LN(0x4a2f22, 15.2, 11, 14.8, 16.4, 0.4, 0.9);
         EL(0x9a6a48, 15.4, 5.7, 7.4, 1.7, 0.75); EL(0x8a5a3e, 11.2, 11.5, 1.0, 5, 0.55);
+        accessoryArt('side'); helmetArt('side');
         bow(11.4, 6.6, -0.35, -1);
         if (streak) { [12, 19, 26].forEach((y, k) => LN(0xcfe9ff, 0.5 + k, y + k * 0.4, 5.5 - streak * 2.5, y + k * 0.4, 0.6, 0.38)); }
-        if (!MIR) { armDraw([15.6, 19.2], swH, 0.9, swA); } else { armDraw([15.6, 19.2], free, -0.8, null); }
+        if (!MIR) { armDraw([15.6, 19.2], swH, 0.9, swA); } else { armDraw([15.6, 19.2], free, -0.8, null); armDraw([15.6, 19.2], swH, 0.9, swA); }
       }
       (window.HERO_POSE = window.HERO_POSE || {})[key] = { ub, lean: side ? lean : 0, side, mir: MIR, dir }; // lets worn gear follow the pose
       OFF = 0; const tm = g.scene && g.scene.sys && g.scene.sys.textures; if (tm && tm.exists(key)) { const im = tm.get(key).getSourceImage(); if (im && im.getContext) im.getContext('2d').clearRect(0, 0, im.width, im.height); } // re-skin in place
       g.generateTexture(key, 32 * S, 40 * S); g.clear();
     };
     const heroFrame = window.makeHeroFrame(g);
-    window.HERO_ALL = (hf, armorId) => {
+    window.HERO_ALL = (hf, armorId, helmetId, accessoryId) => {
+      const gear = { helmet: helmetId || '', accessory: accessoryId || '' };
       ['down', 'up', 'left', 'right'].forEach(dir => {
-        for (let i = 0; i < 8; i++) hf('ayla_' + dir + '_' + i, dir, i, 'walk', armorId);
-        for (let i = 0; i < 12; i++) hf('ayla_idle_' + dir + '_' + i, dir, i, 'idle', armorId);
-        for (let i = 0; i < 8; i++) hf('ayla_run_' + dir + '_' + i, dir, i, 'run', armorId);
-        for (let i = 0; i < 4; i++) hf('ayla_attack_' + dir + '_' + i, dir, i, 'attack', armorId);
-        for (let i = 0; i < 4; i++) hf('ayla_dodge_' + dir + '_' + i, dir, i, 'dodge', armorId);
-        for (let i = 0; i < 4; i++) hf('ayla_jump_' + dir + '_' + i, dir, i, 'jump', armorId);
-        for (let i = 0; i < 2; i++) hf('ayla_hurt_' + dir + '_' + i, dir, i, 'hurt', armorId);
+        for (let i = 0; i < 8; i++) hf('ayla_' + dir + '_' + i, dir, i, 'walk', armorId, gear);
+        for (let i = 0; i < 12; i++) hf('ayla_idle_' + dir + '_' + i, dir, i, 'idle', armorId, gear);
+        for (let i = 0; i < 8; i++) hf('ayla_run_' + dir + '_' + i, dir, i, 'run', armorId, gear);
+        for (let i = 0; i < 4; i++) hf('ayla_attack_' + dir + '_' + i, dir, i, 'attack', armorId, gear);
+        for (let i = 0; i < 4; i++) hf('ayla_dodge_' + dir + '_' + i, dir, i, 'dodge', armorId, gear);
+        for (let i = 0; i < 4; i++) hf('ayla_jump_' + dir + '_' + i, dir, i, 'jump', armorId, gear);
+        for (let i = 0; i < 2; i++) hf('ayla_hurt_' + dir + '_' + i, dir, i, 'hurt', armorId, gear);
       });
-      hf('player', 'down', 0, 'idle', armorId); // inventory portrait and neutral hero texture
+      hf('player', 'down', 0, 'idle', armorId, gear); // inventory portrait and neutral hero texture
     };
-    // Equipped armor is baked into Ayla's frames (same textures, redrawn in place), so it always moves with her body.
+    // Equipped armor, helmet and accessory are baked into Ayla's frames (same textures, redrawn in place), so they always move with her body.
     const startArmor = (typeof G !== 'undefined' && G.eq && window.ARMOR_KITS[G.eq.armor]) ? G.eq.armor : '';
-    window.HERO_ALL(heroFrame, startArmor); window.HERO_SKIN = startArmor;
-    window.skinHero = (scene, armorId) => {
-      armorId = armorId || ''; if (window.HERO_SKIN === armorId) return;
-      const gg = scene.make.graphics({ add: false }); window.HERO_ALL(window.makeHeroFrame(gg), armorId); gg.destroy(); window.HERO_SKIN = armorId;
+    const startHelmet = (typeof G !== 'undefined' && G.eq) ? (G.eq.helmet || '') : '';
+    const startAccessory = (typeof G !== 'undefined' && G.eq) ? (G.eq.accessory || '') : '';
+    window.HERO_ALL(heroFrame, startArmor, startHelmet, startAccessory); window.HERO_SKIN = startArmor + '|' + startHelmet + '|' + startAccessory;
+    window.skinHero = (scene, armorId, helmetId, accessoryId) => {
+      armorId = armorId || ''; helmetId = helmetId || ''; accessoryId = accessoryId || '';
+      const skinKey = armorId + '|' + helmetId + '|' + accessoryId; if (window.HERO_SKIN === skinKey) return;
+      const gg = scene.make.graphics({ add: false }); window.HERO_ALL(window.makeHeroFrame(gg), armorId, helmetId, accessoryId); gg.destroy(); window.HERO_SKIN = skinKey;
     };
     window.ARMOR_ICONS = {}; // inventory icons: a crop of the front-facing worn armor
     Object.keys(window.ARMOR_KITS).forEach(id => {
@@ -1008,14 +1141,7 @@ class Boot extends Phaser.Scene {
     g.fillStyle(0x4a4a5c).fillRect(2, 4, 24, 8).fillRect(8, 12, 12, 8).fillRect(4, 20, 20, 3); g.generateTexture('anvil', 28, 24); g.clear();
     g.fillStyle(0xdff4ff, 0.35).fillCircle(7, 7, 7).fillStyle(0xe8f4ff).fillCircle(7, 7, 4).fillStyle(0x9ad0ff).fillCircle(6, 6, 1.5); g.generateTexture('pearl', 14, 14); g.clear();
     g.fillStyle(0xff7a2a, 0.35).fillCircle(7, 7, 7).fillStyle(0xff9a3a).fillTriangle(7, 1, 12, 7, 7, 13).fillTriangle(7, 1, 2, 7, 7, 13); g.generateTexture('ember_stone', 14, 14); g.clear();
-    Object.keys(ITEMS).forEach(id => { // worn-gear overlays, same 32x32 frame as the hero
-      const it = ITEMS[id], c = it.col || 0xffffff, rc = RAR[it.r].h;
-      if (it.t === 'armor') return; // armor is baked into Ayla's sprite (Stage 12)
-      else if (it.t === 'helmet') { g.fillStyle(c).fillEllipse(16, 7, 20, 11).fillRect(6, 8, 20, 3); if (id === 'warden_helm') g.fillRect(14, 10, 4, 6); if (id === 'circlet') g.fillStyle(0xff6ec7).fillCircle(16, 4, 2); }
-      else if (it.t === 'accessory') { g.fillStyle(c).fillCircle(16, 24, 3).fillStyle(0xffffff, 0.6).fillCircle(15, 23, 1); if (id === 'ember_charm') g.fillCircle(27, 8, 3); if (id === 'signet') g.fillCircle(7, 24, 2).fillCircle(25, 24, 2); }
-      else return;
-      g.generateTexture('ov_' + id, 32, 32); g.clear();
-    });
+    // Stage 12.4: helmets and accessories are baked into Ayla's frames (helmetArt/accessoryArt), so no overlay sprites or extra layers are created.
     // Gloomroot: ancient forest guardian, layered bark plates, root limbs, moss canopy and a sealed violet core.
     g.fillStyle(0x17251d,0.42).fillEllipse(32,60,54,9);
     g.fillStyle(0x39271f).fillRoundedRect(14,19,36,39,12).fillRect(4,31,13,9).fillRect(47,30,13,10);
@@ -2209,9 +2335,8 @@ class Game extends Phaser.Scene {
 
   applyGear() {
     (this.gear || []).forEach(g => g.destroy()); this.gear = [];
-    if (window.skinHero) window.skinHero(this, G.eq.armor); // re-skin Ayla's frames with the equipped armor
+    if (window.skinHero) window.skinHero(this, G.eq.armor, G.eq.helmet, G.eq.accessory); // re-skin Ayla's frames with the worn armor, helmet and accessory
     const p = this.player, E = G.eq, add = (key, z, extra) => { if (this.textures.exists(key)) this.gear.push(this.add.image(p.x, p.y, key).setData(Object.assign({ z }, extra))); };
-    if (E.accessory) add('ov_' + E.accessory, 2); if (E.helmet) add('ov_' + E.helmet, 3);
     if (E.weapon && this.wpKey() !== 'sword') add(this.wpKey(), 4, { w: 1 }); // swords are baked into Ayla's sprite
     this.syncGear(); // place layers immediately (the world is paused while the bag is open)
   }
@@ -2257,14 +2382,16 @@ class Game extends Phaser.Scene {
       const btn = SLOTS.includes(it.t) ? (isEq(sel) ? '<button data-a="un:' + it.t + '">Unequip</button>' : '<button data-a="eq:' + sel + '">' + (G.eq[it.t] ? 'Replace ' + it.t : 'Equip') + '</button>') : it.t === 'consumable' ? '<button data-a="use:' + sel + '">Use</button>' : '';
       det = '<b style="color:' + RCSS[it.r] + '">' + ico(it) + ' ' + it.n + '</b> <small>' + RAR[it.r].n + ' ' + it.t + '</small><br><small>' + it.d + '</small><br>' + (SLOTS.includes(it.t) ? stTxt(it) + '<br>' : '') + btn;
     }
-    UI.show('<div class="card inv-card"><h3 class="inv-head">Inventory</h3><div class="inv-scroll"><div class="eqrow"><canvas id="pv" class="pv" width="288" height="288"></canvas><div>' + slots + '</div></div><p><small>ATK +' + st.atk + ' (damage x' + st.mul.toFixed(2) + ') | DEF ' + st.def + ' (-' + Math.round(Math.min(0.6, st.def * 0.04) * 100) + '% damage taken) | HP ' + (CFG.playerHP + st.hp) + ' | Energy regen x' + st.regen.toFixed(2) + '</small></p><div class="tabs">' + tabs + '</div><div>' + grid + '</div><div class="det">' + det + '</div></div><div class="inv-foot"><button data-a="x">Close</button></div></div>', 'panel');
+    UI.show('<div class="card inv-card"><div class="inv-head"><h3>Inventory</h3><button class="inv-close" data-a="x" aria-label="Close inventory" title="Close">✕</button></div><div class="inv-body"><div class="inv-left"><div class="eqrow"><canvas id="pv" class="pv" width="288" height="288"></canvas><div class="eqslots">' + slots + '</div></div><div class="inv-stats"><small>ATK +' + st.atk + ' (damage x' + st.mul.toFixed(2) + ') | DEF ' + st.def + ' (-' + Math.round(Math.min(0.6, st.def * 0.04) * 100) + '% damage taken) | HP ' + (CFG.playerHP + st.hp) + ' | Energy regen x' + st.regen.toFixed(2) + '</small></div><div class="tabs">' + tabs + '</div><div class="inv-grid">' + grid + '</div></div><div class="det">' + det + '</div></div><div class="inv-foot"><button data-a="x">Close</button></div></div>', 'panel');
+    const cardEl = UI.el.querySelector('.inv-card'); // layout is picked from the real UI box, so a CSS-rotated portrait phone gets the wide compact layout
+    if (cardEl) { const aw = UI.el.clientWidth - 24, ah = UI.el.clientHeight - 24; cardEl.classList.toggle('narrow', aw < 620); cardEl.classList.toggle('compact', ah <= 440); cardEl.style.setProperty('--inv-h', Math.max(220, Math.round(ah)) + 'px'); }
     const cv = UI.el.querySelector('#pv');
     if (cv) { // character preview: same layers as in-game
       // Hi-res portrait: 48x48 logical units drawn at 6x. Ayla keeps her in-game 32x40 proportions; overlays are 32x32 centred on her (as in the world).
       const x = cv.getContext('2d'), k6 = cv.width / 48, L = (key, dx, dy, dw, dh) => { if (this.textures.exists(key)) x.drawImage(this.textures.get(key).getSourceImage(), dx, dy, dw, dh); };
       x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.scale(k6, k6);
       // placement mirrors syncGear(): overlays are 32x32 centred 4 units above her centre; the plain sword is already part of her sprite (no extra layer)
-      L('player', 8, 4, 32, 40); if (G.eq.accessory) L('ov_' + G.eq.accessory, 8, 4, 32, 32); if (G.eq.helmet) L('ov_' + G.eq.helmet, 8, 4, 32, 32);
+      L('player', 8, 4, 32, 40); // armor, helmet and accessory are baked into this texture (same art as the world sprite)
       const wk = this.wpKey();
       if (G.eq.weapon && wk !== 'sword' && this.textures.exists(wk)) { // spear / scythe: held in her right hand while facing down, like idle in the world
         const im = this.textures.get(wk).getSourceImage(); x.save(); x.translate(24 - 7.4, 24 + 5.8); x.rotate(-1.65); x.scale(0.8, 0.8); x.drawImage(im, -im.width * (wk === 'wp_scythe' ? 0.3 : 0.35), -im.height * 0.5); x.restore();
