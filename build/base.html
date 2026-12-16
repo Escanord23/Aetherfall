@@ -547,6 +547,7 @@ class Boot extends Phaser.Scene {
     window.makeHeroFrame = (g) => (key, dir, step, action, armorId, gear) => {
       const K = window.ARMOR_KITS[armorId] || null;
       const HE = (gear && gear.helmet) || '', AC = (gear && gear.accessory) || ''; // Stage 12.4: helmet + accessory baked into the same frame, like armor
+      const WK = (gear && gear.weapon) || 'sword'; // the baked sword is left out when a spear or scythe is held (that weapon is its own sprite at the same hand point)
       const N = CN[action], ph = (step % N) / N * TAU, s = Math.sin(ph), c = Math.cos(ph);
       const front = dir === 'down', back = dir === 'up', side = !front && !back, MIR = dir === 'left';
       let bob = 0, lean = 0, crouch = 0, sA = 0, sB = 0, lA = 0, lB = 0, arm = 0, hair = 0, rib = 0, eyes = 0, mouth = 0, streak = 0;
@@ -660,7 +661,7 @@ class Boot extends Phaser.Scene {
         const ex = mx - (hd[1] - sh[1]) / d * bend, ey = my + (hd[0] - sh[0]) / d * bend, wx = ex + (hd[0] - ex) * 0.8, wy = ey + (hd[1] - ey) * 0.8;
         LB(K ? K.sleeve : 0xe9e5d8, sh[0], sh[1], ex, ey, 3.3); LB(K ? K.fore : 0x8c5b3b, ex, ey, wx, wy, 2.9);
         if (K) LI(K.cuff, ex + (wx - ex) * 0.55, ey + (wy - ey) * 0.55, ex + (wx - ex) * 0.85, ey + (wy - ey) * 0.85, 3.2, 1); else LI(0xb58a58, ex + (wx - ex) * 0.1, ey + (wy - ey) * 0.1, ex + (wx - ex) * 0.3, ey + (wy - ey) * 0.3, 3.1, 0.9);
-        if (ang !== null) sword(hd[0], hd[1], ang);
+        if (ang !== null && WK === 'sword') sword(hd[0], hd[1], ang);
         CI(OL, hd[0], hd[1], 2.15, 0.9); CI(0x6a432d, hd[0], hd[1], 1.75); CI(0xe8b88f, hd[0] + (front ? -0.5 : 0.5), hd[1] + 0.9, 0.65);
         if (AC === 'signet' && ang !== null) { // Gale Signet: glowing green ring worn over the sword glove, drawn after the hand so it stays visible in every swing
           const rw = wx + (hd[0] - wx) * 0.42, rwy = wy + (hd[1] - wy) * 0.42;
@@ -860,8 +861,8 @@ class Boot extends Phaser.Scene {
       g.generateTexture(key, 32 * S, 40 * S); g.clear();
     };
     const heroFrame = window.makeHeroFrame(g);
-    window.HERO_ALL = (hf, armorId, helmetId, accessoryId) => {
-      const gear = { helmet: helmetId || '', accessory: accessoryId || '' };
+    window.HERO_ALL = (hf, armorId, helmetId, accessoryId, weaponId) => {
+      const gear = { helmet: helmetId || '', accessory: accessoryId || '', weapon: weaponId || 'sword' };
       ['down', 'up', 'left', 'right'].forEach(dir => {
         for (let i = 0; i < 8; i++) hf('ayla_' + dir + '_' + i, dir, i, 'walk', armorId, gear);
         for (let i = 0; i < 12; i++) hf('ayla_idle_' + dir + '_' + i, dir, i, 'idle', armorId, gear);
@@ -876,11 +877,12 @@ class Boot extends Phaser.Scene {
     const startArmor = (typeof G !== 'undefined' && G.eq && window.ARMOR_KITS[G.eq.armor]) ? G.eq.armor : '';
     const startHelmet = (typeof G !== 'undefined' && G.eq) ? (G.eq.helmet || '') : '';
     const startAccessory = (typeof G !== 'undefined' && G.eq) ? (G.eq.accessory || '') : '';
-    window.HERO_ALL(heroFrame, startArmor, startHelmet, startAccessory); window.HERO_SKIN = startArmor + '|' + startHelmet + '|' + startAccessory;
-    window.skinHero = (scene, armorId, helmetId, accessoryId) => {
-      armorId = armorId || ''; helmetId = helmetId || ''; accessoryId = accessoryId || '';
-      const skinKey = armorId + '|' + helmetId + '|' + accessoryId; if (window.HERO_SKIN === skinKey) return;
-      const gg = scene.make.graphics({ add: false }); window.HERO_ALL(window.makeHeroFrame(gg), armorId, helmetId, accessoryId); gg.destroy(); window.HERO_SKIN = skinKey;
+    const startWeapon = (typeof G !== 'undefined' && G.eq && G.eq.weapon && ((ITEMS[G.eq.weapon] || {}).k || 'sword') !== 'sword') ? 'none' : 'sword';
+    window.HERO_ALL(heroFrame, startArmor, startHelmet, startAccessory, startWeapon); window.HERO_SKIN = startArmor + '|' + startHelmet + '|' + startAccessory; window.HERO_HELD = startWeapon;
+    window.skinHero = (scene, armorId, helmetId, accessoryId, weaponId) => {
+      armorId = armorId || ''; helmetId = helmetId || ''; accessoryId = accessoryId || ''; weaponId = weaponId || 'sword';
+      const skinKey = armorId + '|' + helmetId + '|' + accessoryId; if (window.HERO_SKIN === skinKey && window.HERO_HELD === weaponId) return;
+      const gg = scene.make.graphics({ add: false }); window.HERO_ALL(window.makeHeroFrame(gg), armorId, helmetId, accessoryId, weaponId); gg.destroy(); window.HERO_SKIN = skinKey; window.HERO_HELD = weaponId;
     };
     window.ARMOR_ICONS = {}; // inventory icons: a crop of the front-facing worn armor
     Object.keys(window.ARMOR_KITS).forEach(id => {
@@ -2311,7 +2313,7 @@ class Game extends Phaser.Scene {
 
   applyGear() {
     (this.gear || []).forEach(g => g.destroy()); this.gear = [];
-    if (window.skinHero) window.skinHero(this, G.eq.armor, G.eq.helmet, G.eq.accessory); // re-skin Ayla's frames with the worn armor, helmet and accessory
+    if (window.skinHero) window.skinHero(this, G.eq.armor, G.eq.helmet, G.eq.accessory, this.wpKey() === 'sword' ? 'sword' : 'none'); // re-skin Ayla's frames with the worn armor, helmet, accessory and held weapon kind
     const p = this.player, E = G.eq, add = (key, z, extra) => { if (this.textures.exists(key)) this.gear.push(this.add.image(p.x, p.y, key).setData(Object.assign({ z }, extra))); };
     if (E.weapon && this.wpKey() !== 'sword') add(this.wpKey(), 4, { w: 1 }); // swords are baked into Ayla's sprite
     this.syncGear(); // place layers immediately (the world is paused while the bag is open)
