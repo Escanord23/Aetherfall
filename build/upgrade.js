@@ -190,8 +190,7 @@
             const n = warden ? (e.p2 ? 9 : 7) : (e.p2 ? 7 : 5), spread = warden ? 1.15 : 0.9;
             for (let i = 0; i < n; i++) {
               const ang = aim + (i - (n - 1) / 2) * (spread / (n - 1)), sp = warden ? 150 : 128;
-              const img = this.add.image(e.x + Math.cos(ang) * 18, e.y + Math.sin(ang) * 18, 'spark').setTint(col).setScale(2.6).setDepth(925);
-              this.shots.push({ img, x: img.x, y: img.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 2400, dmg: Math.round(e.dmg * (e.p2 ? 0.5 : 0.46)), el, boss: 1 });
+              this.spawnShot(e.x, e.y, ang, sp, 2400, Math.round(e.dmg * (e.p2 ? 0.5 : 0.46)), el, { boss: 1 }, 18);
             }
             this.sparks(e.x, e.y, col, 10, 34); Sfx.elem(el);
             e.state = 'recover'; e.until = time + (e.p2 ? 720 : 900);
@@ -401,11 +400,172 @@
     }
   };
 
+  /* ====================== 6. ELEMENTAL PROJECTILES + IMPACT FEEDBACK (Stage 13.2) ======================
+     Enemy shots are real pixel-art sprites per element (fire orb, water bolt, spinning stone shard, wind blade).
+     Trails, impact flashes and expiry fizzles reuse the existing fixed-size fx pool (fxAnim/fxPart), so nothing
+     can pile up or leak: a shot is exactly one Image, destroyed on hit, slash-cut or expiry. Collision math and
+     damage are identical to the original shoot()/updateShots(). */
+  const SHOT_ART = {
+    fire:  { tex: ['shot_fire_a', 'shot_fire_b'], scale: 0.95, trail: 95 },
+    water: { tex: ['shot_water'], scale: 0.95, trail: 120 },
+    earth: { tex: ['shot_earth'], scale: 0.95, trail: 110 },
+    wind:  { tex: ['shot_wind'], scale: 0.85, trail: 75 }
+  };
+  function buildShotArt(scene) {
+    const T = scene.textures;
+    const mk = (key, w, h, draw) => {
+      if (T.exists(key)) return;
+      const c = T.createCanvas(key, w, h), x = c.getContext();
+      x.imageSmoothingEnabled = false; x.lineJoin = 'round'; x.lineCap = 'round'; draw(x, w, h); c.refresh();
+    };
+    const TAU2 = Math.PI * 2;
+    // Fire: compact orb with a bright core, two flicker frames (the flame tail points left, against travel).
+    const fireOrb = (key, f) => mk(key, 18, 18, x => {
+      x.fillStyle = '#9e2f0d'; x.beginPath(); x.moveTo(0.8, 10 + f * 0.6); x.quadraticCurveTo(4.6, 5.4 - f * 0.8, 9, 6); x.lineTo(9, 12); x.quadraticCurveTo(6, 14 + f * 0.6, 0.8, 10 + f * 0.6); x.fill();
+      x.fillStyle = '#ff6a2a'; x.beginPath(); x.moveTo(2.6, 10); x.quadraticCurveTo(5.4, 7 - f * 0.9, 9.2, 7); x.lineTo(9.2, 11.6); x.quadraticCurveTo(6.4, 12.6 + f * 0.6, 2.6, 10); x.fill();
+      x.fillStyle = '#8f2a0c'; x.beginPath(); x.arc(11, 9, 6.3, 0, TAU2); x.fill();
+      x.fillStyle = '#ff6a2a'; x.beginPath(); x.arc(11, 9, 5.1, 0, TAU2); x.fill();
+      x.fillStyle = '#ffb347'; x.beginPath(); x.arc(11.2, 9, 3.4, 0, TAU2); x.fill();
+      x.fillStyle = '#ffd98a'; x.beginPath(); x.arc(11.4, 8.8, 2.1, 0, TAU2); x.fill();
+      x.fillStyle = '#fff6d8'; x.beginPath(); x.arc(11.6 - f * 0.3, 8.5, f ? 1.05 : 1.25, 0, TAU2); x.fill();
+      x.fillStyle = f ? '#ffb347' : '#ff8a3a'; x.beginPath(); x.moveTo(15.8, 9); x.lineTo(18, 7.4 - f * 0.5); x.lineTo(18, 10.6 + f * 0.5); x.closePath(); x.fill();
+    });
+    fireOrb('shot_fire_a', 0); fireOrb('shot_fire_b', 1);
+    // Water: streamlined blue droplet with a rounded head and foam highlight.
+    mk('shot_water', 20, 14, x => {
+      x.fillStyle = '#12456f'; x.beginPath(); x.moveTo(0.8, 7); x.quadraticCurveTo(5, 1.6, 11.5, 2); x.arc(13, 7, 5, -1.35, 1.35); x.quadraticCurveTo(5, 12.4, 0.8, 7); x.fill();
+      x.fillStyle = '#2f8fd4'; x.beginPath(); x.moveTo(2.4, 7); x.quadraticCurveTo(6, 3, 11.5, 3.4); x.arc(13, 7, 3.9, -1.3, 1.3); x.quadraticCurveTo(6, 11, 2.4, 7); x.fill();
+      x.fillStyle = '#6ec6ff'; x.beginPath(); x.arc(13.4, 7.4, 2.7, 0, TAU2); x.fill();
+      x.fillStyle = '#d8f4ff'; x.beginPath(); x.ellipse(11.6, 5.2, 3.4, 1.5, -0.5, 0, TAU2); x.fill();
+      x.fillStyle = '#ffffff'; x.beginPath(); x.arc(12.2, 4.8, 0.9, 0, TAU2); x.fill();
+      x.fillStyle = '#8fe0ff'; x.beginPath(); x.arc(4.6, 8.6, 1.1, 0, TAU2); x.fill();
+    });
+    // Earth: angular stone shard with lit and shaded facets and a moss fleck (it spins in flight).
+    mk('shot_earth', 16, 16, x => {
+      x.fillStyle = '#2e2519'; x.beginPath(); x.moveTo(8, 0.5); x.lineTo(14, 5); x.lineTo(12.6, 11.4); x.lineTo(8, 15.5); x.lineTo(2.8, 11.8); x.lineTo(1.8, 5.2); x.closePath(); x.fill();
+      x.fillStyle = '#a08a5e'; x.beginPath(); x.moveTo(8, 2); x.lineTo(12.6, 5.6); x.lineTo(11.4, 10.6); x.lineTo(8, 13.8); x.lineTo(3.8, 10.9); x.lineTo(3, 5.8); x.closePath(); x.fill();
+      x.fillStyle = '#d0ba84'; x.beginPath(); x.moveTo(8, 2); x.lineTo(12.6, 5.6); x.lineTo(8.2, 7.8); x.lineTo(3, 5.8); x.closePath(); x.fill();
+      x.fillStyle = '#6f5d3d'; x.beginPath(); x.moveTo(8.2, 7.8); x.lineTo(12.6, 5.6); x.lineTo(11.4, 10.6); x.lineTo(8, 13.8); x.lineTo(3.8, 10.9); x.closePath(); x.fill();
+      x.fillStyle = '#8fdc5c'; x.fillRect(4.4, 6.6, 1.6, 1.6); x.fillStyle = '#b6f07a'; x.fillRect(4.6, 6.8, 0.8, 0.8);
+    });
+    // Wind: sharp crescent blade with a bright leading edge and faint speed lines (points right, toward travel).
+    mk('shot_wind', 28, 14, x => {
+      x.fillStyle = '#2f8f8a'; x.beginPath(); x.moveTo(27, 7); x.quadraticCurveTo(17, -0.8, 4, 1.6); x.quadraticCurveTo(15.5, 3.8, 23.4, 7.6); x.quadraticCurveTo(15.5, 10.6, 4.4, 12.2); x.quadraticCurveTo(17, 14.6, 27, 7); x.closePath(); x.fill();
+      x.fillStyle = '#aef0e2'; x.beginPath(); x.moveTo(25.6, 7); x.quadraticCurveTo(16.4, 1.4, 5.8, 2.6); x.quadraticCurveTo(16, 4.6, 22, 7.4); x.quadraticCurveTo(16, 10, 6.6, 11.4); x.quadraticCurveTo(16.4, 12.4, 25.6, 7); x.closePath(); x.fill();
+      x.fillStyle = '#eafff8'; x.beginPath(); x.moveTo(27, 7); x.quadraticCurveTo(18.6, 1.8, 8.6, 2.6); x.quadraticCurveTo(14, 4.4, 18.4, 6.6); x.quadraticCurveTo(14.8, 5.4, 11, 5.2); x.quadraticCurveTo(19, 4.4, 27, 7); x.closePath(); x.fill();
+      x.globalAlpha = 0.55; x.fillStyle = '#d8fbff'; x.fillRect(2, 3.4, 8, 0.9); x.fillRect(2.5, 10.2, 6, 0.8); x.globalAlpha = 1;
+    });
+  }
+
+  P.spawnShot = function (x, y, ang, sp, life, dmg, el, extra, off) { // one projectile sprite + its gameplay record
+    const A = SHOT_ART[el] || SHOT_ART.fire, S = this.shots || (this.shots = []);
+    if (S.length >= 48) return null; // hard cap: a dense boss pattern can never flood the scene
+    if (off) { x += Math.cos(ang) * off; y += Math.sin(ang) * off; }
+    const img = this.add.image(x, y, A.tex[0]).setDepth(925).setRotation(ang).setScale(A.scale);
+    const s = Object.assign({ img, x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, ang, sp, life, dmg, el, age: 0, nextTrail: 30 + Math.random() * 40, flick: 0, f: 0, phase: Math.random() * 6.28, spin: Math.random() * 6.28 }, extra || {});
+    S.push(s); return s;
+  };
+
+  P.shoot = function (e) { // ranged enemy projectile: same speed and damage as before, new elemental sprite
+    const sp = e.el === 'wind' ? 200 : 150;
+    this.spawnShot(e.x, e.y, e.aim, sp, 1800, e.dmg, e.el);
+    Sfx.elem(e.el);
+  };
+
+  P.shotTrail = function (s) { // subtle per-element trail, limited by the shared fx pool
+    if (!this.fxPart) return;
+    const ang = s.ang !== undefined ? s.ang : Math.atan2(s.vy, s.vx), ca = Math.cos(ang), sa = Math.sin(ang), rnd = Math.random;
+    const bx = s.x - ca * 5 + (rnd() - 0.5) * 2, by = s.y - sa * 5 + (rnd() - 0.5) * 2;
+    if (s.el === 'fire') {
+      this.fxPart({ tex: 'emb_dot', x: bx, y: by, vx: -ca * 16 + (rnd() - 0.5) * 10, vy: -sa * 16 + (rnd() - 0.5) * 10 - 6, drag: 1.6, life: 240 + rnd() * 110, sz0: rnd() < 0.35 ? 6 : 5, sz1: 1.2, col: rnd() < 0.5 ? 0xffb347 : 0xff6a2a, a0: 0.8, fl: 1, dep: 924 });
+    } else if (s.el === 'water') {
+      this.fxPart({ tex: 'emb_bubble', add: false, x: bx, y: by, vx: -ca * 14 + (rnd() - 0.5) * 8, vy: -sa * 14 - 6 + (rnd() - 0.5) * 6, drag: 1.4, life: 280 + rnd() * 120, sz0: 4.5, sz1: 6.5, col: 0x9fe0ff, a0: 0.72, dep: 924 });
+    } else if (s.el === 'earth') {
+      if (rnd() < 0.7) this.fxPart({ tex: 'emb_diamond', add: false, x: bx, y: by, vx: -ca * 20 + (rnd() - 0.5) * 26, vy: -sa * 20 + (rnd() - 0.5) * 26, drag: 2, vr: (rnd() - 0.5) * 9, life: 230 + rnd() * 110, sz0: 4.2, sz1: 1.4, col: rnd() < 0.5 ? 0xa08a5e : 0x6f5d3d, a0: 0.9, dep: 924 });
+    } else if (s.el === 'wind') {
+      this.fxPart({ tex: 'emb_streak', x: bx - ca * 2, y: by - sa * 2, vx: -ca * 12, vy: -sa * 12, drag: 1.2, rot: ang, life: 150 + rnd() * 60, sz0: 15, sz1: 22, col: 0xaef0e2, a0: 0.42, dep: 924 });
+    }
+  };
+
+  P.shotBurst = function (s, kind) { // kind: 'hit' (touched Ayla), 'cut' (slashed), 'expire' (flew out). Restrained and short.
+    if (!this.fxAnim || !this.fxPart || !s) return;
+    const el = s.el, E = EL[el] || EL.fire, x = s.x, y = s.y, now = this.time.now, rnd = Math.random, hit = kind === 'hit' || kind === 'cut';
+    const ang = s.ang !== undefined ? s.ang : Math.atan2(s.vy || 1, s.vx || 0);
+    if (hit) this.fxAnim(now, { tex: 'fx_ring_soft', tint: E.col, add: el !== 'earth', depth: 926, x, y, sx0: 0.08, sx1: el === 'earth' ? 0.3 : 0.26, a: 0.72, dur: 200, fin: 0.12, fp: 1.3 });
+    if (el === 'fire') {
+      for (let i = 0, n = hit ? 5 : 3; i < n; i++) { const a = rnd() * TAU, v = (hit ? 34 : 18) + rnd() * 26;
+        this.fxPart({ tex: 'emb_dot', x: x + Math.cos(a) * 3, y: y + Math.sin(a) * 3, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 14, drag: 2.4, life: 260 + rnd() * 140, sz0: hit ? 7 : 5, sz1: 1.2, col: i % 2 ? 0xffb347 : 0xff6a2a, a0: 0.9, fl: 1, dep: 926 }); }
+      if (hit) this.fxPart({ tex: 'emb_star', x, y, vx: 0, vy: -6, life: 140, sz0: 13, sz1: 3, col: 0xfff0c0, a0: 0.95, dep: 926 });
+    } else if (el === 'water') {
+      for (let i = 0, n = hit ? 5 : 3; i < n; i++) { const a = rnd() * TAU, v = (hit ? 30 : 16) + rnd() * 24;
+        if (i < 2) this.fxPart({ tex: 'emb_bubble', add: false, x: x + Math.cos(a) * 4, y: y + Math.sin(a) * 4, vx: Math.cos(a) * v * 0.5, vy: Math.sin(a) * v * 0.5 - 16, drag: 1.6, life: 300 + rnd() * 140, sz0: 5, sz1: 7.5, col: 0xbfeaff, a0: 0.8, dep: 926 });
+        else this.fxPart({ tex: 'emb_dot', x: x + Math.cos(a) * 3, y: y + Math.sin(a) * 3, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 2.6, life: 220 + rnd() * 120, sz0: 6, sz1: 1.5, col: i % 2 ? 0x8fe0ff : 0x4aa8ff, a0: 0.9, dep: 926 }); }
+    } else if (el === 'earth') {
+      for (let i = 0, n = hit ? 6 : 3; i < n; i++) { const a = rnd() * TAU, v = (hit ? 46 : 22) + rnd() * 34;
+        if (i < 2) this.fxPart({ tex: 'emb_dot', add: false, x: x + Math.cos(a) * 4, y: y + Math.sin(a) * 4, vx: Math.cos(a) * 14, vy: Math.sin(a) * 14 - 6, drag: 2.2, life: 300 + rnd() * 120, sz0: 8, sz1: 16, col: 0xb8a37a, a0: 0.42, dep: 925 });
+        else this.fxPart({ tex: 'emb_diamond', add: false, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 24, ay: 300, drag: 0.8, vr: (rnd() - 0.5) * 10, life: 280 + rnd() * 130, sz0: 5.5, sz1: 3, col: i % 2 ? 0xa08a5e : 0x6f5d3d, a0: 1, dep: 926 }); }
+    } else { // wind
+      for (let i = 0, n = hit ? 4 : 2; i < n; i++) { const a = ang + (i - (n - 1) / 2) * 0.7 + (rnd() - 0.5) * 0.3, v = (hit ? 70 : 36) + rnd() * 34;
+        this.fxPart({ tex: 'emb_streak', x: x + Math.cos(a) * 3, y: y + Math.sin(a) * 3, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.2, ao: 0, life: 170 + rnd() * 90, sz0: 16, sz1: 26, col: i % 2 ? 0xd8fbff : 0x8fe8d0, a0: 0.75, dep: 926 }); }
+    }
+  };
+
+  P.elemImpact = function (x, y, el, power, ang) { // small elemental hit burst for player attacks (kept below the damage numbers)
+    if (!this.fxPart || !this.fxAnim) return;
+    const now = this.time.now, E = EL[el] || EL.fire, rnd = Math.random, a0 = ang || 0, p = power || 1;
+    this.fxAnim(now, { tex: 'fx_ring_soft', tint: E.col, add: el !== 'earth', depth: 928, x, y: y - 6, sx0: 0.07, sx1: el === 'earth' ? 0.24 : 0.2, a: el === 'earth' ? 0.55 : 0.65, dur: 170, fin: 0.14, fp: 1.4 });
+    if (el === 'fire') {
+      for (let i = 0, n = 4 + (p > 1.1 ? 2 : 0); i < n; i++) { const a = a0 + (rnd() - 0.5) * 2.4, v = 34 + rnd() * 34;
+        this.fxPart({ tex: i < 1 ? 'emb_star' : 'emb_dot', x: x + Math.cos(a) * 4, y: y - 6 + Math.sin(a) * 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 22, drag: 2.3, life: 240 + rnd() * 140, sz0: i < 1 ? 11 : 6.5, sz1: 1.2, col: i % 2 ? 0xffb347 : 0xff6a2a, a0: 0.9, fl: 1, dep: 927 }); }
+    } else if (el === 'water') {
+      for (let i = 0, n = 4 + (p > 1.1 ? 1 : 0); i < n; i++) { const a = a0 + (rnd() - 0.5) * 2.2, v = 30 + rnd() * 32;
+        if (i < 2) this.fxPart({ tex: 'emb_bubble', add: false, x: x + Math.cos(a) * 4, y: y - 6 + Math.sin(a) * 4, vx: Math.cos(a) * v * 0.5, vy: Math.sin(a) * v * 0.5 - 18, drag: 1.6, life: 300 + rnd() * 120, sz0: 5, sz1: 7.5, col: 0xbfeaff, a0: 0.8, dep: 927 });
+        else this.fxPart({ tex: 'emb_dot', x: x + Math.cos(a) * 4, y: y - 6 + Math.sin(a) * 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 2.5, life: 220 + rnd() * 110, sz0: 6, sz1: 1.5, col: i % 2 ? 0x8fe0ff : 0x4aa8ff, a0: 0.9, dep: 927 }); }
+    } else if (el === 'earth') {
+      for (let i = 0, n = 4 + (p > 1.1 ? 2 : 0); i < n; i++) { const a = a0 + (rnd() - 0.5) * 2.6, v = 44 + rnd() * 34;
+        if (i < 2) this.fxPart({ tex: 'emb_dot', add: false, x: x + Math.cos(a) * 4, y: y + Math.sin(a) * 2, vx: Math.cos(a) * 16, vy: Math.sin(a) * 10 - 8, drag: 2.2, life: 300 + rnd() * 110, sz0: 8, sz1: 16, col: 0xb8a37a, a0: 0.42, dep: 926 });
+        else this.fxPart({ tex: 'emb_diamond', add: false, x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 26, ay: 300, drag: 0.8, vr: (rnd() - 0.5) * 10, life: 280 + rnd() * 130, sz0: 5.5, sz1: 3, col: i % 2 ? 0xa08a5e : 0x6f5d3d, a0: 1, dep: 927 }); }
+    } else {
+      for (let i = 0, n = 3 + (p > 1.1 ? 1 : 0); i < n; i++) { const a = a0 + (i % 2 ? 1 : -1) * (0.5 + rnd() * 0.25) + (rnd() - 0.5) * 0.2, v = 70 + rnd() * 36;
+        this.fxPart({ tex: 'emb_streak', x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.4, ao: 0, life: 160 + rnd() * 80, sz0: 15, sz1: 25, col: i % 2 ? 0xeafff5 : 0x8fe8d0, a0: 0.72, dep: 927 }); }
+    }
+  };
+
+  P.updateShots = function (time, delta) { // animate, emit trails, keep the original hit test and damage untouched
+    const p = this.player, S = this.shots; if (!S) return;
+    const dt = Math.min(delta, 50);
+    for (let i = S.length - 1; i >= 0; i--) {
+      const s = S[i];
+      s.x += s.vx * dt / 1000; s.y += s.vy * dt / 1000; s.life -= dt; s.age = (s.age || 0) + dt;
+      const img = s.img; if (img && img.active) {
+        img.setPosition(s.x, s.y);
+        const A = SHOT_ART[s.el] || SHOT_ART.fire, ang = s.ang !== undefined ? s.ang : Math.atan2(s.vy, s.vx), sc = A.scale * (s.boss ? 1.05 : 1);
+        if (s.el === 'fire') {
+          s.flick += dt; if (s.flick > 75) { s.flick = 0; s.f = s.f ? 0 : 1; if (img.texture.key !== A.tex[s.f]) img.setTexture(A.tex[s.f]); }
+          img.setRotation(ang).setScale(sc * (1 + 0.05 * Math.sin(s.age / 55 + s.phase)));
+        } else if (s.el === 'water') {
+          img.setRotation(ang + Math.sin(s.age / 85 + s.phase) * 0.09).setScale(sc * (1 + 0.04 * Math.sin(s.age / 70)), sc * (1 - 0.07 * Math.sin(s.age / 70 + 1)));
+        } else if (s.el === 'earth') {
+          s.spin += dt * 0.0075; img.setRotation(s.spin).setScale(sc);
+        } else if (s.el === 'wind') {
+          img.setRotation(ang).setScale(sc * (1 + 0.08 * Math.sin(s.age / 45 + s.phase)), sc * 0.95);
+        } else img.setRotation(ang);
+        if (s.age >= s.nextTrail) { s.nextTrail = s.age + A.trail * (0.85 + Math.random() * 0.3); this.shotTrail(s); }
+      }
+      let dead = s.life <= 0, hit = false;
+      if (!dead && (s.x - p.x) ** 2 + (s.y - p.y - 6) ** 2 < 170 && time > this.invulUntil && time >= this.dodgeUntil && !(time < this.jumpUntil && this.jumpLift > 9)) {
+        this.hurtPlayer(time, s, s.dmg); if (s.el === 'water') this.pSlow = time + 1200; dead = true; hit = true; // water bolts slow you
+      }
+      if (dead) { this.shotBurst(s, hit ? 'hit' : 'expire'); if (img) img.destroy(); S.splice(i, 1); }
+    }
+  };
+
   /* ====================== 5. MOBILE CONTROLS, STATE, TEST HOOKS ====================== */
   const origCreate = P.create;
   P.create = function () {
     this.hazards = []; this.jumpLift = 0; this.jumpUntil = 0; this.airAtkUntil = 0; this.surgeUntil = 0; this.surgeDone = true;
     origCreate.call(this);
+    buildShotArt(this); // Stage 13.2: elemental projectile sprites (textures are reusable across area restarts)
     ['down', 'up', 'left', 'right'].forEach(dir => {
       const key = 'ayla-jump-' + dir;
       if (!this.anims.exists(key)) this.anims.create({ key, frames: Array.from({ length: 4 }, (_, i) => ({ key: 'ayla_jump_' + dir + '_' + i })), frameRate: 13, repeat: 0 });

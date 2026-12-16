@@ -884,7 +884,13 @@ class Boot extends Phaser.Scene {
         if (streak) { [12, 19, 26].forEach((y, k) => LN(0xcfe9ff, 0.5 + k, y + k * 0.4, 5.5 - streak * 2.5, y + k * 0.4, 0.6, 0.38)); }
         if (!MIR) { armDraw([15.6, 19.2], swH, 0.9, swA); } else { armDraw([15.6, 19.2], free, -0.8, null); armDraw([15.6, 19.2], swH, 0.9, swA); }
       }
-      (window.HERO_POSE = window.HERO_POSE || {})[key] = { ub, lean: side ? lean : 0, side, mir: MIR, dir }; // lets worn gear follow the pose
+      // Stage 13.2: record the exact hand grip and weapon carry angle for this frame (32x40 logical space, y down), so worn weapons attach to the hand instead of the body centre.
+      const hSX = sx(swH[0], swH[1]), wGrip = { x: MIR ? 32 - hSX : hSX, y: swH[1] + ub };
+      let wAng;
+      if (action === 'attack') wAng = (dir === 'down' ? -1.72 : dir === 'up' ? -1.38 : -0.55) + [-0.5, -0.12, 0.42, 0.18][step]; // spear/scythe sweep: stays above the ground, never dips through it
+      else wAng = (dir === 'down' ? -1.72 : dir === 'up' ? -1.38 : -0.55) + (action === 'walk' ? 0.035 : action === 'run' ? 0.05 : 0) * s;
+      if (MIR) wAng = Math.PI - wAng; // mirrored facing: mirror the direction instead of flipping the weapon art
+      (window.HERO_POSE = window.HERO_POSE || {})[key] = { ub, lean: side ? lean : 0, side, mir: MIR, dir, gripX: wGrip.x, gripY: wGrip.y, wAng }; // lets worn gear follow the pose
       OFF = 0; const tm = g.scene && g.scene.sys && g.scene.sys.textures; if (tm && tm.exists(key)) { const im = tm.get(key).getSourceImage(); if (im && im.getContext) im.getContext('2d').clearRect(0, 0, im.width, im.height); } // re-skin in place
       g.generateTexture(key, 32 * S, 40 * S); g.clear();
     };
@@ -1222,8 +1228,29 @@ class Boot extends Phaser.Scene {
       }
     };
     Object.entries(npcArt).forEach(([id, paint]) => { paint(g); g.generateTexture('npc_' + id, 32, 40); g.clear(); });
-    g.fillStyle(0x6b4423).fillRect(0, 3, 34, 2).fillStyle(0xdfefff).fillTriangle(30, 0, 40, 4, 30, 8); g.generateTexture('wp_spear', 40, 8); g.clear();
-    g.fillStyle(0x6b4423).fillRect(0, 6, 28, 2).fillStyle(0xcfe8c0).fillTriangle(22, 0, 36, 12, 24, 8); g.generateTexture('wp_scythe', 36, 14); g.clear();
+    // Stage 13.2: weapon art reworked with a real, readable grip point. Grips are measured in texture pixels (WEAPON_ART).
+    window.WEAPON_ART = { wp_spear: { w: 48, h: 10, gripX: 16, gripY: 5 }, wp_scythe: { w: 52, h: 24, gripX: 15, gripY: 18 } };
+    const wPts = a => a.map(p => ({ x: p[0], y: p[1] }));
+    // Spear: ash shaft, leather grip wrap, gold collar and a bright leaf-shaped head.
+    g.fillStyle(0x2a1c16).fillRect(2, 4, 36, 3); g.fillStyle(0x8a5a32).fillRect(2, 4, 35, 2); g.fillStyle(0xc98b54).fillRect(3, 4, 30, 1); g.fillStyle(0x6b4423).fillRect(2, 6, 35, 1);
+    g.fillStyle(0x2a1c16).fillRect(0, 3, 5, 5); g.fillStyle(0x9aa6b4).fillRect(1, 4, 3, 3); g.fillStyle(0xdfe8ee).fillRect(1, 4, 2, 1);
+    g.fillStyle(0x3d2414).fillRect(11, 3, 10, 5); g.fillStyle(0x6b4423).fillRect(12, 4, 8, 3); g.fillStyle(0xa06a3c).fillRect(13, 4, 1, 3).fillRect(15, 4, 1, 3).fillRect(17, 4, 1, 3).fillRect(19, 4, 1, 3);
+    g.fillStyle(0x2a1c16).fillRect(34, 2, 3, 7); g.fillStyle(0xe4cf94).fillRect(35, 3, 2, 5);
+    g.fillStyle(0x2a2f3a).fillPoints(wPts([[36, 5], [40, 1], [48, 5], [40, 9]]), true);
+    g.fillStyle(0xd8e5e8).fillPoints(wPts([[37, 5], [40.5, 2.2], [46, 5], [40.5, 7.8]]), true);
+    g.fillStyle(0x9fb4bd).fillPoints(wPts([[40.5, 5], [46, 5], [40.5, 7.8]]), true);
+    g.fillStyle(0xffffff).fillRect(38, 4, 6, 1);
+    g.generateTexture('wp_spear', 48, 10); g.clear();
+    // Scythe: dark-wood haft, leather grip, gold collar and a bright crescent blade.
+    g.fillStyle(0x2a1c16).fillRect(1, 15, 38, 6); g.fillStyle(0x8a5a32).fillRect(2, 16, 36, 4); g.fillStyle(0xc98b54).fillRect(3, 16, 31, 1); g.fillStyle(0x6b4423).fillRect(2, 19, 36, 1);
+    g.fillStyle(0x2a1c16).fillRect(0, 14, 5, 8); g.fillStyle(0x9aa6b4).fillRect(1, 15, 3, 5);
+    g.fillStyle(0x3d2414).fillRect(10, 14, 10, 8); g.fillStyle(0x6b4423).fillRect(11, 15, 8, 6); g.fillStyle(0xa06a3c).fillRect(12, 15, 1, 6).fillRect(14, 15, 1, 6).fillRect(16, 15, 1, 6).fillRect(18, 15, 1, 6);
+    g.fillStyle(0x2a1c16).fillRect(35, 12, 5, 11); g.fillStyle(0xe4cf94).fillRect(36, 13, 3, 9);
+    g.fillStyle(0x1f2f26).fillPoints(wPts([[51, 1], [50, 6], [47, 12], [42, 17], [36, 20], [35, 13], [40, 11], [45, 7], [47, 2]]), true);
+    g.fillStyle(0xcfe8c0).fillPoints(wPts([[49.6, 2.4], [48.6, 6.2], [45.6, 11.2], [41.2, 15.7], [37, 17.9], [36.6, 13.6], [40.6, 12], [45, 8], [47.2, 3.2]]), true);
+    g.fillStyle(0x9fc79a).fillPoints(wPts([[37, 17.9], [41.2, 15.7], [45.6, 11.2], [48.6, 6.2], [49.6, 2.4], [46.4, 8.8], [42, 13.2], [36.6, 16.2]]), true);
+    g.fillStyle(0xf4ffe8, 0.9).fillRect(48, 3, 1, 2).fillRect(46, 7, 1, 2).fillRect(43, 11, 1, 1);
+    g.generateTexture('wp_scythe', 52, 24); g.clear();
     // Sunken Ruins floor: weathered blue-grey flagstones, cracks, worn edges and tiny moss seams.
     g.fillStyle(0x657d85).fillRect(0, 0, 32, 32);
     g.fillStyle(0x78929a).fillRect(1, 1, 14, 13).fillRect(17, 17, 14, 14);
@@ -1586,7 +1613,8 @@ class Game extends Phaser.Scene {
     // Distinct visuals per element: layered crescent sweep + element particles (see slashFx)
     this.slashFx(time, el, f, range, big, dir);
     if (el === 'earth') this.cameras.main.shake(60, 0.002);
-    const sw = this.add.image(p.x, p.y, this.wpKey()).setTint(E.col).setOrigin(0.1, 0.5).setDepth(p.y + 2).setRotation(f - 0.95 * dir).setScale(big ? 1.4 : 1);
+    const wKey = this.wpKey(), wArt = (window.WEAPON_ART || {})[wKey], held = wKey !== 'sword'; // worn spear/scythe swings with its real grip; the ghost trail stays faint so the held weapon reads clearly
+    const sw = this.add.image(p.x, p.y, wKey).setTint(E.col).setOrigin(wArt ? wArt.gripX / wArt.w : 0.1, 0.5).setDepth(p.y + 2).setRotation(f - 0.95 * dir).setScale((big ? 1.4 : 1) * (held ? 0.8 : 1)).setAlpha(held ? 0.45 : 1);
     this.tweens.add({ targets: sw, rotation: f + 0.95 * dir, duration: el === 'wind' ? 90 : 130, onUpdate: () => sw.setPosition(p.x, p.y), onComplete: () => sw.destroy() });
     // Keep Ayla at her normal 0.25 world scale; animate only a subtle squash.
     this.tweens.killTweensOf(p); p.setScale(0.25);
@@ -1600,7 +1628,7 @@ class Game extends Phaser.Scene {
     for (let i = this.shots.length - 1; i >= 0; i--) { // slashes cut through enemy projectiles
       const sh = this.shots[i];
       if (Phaser.Math.Distance.Between(p.x, p.y, sh.x, sh.y) < range && Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(p.x, p.y, sh.x, sh.y) - f)) < 1.0) {
-        this.sparks(sh.x, sh.y, EL[sh.el].col, 4, 16); sh.img.destroy(); this.shots.splice(i, 1);
+        if (this.shotBurst) this.shotBurst(sh, 'cut'); else this.sparks(sh.x, sh.y, EL[sh.el].col, 4, 16); sh.img.destroy(); this.shots.splice(i, 1);
       }
     }
   }
@@ -1644,6 +1672,7 @@ class Game extends Phaser.Scene {
     if (el === 'fire' && !resist) { e.burnUntil = time + 1500; e.burnTick = time + 500; }
     if (el === 'water' && !resist) e.slowUntil = time + (o.slow || (weak ? 2500 : 1500));
     this.sparks(e.x, e.y, C, (big ? 10 : 6) + (weak ? 8 : 0), weak ? 40 : 30);
+    if (this.elemImpact) this.elemImpact(e.x, e.y, el, big || weak ? 1.4 : 1, a); // Stage 13.2: small elemental hit burst
     this.popup(e.x, e.y - 14, dmg + (big || weak ? '!' : ''), weak ? '#ffffff' : '#ffe27a', weak || big ? 18 : 14);
     if (weak) { this.popup(e.x, e.y - 34, 'WEAK!', EL[el].css, 13); this.ringFx(e.x, e.y, C, 34); }
     else if (resist || soft) this.popup(e.x, e.y - 34, 'RESIST', '#aaaaaa', resist ? 11 : 9);
@@ -1696,7 +1725,7 @@ class Game extends Phaser.Scene {
     for (let i = 0; i < 4; i++) rings.push({ o: this.add.image(0, 0, 'emb_ring').setVisible(false).setDepth(3), on: false });
     const P = EMB_FX[this.el], M = EL[this.el].col;
     this.emb = { D1, c, L, pool, rings, el: this.el, t0: -1e9, S: 0.55, A: 0.42, s0: 0.55, a0: 0.42, fromM: M, fromA: P.acc, toM: M, toA: P.acc, curM: M, curA: P.acc, tinted: false, rO: 0, rM: 0, rC: 0, emitLeft: 0, emitAt: 0, hid: false };
-    this.embPost = (time, delta) => { this.updateEmblemFx(time, delta); this.updateCombatFx(time, delta); };
+    this.embPost = (time, delta) => { this.updateEmblemFx(time, delta); this.updateCombatFx(time, delta); if (this.gear && this.gear.length) this.syncGear(); }; // gear is re-synced after the animation frame advances, so the weapon never trails the hand by a frame
     this.events.on('postupdate', this.embPost);
     this.events.once('shutdown', () => { this.events.off('postupdate', this.embPost); this.emb = null; this.cfx = null; });
   }
@@ -2585,17 +2614,20 @@ class Game extends Phaser.Scene {
   }
 
   syncGear() { // keep layered gear glued to the hero (position, depth, alpha, squash)
-    const p = this.player, L = Math.cos(this.face) < 0, ph = (window.HERO_POSE || {})[p.texture.key], pz = ph ? { x: ph.lean, ub: ph.ub, side: ph.side, mir: ph.mir } : { x: 0, ub: 0, side: false, mir: false };
+    const p = this.player, ph = (window.HERO_POSE || {})[p.texture.key], pz = ph ? { x: ph.lean, ub: ph.ub, side: ph.side, mir: ph.mir } : { x: 0, ub: 0, side: false, mir: false };
     this.gear.forEach(g => {
       const d = g.data.values, sc = d.w ? 0.8 : 1;
-      if (d.w) { // spear / scythe: held in her right hand, shaft passing through the grip (origin = grip point)
-        const dir = ph ? ph.dir : 'down', now = this.time.now, busy = now < (this.attackAnimUntil || 0) || now < this.dodgeUntil; // the swing effect draws the weapon during attacks
-        const H = { down: [-7.4, 5.8, -1.65], up: [7.4, 5.8, -1.45], right: [3.8 + pz.x * 0.5, 5.4, -1.15], left: [-3.8 - pz.x * 0.5, 5.4, 1.15] }[dir];
-        g.setVisible(!busy).setOrigin(g.texture.key === 'wp_scythe' ? 0.3 : 0.35, 0.5).setPosition(p.x + H[0], p.y + H[1] + pz.ub * 0.5)
-          .setDepth(dir === 'up' || dir === 'left' ? p.y - 0.5 + (dir === 'up' ? 1.2 : 0) : p.y + 0.9).setAlpha(p.alpha).setScale(p.scaleX * 4 * sc, p.scaleY * 4 * sc).setFlipX(dir === 'left').setRotation(H[2]);
+      if (d.w) { // Stage 13.2: spear / scythe are attached to the hand grip recorded for the exact frame being drawn (idle, walk, run, jump, attack, dodge, hurt, all four facings)
+        const wa = (window.WEAPON_ART || {})[g.texture.key] || { w: g.width, h: g.height, gripX: g.width * 0.33, gripY: g.height * 0.5 };
+        g.setOrigin(wa.gripX / wa.w, wa.gripY / wa.h).setFlipX(false).setFlipY(false);
+        if (!ph || ph.gripX === undefined) { g.setVisible(false); return; }
+        // frame pixel (32x40 logical, y down) -> world: the frame texture is 4x logical, drawn with the player's scale and display origin (so jump lift, squash and origin changes follow automatically)
+        const wx = p.x + (ph.gripX * 4 - p.displayOriginX) * p.scaleX, wy = p.y + (ph.gripY * 4 - p.displayOriginY) * p.scaleY;
+        const behind = ph.dir === 'up'; // facing away: the held weapon sits behind her back; all other facings draw it in front of the body
+        g.setVisible(true).setPosition(wx, wy).setRotation(ph.wAng).setAlpha(p.alpha).setScale(sc, sc).setDepth(behind ? p.y - 0.6 : p.y + 0.6);
         return;
       }
-      g.setPosition(p.x + pz.x * (d.z === 3 ? 1.5 : d.z === 2 ? 0.45 : 0.65) * (pz.mir ? -1 : 1), p.y - 4 + pz.ub).setDepth(p.y + d.z * 0.1 + 0.5).setAlpha(p.alpha).setScale(p.scaleX * 4 * (pz.side ? (d.z === 3 ? 0.8 : 0.62) : 1), p.scaleY * 4);
+      g.setPosition(p.x + pz.x * (d.z === 3 ? 1.5 : d.z === 2 ? 0.45 : 0.65) * (pz.mir ? -1 : 1), p.y - 4 + pz.ub - (this.jumpLift || 0)).setDepth(p.y + d.z * 0.1 + 0.5).setAlpha(p.alpha).setScale(p.scaleX * 4 * (pz.side ? (d.z === 3 ? 0.8 : 0.62) : 1), p.scaleY * 4);
     });
   }
 
@@ -2636,8 +2668,9 @@ class Game extends Phaser.Scene {
       // placement mirrors syncGear(): overlays are 32x32 centred 4 units above her centre; the plain sword is already part of her sprite (no extra layer)
       L('player', 8, 4, 32, 40); // armor, helmet and accessory are baked into this texture (same art as the world sprite)
       const wk = this.wpKey();
-      if (G.eq.weapon && wk !== 'sword' && this.textures.exists(wk)) { // spear / scythe: held in her right hand while facing down, like idle in the world
-        const im = this.textures.get(wk).getSourceImage(); x.save(); x.translate(24 - 7.4, 24 + 5.8); x.rotate(-1.65); x.scale(0.8, 0.8); x.drawImage(im, -im.width * (wk === 'wp_scythe' ? 0.3 : 0.35), -im.height * 0.5); x.restore();
+      if (G.eq.weapon && wk !== 'sword' && this.textures.exists(wk)) { // spear / scythe: same hand grip + carry angle as the down-facing idle frame in the world
+        const im = this.textures.get(wk).getSourceImage(), wa = (window.WEAPON_ART || {})[wk] || { gripX: im.width * 0.33, gripY: im.height * 0.5 }, ps = (window.HERO_POSE || {}).player || { gripX: 8.6, gripY: 25.8, wAng: -1.72 };
+        x.save(); x.translate(8 + ps.gripX, 4 + ps.gripY); x.rotate(ps.wAng || -1.72); x.scale(0.8, 0.8); x.drawImage(im, -wa.gripX, -wa.gripY); x.restore();
       }
     }
     this.bind(a => {

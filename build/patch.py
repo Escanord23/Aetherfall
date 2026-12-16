@@ -33,11 +33,7 @@ rep("'Move: WASD/Arrows or left touch   Attack: Space/J   Dodge: Shift/K   Eleme
 rep("  refreshStats() { this.stat = calcStats(); this.maxHp = CFG.playerHP + this.stat.hp; this.hp = Math.min(this.hp, this.maxHp); }",
     "  refreshStats() { this.stat = calcStats(); this.maxHp = CFG.playerHP + this.stat.hp + (G.flags.wellBlessing ? 15 : 0); this.hp = Math.min(this.hp, this.maxHp); }")
 
-# ---- worn gear follows the jump lift -----------------------------------------
-rep(".setPosition(p.x + H[0], p.y + H[1] + pz.ub * 0.5)",
-    ".setPosition(p.x + H[0], p.y - (this.jumpLift || 0) + H[1] + pz.ub * 0.5)")
-rep("g.setPosition(p.x + pz.x * (d.z === 3 ? 1.5 : d.z === 2 ? 0.45 : 0.65) * (pz.mir ? -1 : 1), p.y - 4 + pz.ub)",
-    "g.setPosition(p.x + pz.x * (d.z === 3 ? 1.5 : d.z === 2 ? 0.45 : 0.65) * (pz.mir ? -1 : 1), p.y - 4 + pz.ub - (this.jumpLift || 0))")
+# ---- worn gear follows the jump lift: handled inside syncGear (Stage 13.2 hand-grip attachment) ----
 
 # ---- combat: elemental reactions ---------------------------------------------
 rep("    dmg = Math.max(1, Math.round(dmg * (weak ? T.weakMult : resist ? RESIST_MULT : soft ? 0.75 : T.armor)));\n    e.hp -= dmg;",
