@@ -302,6 +302,14 @@ const SCRIPT = {
     done: ['Six down. Not bad. Take my coin.'], after: ['You swing like a Wellkeeper. Almost.'] }
 };
 
+/* ===== Stage 13.2.2: NPC ground contact =====
+   Each NPC's ground point is derived from the actual foot row in its 32x40 texture.
+   Physics sprites are centred at y, so subtract the texture centre (20) to get
+   the correct world-space foot line. This prevents Maren and Tobin appearing
+   to hover above their shadows because their art ends higher in the frame. */
+const NPC_GROUND = { maren: { foot: 34, sw: 24 }, tobin: { foot: 34, sw: 26 }, pip: { foot: 36, sw: 19 }, hask: { foot: 37, sw: 25 }, sera: { foot: 37, sw: 24 }, ashe: { foot: 37, sw: 24 } };
+const npcGroundY = (id, y) => y + ((NPC_GROUND[id] || { foot: 37 }).foot - 20);
+
 /* ===== OPTIONAL NPC DIALOGUE ===== */
 const LORE = {
   maren: { topic: 'the Wells', lines: () => G.flags.boss1 ? ['The thorns on the east and south paths have withered. The Ruins and the Caverns are open to you now.', 'Each Well needs its guardian cleansed. Tread carefully, Ayla.'] : ['Four Wells, four lights: Earth beneath Whisperwood, Water beneath the Sunken Ruins, Fire beneath the Cinder Caverns, and Wind above the cliffs.', 'I was a Wellkeeper once. We tended them with song, not swords.'] },
@@ -2355,10 +2363,10 @@ class Game extends Phaser.Scene {
       sera: { sp: 14, leash: 28, em: ['📖', '…', '💧'], bark: ['Fascinating… truly.', 'Mind the water. It remembers.', 'Another pearl? Marvellous.'], read: 1 },
       ashe: { sp: 14, leash: 24, em: ['🔨', '🔥', '…'], bark: ['Cold… so very cold.', 'The anvil’s been silent too long.', 'Bring me embers, spark.'], work: 1 }
     }[n[0]] || { sp: 20, leash: 30, em: ['…'], bark: ['Hello!'] };
-    const x = n[1], y = n[2], gy = y + 17;
-    const body = this.physics.add.sprite(x, y, 'npc_' + n[0]).setVisible(false); this.npcs.add(body); body.setImmovable(true).setCollideWorldBounds(true); body.body.setSize(14, 10).setOffset(9, 25);
-    const sh1 = this.add.ellipse(x, gy, 25, 7, 0x101b18, 0.48).setDepth(gy - 0.2), sh2 = this.add.ellipse(x, gy - 1, 15, 3, 0x18251b, 0.28).setDepth(gy - 0.1);
-    const vis = this.add.image(x, y + 20, 'npc_' + n[0]).setOrigin(0.5, 1).setDepth(gy + 0.1);
+    const x = n[1], y = n[2], GR = NPC_GROUND[n[0]] || { foot: 37, sw: 25 }, gy = npcGroundY(n[0], y);
+    const body = this.physics.add.sprite(x, y, 'npc_' + n[0]).setVisible(false); this.npcs.add(body); body.setImmovable(true).setCollideWorldBounds(true); body.body.setSize(14, 10).setOffset(9, 27); // footprint bottom edge = ground line (y + 17)
+    const sh1 = this.add.ellipse(x, gy, GR.sw, Math.max(5, Math.round(GR.sw * 0.28)), 0x101b18, 0.48).setDepth(gy - 0.2), sh2 = this.add.ellipse(x, gy, Math.round(GR.sw * 0.6), 3, 0x18251b, 0.28).setDepth(gy - 0.1);
+    const vis = this.add.image(x, gy, 'npc_' + n[0]); vis.setOrigin(0.5, GR.foot / vis.height).setDepth(gy + 0.1); // origin on the feet row, placed on the ground line
     const lab = this.add.text(x, y - 25, n[3], { fontFamily: 'sans-serif', fontSize: '8px', color: '#fff', stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(800);
     const bub = this.add.text(x, y - 40, '', { fontFamily: 'sans-serif', fontSize: '9px', color: '#ffe27a', backgroundColor: '#14162cee', padding: { x: 4, y: 2 }, align: 'center', wordWrap: { width: 120 } }).setOrigin(0.5, 1).setDepth(850).setVisible(false);
     const poi = { kind: 'npc', id: n[0], x, y, label: 'Talk to ' + n[3] }; this.pois.push(poi);
@@ -2392,15 +2400,16 @@ class Game extends Phaser.Scene {
     if (mv && vx) n.flip = vx < 0;
     b.setVelocity(vx, vy);
     // sync visuals
-    const x = b.x, y = b.y, gy = y + 17, moving = mv && (Math.abs(vx) + Math.abs(vy)) > 1, t = time / 1000;
+    const x = b.x, y = b.y, gy = npcGroundY(n.id, y), moving = mv && (Math.abs(vx) + Math.abs(vy)) > 1, t = time / 1000;
     let bob = 0, sy = 1 + Math.sin(t * 2.2 + n.ph) * 0.018, sx = 1 - Math.sin(t * 2.2 + n.ph) * 0.008, rot = 0;
-    if (moving) { const f = L.sp / 22; bob = -Math.abs(Math.sin(t * 7 * Math.min(f, 2.2) + n.ph)) * 2.4; rot = Math.sin(t * 7 * Math.min(f, 2.2) + n.ph) * 0.05; sy = 1 + Math.sin(t * 14 * Math.min(f, 2.2)) * 0.02; }
-    if (hop) bob = -Math.abs(Math.sin(t * 6 + n.ph)) * 4;
+    if (moving) { const f = L.sp / 22; bob = -Math.abs(Math.sin(t * 7 * Math.min(f, 2.2) + n.ph)) * 1.0; rot = Math.sin(t * 7 * Math.min(f, 2.2) + n.ph) * 0.05; sy = 1 + Math.sin(t * 14 * Math.min(f, 2.2)) * 0.02; }
+    if (hop) bob = -Math.abs(Math.sin(t * 6 + n.ph)) * 2.5;
     if (L.read && n.st === 'idle') rot = Math.sin(t * 0.9) * 0.025;
-    if (n.hammer && time - n.hammer < 280) { const k = (time - n.hammer) / 280; rot = (n.flip ? 1 : -1) * Math.sin(k * 3.14) * 0.22; bob = Math.sin(k * 3.14) * 1.5; }
-    if (n.st === 'emote') { bob = -Math.abs(Math.sin(t * 8)) * 1.2; }
-    n.vis.setPosition(x, y + 20 + bob).setScale(sx, sy).setRotation(rot).setFlipX(n.flip).setDepth(gy + 0.1);
-    const sc = 1 - bob * 0.02; n.sh1.setPosition(x, gy).setScale(sc).setDepth(gy - 0.2); n.sh2.setPosition(x, gy - 1).setDepth(gy - 0.1);
+    if (n.hammer && time - n.hammer < 280) { const k = (time - n.hammer) / 280; rot = (n.flip ? 1 : -1) * Math.sin(k * 3.14) * 0.22; bob = 0; }
+    if (n.st === 'emote') { bob = -Math.abs(Math.sin(t * 8)) * 0.6; }
+    bob = Math.min(0, bob); // feet may lift a little but never sink below the ground line
+    n.vis.setPosition(x, gy + bob).setScale(sx, sy).setRotation(rot).setFlipX(n.flip).setDepth(gy + 0.1);
+    n.sh1.setPosition(x, gy).setDepth(gy - 0.2); n.sh2.setPosition(x, gy).setDepth(gy - 0.1); // shadows stay locked to the ground point: no bob, no scale pulse
     n.lab.setPosition(x, y - 25); n.poi.x = x; n.poi.y = y;
     if (n.bubUntil > time) { const k = Math.min(1, (time - n.bubT0) / 160), fade = Math.min(1, (n.bubUntil - time) / 300); n.bub.setPosition(x, y - 30 - Math.sin(t * 3) * 0.8).setScale(0.6 + 0.4 * k).setAlpha(fade); } else if (n.bub.visible) n.bub.setVisible(false);
   }
@@ -2437,7 +2446,7 @@ class Game extends Phaser.Scene {
     for (const u of this.tufts) {
       if (u.x < v.x - 20 || u.x > v.right + 20 || u.y < v.y - 20 || u.y > v.bottom + 20) continue;
       let lean = Math.sin(t * 1.7 + u.ph + u.x * 0.01) * (0.05 + 0.1 * gust), dp = Math.abs(p.x - u.x) < 20 && Math.abs(p.y - u.y) < 18 ? 1 : 0;
-      if (dp) lean += (u.x < p.x ? -1 : 1) * 0.35; else for (const n of nb) if (Math.abs(n.body.x - u.x) < 16 && Math.abs(n.body.y + 14 - u.y) < 12) { lean += (u.x < n.body.x ? -1 : 1) * 0.3; break; }
+      if (dp) lean += (u.x < p.x ? -1 : 1) * 0.35; else for (const n of nb) if (Math.abs(n.body.x - u.x) < 16 && Math.abs(npcGroundY(n.id, n.body.y) - u.y) < 12) { lean += (u.x < n.body.x ? -1 : 1) * 0.3; break; }
       u.push += (lean - u.push) * 0.2; u.im.setRotation(u.push);
     }
     /* tree sway */
