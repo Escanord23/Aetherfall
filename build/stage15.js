@@ -363,7 +363,15 @@
 
   /* ---------- 2. ANIMATION SETUP AND BOSS INITIALISATION ---------- */
   function setupWardenAnims(scene) {
-    const ensure = (key, mood, act, repeat) => { if (scene.anims.exists(key)) return; scene.anims.create({ key, frames: Array.from({ length: WD_FR[act] }, (_, i) => ({ key: 'wd_' + mood + '_' + act + '_' + i })), frameRate: WD_RATE[act], repeat }); };
+    const ensure = (key, mood, act, repeat) => {
+      const old = scene.anims.get(key);
+      if (old) {
+        const ok = old.frames && old.frames.length === WD_FR[act] && old.frames.every(f => f && f.textureKey && scene.textures.exists(f.textureKey));
+        if (ok) return;
+        scene.anims.remove(key);
+      }
+      scene.anims.create({ key, frames: Array.from({ length: WD_FR[act] }, (_, i) => ({ key: 'wd_' + mood + '_' + act + '_' + i })), frameRate: WD_RATE[act], repeat });
+    };
     WD_MOODS.forEach(m => Object.keys(WD_FR).forEach(act => ensure('wd_' + m + '_' + act, m, act, act === 'def' ? 0 : -1)));
     EN_FR.ashenwarden.def = WD_FR.def; EN_RATE.ashenwarden.def = WD_RATE.def;
   }
@@ -727,9 +735,11 @@
   P.create = function () {
     prevCreate.call(this);
     this.wdWarnG = this.add.graphics().setDepth(4.45);
-    if (this.areaId === 'caves') addWardenArena(this);
-    setupWardenAnims(this);
-    this.initWardenBoss(this.boss);
+    if (this.areaId === 'caves') {
+      addWardenArena(this);
+      setupWardenAnims(this);
+      this.initWardenBoss(this.boss);
+    }
   };
 
   const prevUpdate = P.update;
