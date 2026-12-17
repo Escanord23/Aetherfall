@@ -1,6 +1,7 @@
 import io, re
 src = open('build/base.html', encoding='utf-8').read()
 up = open('build/upgrade.js', encoding='utf-8').read()
+s14 = open('build/stage14.js', encoding='utf-8').read()
 N = 0
 def rep(old, new, count=1):
     global src, N
@@ -68,9 +69,17 @@ rep("    if (dodging) {\n      // Continue the dedicated dodge sequence; the new
 # ---- clean up the map panel markup -------------------------------------------
 rep("Close</button></p></div>'.replace('</p></div>', '</div>'), 'panel');", "Close</button></div>', 'panel');")
 
-# ---- inject the expansion script ---------------------------------------------
+# ---- Stage 14: Gloomroot uses its own warning shapes; hide the old red wind-up ring ----
+rep("      if (e.state === 'windup') { const T = TYPES[e.type]; if (T.slam) w.lineStyle(2, 0xff4040, 0.7).strokeCircle(e.x, e.y + 6, T.slam); else if (T.ranged) w.lineStyle(1, 0xff4040, 0.7).lineBetween(e.x, e.y, e.x + Math.cos(e.aim) * 70, e.y + Math.sin(e.aim) * 70); }",
+    "      if (e.state === 'windup' && e.type !== 'gloomroot') { const T = TYPES[e.type]; if (T.slam) w.lineStyle(2, 0xff4040, 0.7).strokeCircle(e.x, e.y + 6, T.slam); else if (T.ranged) w.lineStyle(1, 0xff4040, 0.7).lineBetween(e.x, e.y, e.x + Math.cos(e.aim) * 70, e.y + Math.sin(e.aim) * 70); }")
+
+# ---- Stage 14: boss phases shown in the HUD title -----------------------------
+rep("    if (showB) { this.bossTx.setText(B.type === 'ashenwarden' ? 'ASHEN WARDEN - weak to Water' : 'GLOOMROOT - weak to Wind').setColor(B.type === 'ashenwarden' ? '#ff9a62' : '#d98cff'); this.drawBossBar(u, B); }",
+    "    if (showB) { const bTxt = B.type === 'ashenwarden' ? 'ASHEN WARDEN - weak to Water' : (B.p3 ? 'GLOOMROOT - HEART OF ROT - weak to Wind' : B.p2 ? 'GLOOMROOT - AWAKENED - weak to Wind' : 'GLOOMROOT - weak to Wind'); this.bossTx.setText(bTxt).setColor(B.type === 'ashenwarden' ? '#ff9a62' : B.p3 ? '#ff9ae8' : B.p2 ? '#d9a6ff' : '#b6e08a'); this.drawBossBar(u, B); }")
+
+# ---- inject the expansion scripts --------------------------------------------
 assert src.count('</body>') == 1
-src = src.replace('</body>', '<script>\n' + up + '\n</script>\n</body>')
+src = src.replace('</body>', '<script>\n' + up + '\n</script>\n<script>\n' + s14 + '\n</script>\n</body>')
 open('Aetherfall.html', 'w', encoding='utf-8').write(src)
 # extract all inline scripts for syntax checking
 scripts = re.findall(r'<script>\n(.*?)</script>', src, re.S)

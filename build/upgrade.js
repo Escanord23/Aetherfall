@@ -82,7 +82,14 @@
     if (!close) return;
     this.surgeDone = true; this.surgeUntil = time + 1300;
     this.energy = Math.min(CFG.energyMax, this.energy + 18);
-    es.forEach(e => { if (e.active && !e.dying && Phaser.Math.Distance.Between(p.x, p.y, e.x, e.y) < 82) { e.stun = Math.max(e.stun, time + 420); if (e.type !== 'gloomroot' && e.type !== 'ashenwarden') e.setVelocity(0, 0); if (time < e.burnUntil) e.burnUntil += 350; } });
+    es.forEach(e => {
+      if (!e.active || e.dying || Phaser.Math.Distance.Between(p.x, p.y, e.x, e.y) >= 82) return;
+      if (e.type === 'gloomroot' && (e.state === 'burrow' || e.state === 'emerge' || e.state === 'phase')) return; // Stage 14: underground or mid-transition Gloomroot cannot be staggered
+      e.stun = Math.max(e.stun, time + 420);
+      if (e.type === 'gloomroot') e.coreOpen = true; // Stage 14: a perfect dodge staggers the guardian and exposes its core
+      if (e.type !== 'gloomroot' && e.type !== 'ashenwarden') e.setVelocity(0, 0);
+      if (time < e.burnUntil) e.burnUntil += 350;
+    });
     this.fxAnim(time, { tex: 'fx_ring_soft', tint: 0xaee8ff, add: true, depth: 3.3, x: p.x, y: p.y + 6, sx0: 0.25, sx1: 0.95, a: 0.9, dur: 380, fin: 0.05 });
     this.fxAnim(time, { tex: 'fx_ring_soft', tint: 0xfff2c0, add: true, depth: 3.4, x: p.x, y: p.y + 6, sx0: 0.2, sx1: 0.65, a: 0.7, dur: 300, delay: 70, fin: 0.05 });
     this.sparks(p.x, p.y, 0xaee8ff, 12, 40);
@@ -115,16 +122,41 @@
       if (t < 0) continue;
       if (t < h.tele) {
         const k = clamp(t / h.tele, 0, 1);
-        g.fillStyle(col, 0.07 + 0.13 * k).fillCircle(h.x, h.y, h.r);
-        g.lineStyle(2.5, col, 0.55 + 0.3 * Math.sin(time / 55)).strokeCircle(h.x, h.y, h.r);
-        g.lineStyle(2, 0xffffff, 0.72).strokeCircle(h.x, h.y, Math.max(2, h.r * (1 - k)));
-        g.fillStyle(col, 0.25 + 0.35 * k).fillCircle(h.x, h.y, 4 + 4 * k);
-        for (let j = 0; j < 4; j++) { const a = j * TAU / 4 + k * 1.8; g.lineStyle(1.5, col, 0.7).lineBetween(h.x + Math.cos(a) * h.r * 0.72, h.y + Math.sin(a) * h.r * 0.72, h.x + Math.cos(a) * (h.r - 2), h.y + Math.sin(a) * (h.r - 2)); }
+        if (h.kind === 'emerge') { // Stage 14: a root maw warning where Gloomroot will surface
+          g.fillStyle(0x2a1638, 0.16 + 0.2 * k).fillCircle(h.x, h.y, h.r);
+          g.lineStyle(2.5, 0xd28aff, 0.6 + 0.3 * Math.sin(time / 55)).strokeCircle(h.x, h.y, h.r);
+          g.lineStyle(2, 0xffffff, 0.75).strokeCircle(h.x, h.y, Math.max(3, h.r * (1 - k)));
+          for (let j = 0; j < 8; j++) { const a = j * TAU / 8 + 0.25, r1 = h.r * 0.3, r2 = h.r * (0.7 + 0.15 * Math.sin(k * 9 + j)); g.lineStyle(2, 0xb77dff, 0.7).lineBetween(h.x + Math.cos(a) * r1, h.y + Math.sin(a) * r1, h.x + Math.cos(a) * r2, h.y + Math.sin(a) * r2); }
+        } else if (h.kind === 'root') { // roots and green rot instead of a plain elemental circle
+          g.fillStyle(0x3a2a1c, 0.1 + 0.16 * k).fillCircle(h.x, h.y, h.r);
+          g.lineStyle(2.5, col, 0.55 + 0.3 * Math.sin(time / 55)).strokeCircle(h.x, h.y, h.r);
+          g.lineStyle(2, 0xffffff, 0.72).strokeCircle(h.x, h.y, Math.max(2, h.r * (1 - k)));
+          for (let j = 0; j < 5; j++) { const a = j * TAU / 5 + k * 1.2; g.lineStyle(1.6, 0x7a5a38, 0.8).lineBetween(h.x + Math.cos(a) * h.r * 0.55, h.y + Math.sin(a) * h.r * 0.55, h.x + Math.cos(a) * (h.r - 1), h.y + Math.sin(a) * (h.r - 1)); }
+          g.fillStyle(0x8fdc5c, 0.35 + 0.35 * k).fillCircle(h.x, h.y, 3 + 3 * k);
+        } else {
+          g.fillStyle(col, 0.07 + 0.13 * k).fillCircle(h.x, h.y, h.r);
+          g.lineStyle(2.5, col, 0.55 + 0.3 * Math.sin(time / 55)).strokeCircle(h.x, h.y, h.r);
+          g.lineStyle(2, 0xffffff, 0.72).strokeCircle(h.x, h.y, Math.max(2, h.r * (1 - k)));
+          g.fillStyle(col, 0.25 + 0.35 * k).fillCircle(h.x, h.y, 4 + 4 * k);
+          for (let j = 0; j < 4; j++) { const a = j * TAU / 4 + k * 1.8; g.lineStyle(1.5, col, 0.7).lineBetween(h.x + Math.cos(a) * h.r * 0.72, h.y + Math.sin(a) * h.r * 0.72, h.x + Math.cos(a) * (h.r - 2), h.y + Math.sin(a) * (h.r - 2)); }
+        }
       } else {
         const k = clamp((t - h.tele) / h.life, 0, 1), R = h.r * (0.9 + 0.22 * k);
-        g.fillStyle(col, 0.48 * (1 - k)).fillCircle(h.x, h.y, R);
-        g.fillStyle(0xffffff, 0.28 * (1 - k) * (1 - k)).fillCircle(h.x, h.y, R * 0.55);
-        g.lineStyle(4, col, 0.9 * (1 - k)).strokeCircle(h.x, h.y, h.r * (1 + 0.3 * k));
+        if (h.kind === 'emerge') {
+          g.fillStyle(0x2a1638, 0.4 * (1 - k)).fillCircle(h.x, h.y, R);
+          g.fillStyle(0xb77dff, 0.35 * (1 - k)).fillCircle(h.x, h.y, R * 0.7);
+          g.lineStyle(4, 0xd28aff, 0.9 * (1 - k)).strokeCircle(h.x, h.y, h.r * (1 + 0.3 * k));
+          for (let j = 0; j < 7; j++) { const a = j * TAU / 7 + 0.3, r0 = h.r * 0.35, r1 = h.r * (0.8 + 0.35 * k); g.lineStyle(3, 0x6b4a34, 0.85 * (1 - k)).lineBetween(h.x + Math.cos(a) * r0, h.y + Math.sin(a) * r0, h.x + Math.cos(a) * r1, h.y + Math.sin(a) * r1); }
+        } else if (h.kind === 'root') {
+          g.fillStyle(col, 0.45 * (1 - k)).fillCircle(h.x, h.y, R);
+          g.fillStyle(0x8fdc5c, 0.32 * (1 - k) * (1 - k)).fillCircle(h.x, h.y - 2, R * 0.55);
+          g.lineStyle(4, 0x7a5a38, 0.9 * (1 - k)).strokeCircle(h.x, h.y, h.r * (1 + 0.3 * k));
+          for (let j = 0; j < 4; j++) { const a = j * TAU / 4 + 0.4, r1 = h.r * (0.4 + 0.6 * k); g.lineStyle(2.5, 0x4a6b38, 0.8 * (1 - k)).lineBetween(h.x, h.y, h.x + Math.cos(a) * r1, h.y + Math.sin(a) * r1); }
+        } else {
+          g.fillStyle(col, 0.48 * (1 - k)).fillCircle(h.x, h.y, R);
+          g.fillStyle(0xffffff, 0.28 * (1 - k) * (1 - k)).fillCircle(h.x, h.y, R * 0.55);
+          g.lineStyle(4, col, 0.9 * (1 - k)).strokeCircle(h.x, h.y, h.r * (1 + 0.3 * k));
+        }
       }
     }
   };
