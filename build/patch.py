@@ -2,6 +2,7 @@ import io, re
 src = open('build/base.html', encoding='utf-8').read()
 up = open('build/upgrade.js', encoding='utf-8').read()
 s14 = open('build/stage14.js', encoding='utf-8').read()
+s15 = open('build/stage15.js', encoding='utf-8').read()
 N = 0
 def rep(old, new, count=1):
     global src, N
@@ -11,6 +12,9 @@ def rep(old, new, count=1):
 
 # ---- title / data ------------------------------------------------------------
 rep('<title>Aetherfall – Stage 10 Graphics Remaster + Living World</title>', '<title>Aetherfall – Aetherflow Edition</title>')
+
+# ---- Stage 15: reset progress button in the inventory footer ------------------
+rep('.inv-foot button{margin:0}', '.inv-foot button{margin:0}.inv-foot .inv-reset{margin-right:auto;background:linear-gradient(180deg,#7a2a2e,#3a1418)!important;border-color:#ff7a7a!important;color:#ffe2e2!important}')
 
 # ---- Ayla: dedicated jump animation frames ----------------------------------
 rep('const CN = { idle: 12, walk: 8, run: 8, attack: 4, dodge: 4, hurt: 2 };',
@@ -75,11 +79,14 @@ rep("      if (e.state === 'windup') { const T = TYPES[e.type]; if (T.slam) w.li
 
 # ---- Stage 14: boss phases shown in the HUD title -----------------------------
 rep("    if (showB) { this.bossTx.setText(B.type === 'ashenwarden' ? 'ASHEN WARDEN - weak to Water' : 'GLOOMROOT - weak to Wind').setColor(B.type === 'ashenwarden' ? '#ff9a62' : '#d98cff'); this.drawBossBar(u, B); }",
-    "    if (showB) { const bTxt = B.type === 'ashenwarden' ? 'ASHEN WARDEN - weak to Water' : (B.p3 ? 'GLOOMROOT - HEART OF ROT - weak to Wind' : B.p2 ? 'GLOOMROOT - AWAKENED - weak to Wind' : 'GLOOMROOT - weak to Wind'); this.bossTx.setText(bTxt).setColor(B.type === 'ashenwarden' ? '#ff9a62' : B.p3 ? '#ff9ae8' : B.p2 ? '#d9a6ff' : '#b6e08a'); this.drawBossBar(u, B); }")
+    "    if (showB) { const bTxt = B.type === 'ashenwarden' ? ('ASHEN WARDEN - PHASE ' + (B.p3 ? '3' : B.p2 ? '2' : '1') + ' - weak to Water' + (B.wdQuench >= 100 ? ' - QUENCHED!' : '')) : (B.p3 ? 'GLOOMROOT - HEART OF ROT - weak to Wind' : B.p2 ? 'GLOOMROOT - AWAKENED - weak to Wind' : 'GLOOMROOT - weak to Wind'); this.bossTx.setText(bTxt).setColor(B.type === 'ashenwarden' ? (B.wdQuench >= 100 ? '#9fe8ff' : B.p3 ? '#ffe0a0' : B.p2 ? '#ff9a4a' : '#ffb36a') : B.p3 ? '#ff9ae8' : B.p2 ? '#d9a6ff' : '#b6e08a'); this.drawBossBar(u, B); }")
+
+# ---- Stage 15: Ashen Warden uses its own warning shapes; hide the old red wind-up ring ----
+rep("if (e.state === 'windup' && e.type !== 'gloomroot')", "if (e.state === 'windup' && e.type !== 'gloomroot' && e.type !== 'ashenwarden')")
 
 # ---- inject the expansion scripts --------------------------------------------
 assert src.count('</body>') == 1
-src = src.replace('</body>', '<script>\n' + up + '\n</script>\n<script>\n' + s14 + '\n</script>\n</body>')
+src = src.replace('</body>', '<script>\n' + up + '\n</script>\n<script>\n' + s14 + '\n</script>\n<script>\n' + s15 + '\n</script>\n</body>')
 open('Aetherfall.html', 'w', encoding='utf-8').write(src)
 # extract all inline scripts for syntax checking
 scripts = re.findall(r'<script>\n(.*?)</script>', src, re.S)
