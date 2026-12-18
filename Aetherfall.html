@@ -2829,8 +2829,8 @@ class Game extends Phaser.Scene {
           // Full joystick travel gets a small extra boost; partial travel remains precise.
           const analogBoost = st && st.p.isDown ? 1 + 0.1 * inputStrength : 1;
           const speed = CFG.playerSpeed * analogBoost * (time < this.pSlow ? 0.6 : 1);
-          // Eased acceleration toward the same top speed (~50 ms, frame-rate independent): starts, turns and knockback/dodge exits no longer pop.
-          const ea = 1 - Math.exp(-delta / 50), bv = p.body.velocity;
+          // Quick eased acceleration toward the same top speed (~22 ms, frame-rate independent): movement responds at once after spawn, area changes and knockback/dodge exits, without changing top speed.
+          const ea = 1 - Math.exp(-delta / 22), bv = p.body.velocity;
           p.setVelocity(bv.x + (vx * n * speed - bv.x) * ea, bv.y + (vy * n * speed - bv.y) * ea);
           this.face = Math.atan2(vy, vx);
         } else { // short eased stop instead of an instant halt
@@ -4728,34 +4728,42 @@ refit();
   }
   const S = v => Math.sin(v * PI);
 
-  function wdCanvas(scene, key, w, h, draw) {
-    const T = scene.textures; if (T.exists(key)) return;
+  function wdCanvas(T, key, w, h, draw) {
+    if (T.exists(key)) return;
     const c = T.createCanvas(key, w, h), x = c.getContext();
     x.imageSmoothingEnabled = true; x.lineJoin = 'round'; x.lineCap = 'round'; draw(x, w, h); c.refresh();
   }
 
-  function buildWardenArt(scene) {
-    const T = scene.textures;
+  // Warden art is built as a lazy sequence: static arena pieces first, then animation frames
+  // one at a time. Gameplay steps it in small batches, and the Caves entry can finish the
+  // remaining steps synchronously as a safe fallback before the arena or boss uses the art.
+  const WD_ART = { steps: null, started: false, complete: false, startAt: 0 };
+  const WD_ART_BATCH = 1, WD_ART_BUDGET = 3, WD_ART_DELAY = 1000; // one frame per update, ~3 ms budget, 1 s after the area loads
+
+  function* wardenArtSteps(T) {
     if (!T.exists('wd_glow')) {
       const c = T.createCanvas('wd_glow', 64, 64), g = c.getContext(), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
       gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = gr; g.fillRect(0, 0, 64, 64); c.refresh();
     }
-    WD_MOODS.forEach(m => Object.keys(WD_FR).forEach(act => {
+    yield;
+    for (const m of WD_MOODS) for (const act of Object.keys(WD_FR)) {
       const n = WD_FR[act];
       for (let i = 0; i < n; i++) {
         const key = 'wd_' + m + '_' + act + '_' + i; if (T.exists(key)) continue;
         const c = T.createCanvas(key, 128, 128), x = c.getContext(); x.imageSmoothingEnabled = true; x.lineJoin = 'round'; x.lineCap = 'round';
         paintWarden(x, m, act, i, n); c.refresh();
+        yield;
       }
-    }));
-    wdCanvas(scene, 'wd_meteor', 26, 30, (x) => {
+    }
+    wdCanvas(T, 'wd_meteor', 26, 30, (x) => {
       x.fillStyle = 'rgba(255,140,40,0.28)'; x.beginPath(); x.ellipse(14, 17, 12, 12, 0, 0, TAU); x.fill();
       x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(6, 8); x.quadraticCurveTo(12, -2, 20, 8); x.quadraticCurveTo(15, 6, 14, 14); x.quadraticCurveTo(11, 8, 6, 8); x.closePath(); x.fill();
       x.fillStyle = '#ffb347'; x.beginPath(); x.arc(14, 18, 9, 0, TAU); x.fill(); x.fillStyle = '#4a2a20'; x.beginPath(); x.arc(14, 18, 7.5, 0, TAU); x.fill();
       x.strokeStyle = '#ff6a24'; x.lineWidth = 2; x.beginPath(); x.moveTo(9, 16); x.lineTo(14, 19); x.lineTo(18, 15); x.stroke(); x.fillStyle = '#ffe0a0'; x.beginPath(); x.arc(12, 17, 1.8, 0, TAU); x.fill();
     });
-    wdCanvas(scene, 'wd_arena_floor', 660, 330, (x, w, h) => {
+    yield;
+    wdCanvas(T, 'wd_arena_floor', 660, 330, (x, w, h) => {
       const gr = x.createRadialGradient(330, 168, 30, 330, 168, 320); gr.addColorStop(0, 'rgba(34,24,26,0.96)'); gr.addColorStop(0.6, 'rgba(26,20,22,0.9)'); gr.addColorStop(0.88, 'rgba(20,18,20,0.5)'); gr.addColorStop(1, 'rgba(20,18,20,0)');
       x.fillStyle = gr; x.beginPath(); x.ellipse(330, 168, 330, 165, 0, 0, TAU); x.fill();
       for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 40 + (i * 37) % 250, px = 330 + Math.cos(a) * r * 0.95, py = 168 + Math.sin(a) * r * 0.48; x.fillStyle = i % 3 === 0 ? 'rgba(70,58,60,0.32)' : i % 3 === 1 ? 'rgba(22,18,20,0.42)' : 'rgba(88,62,50,0.22)'; x.beginPath(); x.ellipse(px, py, 22 + (i * 7) % 30, 9 + (i * 3) % 10, a, 0, TAU); x.fill(); }
@@ -4773,7 +4781,8 @@ refit();
       // vent sockets (fixed arena vents)
       [[160, 75], [500, 75], [170, 265], [490, 265]].forEach(([vx, vy]) => { x.fillStyle = 'rgba(10,8,10,0.85)'; x.beginPath(); x.ellipse(vx, vy, 30, 15, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,140,60,0.7)'; x.lineWidth = 2; x.beginPath(); x.ellipse(vx, vy, 24, 11, 0, 0, TAU); x.stroke(); x.fillStyle = 'rgba(255,120,40,0.35)'; x.beginPath(); x.ellipse(vx, vy, 12, 5, 0, 0, TAU); x.fill(); });
     });
-    wdCanvas(scene, 'wd_basalt_pillar', 68, 128, (x) => {
+    yield;
+    wdCanvas(T, 'wd_basalt_pillar', 68, 128, (x) => {
       x.fillStyle = 'rgba(8,6,8,0.4)'; x.beginPath(); x.ellipse(34, 121, 30, 6, 0, 0, TAU); x.fill();
       x.fillStyle = '#17161b'; x.beginPath(); x.moveTo(12, 119); x.lineTo(18, 40); x.lineTo(26, 20); x.lineTo(34, 10); x.lineTo(44, 22); x.lineTo(54, 48); x.lineTo(58, 119); x.closePath(); x.fill();
       x.fillStyle = '#33303a'; x.beginPath(); x.moveTo(18, 117); x.lineTo(23, 44); x.lineTo(30, 24); x.lineTo(36, 16); x.lineTo(43, 28); x.lineTo(49, 52); x.lineTo(52, 117); x.closePath(); x.fill();
@@ -4783,32 +4792,62 @@ refit();
       x.fillStyle = '#b8894a'; x.fillRect(19, 70, 34, 5); x.fillStyle = '#f0d08a'; x.fillRect(19, 70, 34, 1.5); x.fillStyle = '#1b181d'; x.fillRect(19, 75, 34, 2);
       x.fillStyle = '#3a343d'; for (let k = 0; k < 5; k++) { x.beginPath(); x.ellipse(12 + k * 11, 119 - (k % 2) * 3, 9, 4, 0, 0, TAU); x.fill(); }
     });
-    wdCanvas(scene, 'wd_basalt_spire', 42, 82, (x) => {
+    yield;
+    wdCanvas(T, 'wd_basalt_spire', 42, 82, (x) => {
       x.fillStyle = 'rgba(8,6,8,0.38)'; x.beginPath(); x.ellipse(21, 77, 18, 4, 0, 0, TAU); x.fill();
       x.fillStyle = '#15141a'; x.beginPath(); x.moveTo(8, 76); x.lineTo(12, 34); x.lineTo(20, 8); x.lineTo(28, 30); x.lineTo(34, 70); x.lineTo(31, 77); x.closePath(); x.fill();
       x.fillStyle = '#3a3540'; x.beginPath(); x.moveTo(12, 74); x.lineTo(16, 36); x.lineTo(21, 15); x.lineTo(26, 35); x.lineTo(29, 72); x.closePath(); x.fill();
       x.strokeStyle = 'rgba(255,130,50,0.8)'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(20, 30); x.lineTo(24, 42); x.lineTo(19, 54); x.lineTo(24, 64); x.stroke();
     });
-    wdCanvas(scene, 'wd_lava_pool', 136, 56, (x) => {
+    yield;
+    wdCanvas(T, 'wd_lava_pool', 136, 56, (x) => {
       x.fillStyle = '#17141a'; x.beginPath(); x.ellipse(68, 30, 65, 24, 0, 0, TAU); x.fill();
       x.fillStyle = '#2c252b'; x.beginPath(); x.ellipse(68, 29, 60, 21, 0, 0, TAU); x.fill();
       const gr = x.createRadialGradient(68, 29, 3, 68, 29, 58); gr.addColorStop(0, '#fff0b0'); gr.addColorStop(0.25, '#ffb347'); gr.addColorStop(0.6, '#ff5a1f'); gr.addColorStop(1, 'rgba(90,20,10,0.9)'); x.fillStyle = gr; x.beginPath(); x.ellipse(68, 29, 50, 15, 0, 0, TAU); x.fill();
       x.fillStyle = '#221a1e'; [[26, 26], [48, 36], [90, 34], [112, 28], [72, 20]].forEach(([px, py]) => { x.beginPath(); x.ellipse(px, py, 9, 3.5, 0.2, 0, TAU); x.fill(); });
       x.fillStyle = 'rgba(255,240,190,0.8)'; x.beginPath(); x.ellipse(58, 25, 14, 3, 0, 0, TAU); x.fill();
     });
-    wdCanvas(scene, 'wd_fissure', 104, 38, (x) => {
+    yield;
+    wdCanvas(T, 'wd_fissure', 104, 38, (x) => {
       x.strokeStyle = 'rgba(255,100,35,0.25)'; x.lineWidth = 12; x.lineCap = 'round'; x.beginPath(); x.moveTo(4, 24); x.lineTo(24, 14); x.lineTo(44, 22); x.lineTo(64, 12); x.lineTo(86, 20); x.lineTo(100, 12); x.stroke();
       x.strokeStyle = '#ff7a2a'; x.lineWidth = 4; x.beginPath(); x.moveTo(4, 24); x.lineTo(24, 14); x.lineTo(44, 22); x.lineTo(64, 12); x.lineTo(86, 20); x.lineTo(100, 12); x.stroke();
       x.strokeStyle = '#ffe0a0'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(6, 23); x.lineTo(24, 14); x.lineTo(44, 22); x.lineTo(64, 12); x.lineTo(86, 20); x.stroke();
       x.strokeStyle = '#17141a'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(30, 18); x.lineTo(36, 28); x.moveTo(70, 16); x.lineTo(76, 26); x.stroke();
     });
-    wdCanvas(scene, 'wd_vent', 52, 30, (x) => {
+    yield;
+    wdCanvas(T, 'wd_vent', 52, 30, (x) => {
       x.fillStyle = '#131217'; x.beginPath(); x.ellipse(26, 18, 24, 11, 0, 0, TAU); x.fill();
       x.fillStyle = '#3b3540'; x.beginPath(); x.ellipse(26, 15, 22, 9, 0, 0, TAU); x.fill();
       x.strokeStyle = '#0b0a0e'; x.lineWidth = 3; x.beginPath(); x.ellipse(26, 15, 17, 6.5, 0, 0, TAU); x.stroke();
       x.fillStyle = '#ff6a24'; x.beginPath(); x.ellipse(26, 15, 12, 4.2, 0, 0, TAU); x.fill(); x.fillStyle = '#ffe0a0'; x.beginPath(); x.ellipse(26, 15, 5, 1.8, 0, 0, TAU); x.fill();
       x.strokeStyle = '#6a5a52'; x.lineWidth = 2; x.beginPath(); x.moveTo(14, 15); x.lineTo(38, 15); x.moveTo(20, 12); x.lineTo(20, 18); x.moveTo(32, 12); x.lineTo(32, 18); x.stroke();
     });
+    yield;
+  }
+
+  function finishWardenArt(T) {
+    if (WD_ART.complete) return;
+    if (!WD_ART.steps) WD_ART.steps = wardenArtSteps(T);
+    while (!WD_ART.steps.next().done) {} // safe fallback: finish any missing art before the arena or Warden uses it
+    WD_ART.steps = null; WD_ART.complete = true;
+  }
+
+  function buildWardenArt(scene) { finishWardenArt(scene.textures); }
+
+  function startWardenArtPrep(scene) {
+    if (WD_ART.complete || WD_ART.started) return;
+    WD_ART.started = true; WD_ART.startAt = performance.now() + WD_ART_DELAY; WD_ART.steps = wardenArtSteps(scene.textures);
+  }
+
+  function stepWardenArtPrep(scene) {
+    if (!WD_ART.started || WD_ART.complete || !WD_ART.steps || performance.now() < WD_ART.startAt) return;
+    const t0 = performance.now(); let count = 0;
+    do {
+      count++;
+      const r = WD_ART.steps.next();
+      if (r.done) { WD_ART.complete = true; WD_ART.steps = null; break; }
+      if (performance.now() - t0 >= WD_ART_BUDGET) break;
+    } while (count < WD_ART_BATCH);
   }
 
   function addWardenArena(scene) {
@@ -5226,6 +5265,8 @@ refit();
       addWardenArena(this);
       setupWardenAnims(this);
       this.initWardenBoss(this.boss);
+    } else {
+      startWardenArtPrep(this); // begin preparing the Warden art only after the current area has loaded
     }
   };
 
@@ -5233,6 +5274,7 @@ refit();
   P.update = function (time, delta) {
     prevUpdate.call(this, time, delta);
     this.drawWardenWarn(time);
+    if (!this.dead && !UI.open) stepWardenArtPrep(this); // a small batch per normal gameplay update
   };
 
   const prevEnemyAnim = P.updateEnemyAnim;

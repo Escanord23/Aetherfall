@@ -2797,8 +2797,8 @@ class Game extends Phaser.Scene {
           // Full joystick travel gets a small extra boost; partial travel remains precise.
           const analogBoost = st && st.p.isDown ? 1 + 0.1 * inputStrength : 1;
           const speed = CFG.playerSpeed * analogBoost * (time < this.pSlow ? 0.6 : 1);
-          // Eased acceleration toward the same top speed (~50 ms, frame-rate independent): starts, turns and knockback/dodge exits no longer pop.
-          const ea = 1 - Math.exp(-delta / 50), bv = p.body.velocity;
+          // Quick eased acceleration toward the same top speed (~22 ms, frame-rate independent): movement responds at once after spawn, area changes and knockback/dodge exits, without changing top speed.
+          const ea = 1 - Math.exp(-delta / 22), bv = p.body.velocity;
           p.setVelocity(bv.x + (vx * n * speed - bv.x) * ea, bv.y + (vy * n * speed - bv.y) * ea);
           this.face = Math.atan2(vy, vx);
         } else { // short eased stop instead of an instant halt
