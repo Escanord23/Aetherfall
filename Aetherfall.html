@@ -5736,11 +5736,17 @@ refit();
       return def;
     },
     get(id) { return this.seals.get(id) || null; },
-    createRune(scene, x, y, element, scale, depth) {
+    createRune(scene, x, y, element, scale, depth, hidden) {
       if (!scene.textures.exists('s16_rune')) return null;
-      const rune = scene.add.image(x, y, 's16_rune').setTint(EL[element].col).setBlendMode(ADD).setScale(scale || 0.8).setDepth(depth === undefined ? y : depth).setAlpha(0.92);
-      scene.tweens.add({ targets: rune, alpha: 0.5, scaleX: (scale || 0.8) * 1.12, scaleY: (scale || 0.8) * 1.12, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const s = scale || 0.8;
+      const rune = scene.add.image(x, y, 's16_rune').setTint(EL[element].col).setBlendMode(ADD).setScale(s).setDepth(depth === undefined ? y : depth).setAlpha(hidden ? 0 : 0.92);
+      if (!hidden) this.pulseRune(scene, rune, s);
       return rune;
+    },
+    pulseRune(scene, rune, scale) {
+      if (!rune || !rune.active) return;
+      const s = scale || 0.8;
+      scene.tweens.add({ targets: rune, alpha: 0.5, scaleX: s * 1.12, scaleY: s * 1.12, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     },
     attempt(id, element, scene) {
       const d = this.seals.get(id);
@@ -5782,7 +5788,7 @@ refit();
     forest: [[40, 362, 64, 28], [608, 362, 40, 28]],
     ruins: [[200, 360, 28, 56]],
     caves: [[500, 41, 30, 72], [560, 237, 26, 160]],
-    yard: [[400, 260, 34, 480]]
+    yard: [[400, 245, 34, 450]]
   };
   const PATH_THEME = {
     village: { border: 0x7d6a4e, edge: 0xcdbb95 },
@@ -5923,8 +5929,9 @@ refit();
       if (!c.lock) return;
       const solved = !!G.opened[c.id];
       let rune = null;
-      if (!solved) rune = Puzzles.createRune(scene, c.x, c.y - 18, c.lock.el, 0.85, c.y + 0.3);
-      Puzzles.register({ id: 'chest_' + c.id, kind: 'chest', element: c.lock.el, x: c.x, y: c.y - 18, rune, solved });
+      if (!solved) rune = Puzzles.createRune(scene, c.x, c.y - 18, c.lock.el, 0.85, c.y + 0.3, !!c.hidden);
+      const poi = scene.pois.find(p => p.kind === 'chest2' && p.c === c) || null;
+      Puzzles.register({ id: 'chest_' + c.id, kind: 'chest', element: c.lock.el, x: c.x, y: c.y - 18, rune, solved, runeHidden: !!(c.hidden && !solved), runeScale: 0.85, poi });
     });
   }
 
@@ -6164,6 +6171,14 @@ refit();
   P.s16Update = function (time, delta) {
     if (this.dead || UI.open) { if (this.s16WarnG) this.s16WarnG.clear(); return; }
     this.s16DrawWarn(time);
+    // hidden chests keep their seal rune hidden until the chest itself is revealed
+    Puzzles.seals.forEach(d => {
+      if (d.solved || !d.runeHidden || !d.poi || !d.poi.shown) return;
+      const rune = d.rune; if (!rune || !rune.active) return;
+      d.runeHidden = false;
+      rune.setAlpha(0.92).setScale(d.runeScale || 0.85);
+      Puzzles.pulseRune(this, rune, d.runeScale || 0.85);
+    });
     // a soft mote now and then above the shrine
     if (this.area && this.area.shrine && time > (this.s16ShrineAt || 0) && this.fxPart) {
       this.s16ShrineAt = time + 520;
@@ -6213,11 +6228,12 @@ refit();
 
   /* ---------- reset: keep a backup of the previous save ---------- */
   P.confirmReset = function () {
-    UI.choose('Reset progress', 'This starts a new game: items, quests, gold and defeated bosses are cleared. A backup of your current save stays in this browser, so your previous progress is kept.', [
+    UI.choose('Reset progress', 'This starts a new game: items, quests, gold and defeated bosses are cleared. A backup of your previous progress stays in this browser. An existing backup is never overwritten, so repeated resets cannot erase it.', [
       ['Reset game (keep backup)', () => {
         try {
           const prev = localStorage.getItem(Save.key);
-          if (prev) localStorage.setItem(Save.key + '-backup', prev);
+          // keep the first backup safe: a later reset of a new game must not overwrite it
+          if (prev && !localStorage.getItem(Save.key + '-backup')) localStorage.setItem(Save.key + '-backup', prev);
           localStorage.removeItem(Save.key);
         } catch (e) { /* storage unavailable */ }
         location.reload();
@@ -6245,9 +6261,9 @@ refit();
         return s;
       } });
     }
-    flow.version = '1.6';
+    flow.version = '1.6.1';
   }
-  window.AetherfallStage16 = { version: '1.6', puzzles: Puzzles, areas: Object.keys(AREA_POLISH), finds: FINDS };
+  window.AetherfallStage16 = { version: '1.6.1', puzzles: Puzzles, areas: Object.keys(AREA_POLISH), finds: FINDS };
 })();
 
 </script>
