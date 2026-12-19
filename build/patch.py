@@ -4,6 +4,7 @@ up = open('build/upgrade.js', encoding='utf-8').read()
 s14 = open('build/stage14.js', encoding='utf-8').read()
 s15 = open('build/stage15.js', encoding='utf-8').read()
 s16 = open('build/stage16.js', encoding='utf-8').read()
+s17 = open('build/stage17.js', encoding='utf-8').read()
 N = 0
 def rep(old, new, count=1):
     global src, N
@@ -87,7 +88,7 @@ rep("if (e.state === 'windup' && e.type !== 'gloomroot')", "if (e.state === 'win
 
 # ---- inject the expansion scripts --------------------------------------------
 assert src.count('</body>') == 1
-src = src.replace('</body>', '<script>\n' + up + '\n</script>\n<script>\n' + s14 + '\n</script>\n<script>\n' + s15 + '\n</script>\n<script>\n' + s16 + '\n</script>\n</body>')
+src = src.replace('</body>', '<script>\n' + up + '\n</script>\n<script>\n' + s14 + '\n</script>\n<script>\n' + s15 + '\n</script>\n<script>\n' + s16 + '\n</script>\n<script>\n' + s17 + '\n</script>\n</body>')
 open('Aetherfall.html', 'w', encoding='utf-8').write(src)
 # extract all inline scripts for syntax checking
 scripts = re.findall(r'<script>\n(.*?)</script>', src, re.S)
