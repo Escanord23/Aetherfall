@@ -27,6 +27,8 @@ A single-file Phaser 3 action game. Play as Ayla and restore the Aether Well.
 - `build/upgrade.js` – Aetherflow expansion systems (jump, Surge, reactions, bosses, village, touch controls).
 - `build/stage17.js` – Stage 17 boss and monster identity pass (monster roles, boss telegraphs/phase polish, impact and swing-anchor fixes). Loaded after Stage 16.
 - `build/stage18.js` – Stage 18 living world and environmental interaction pass (NPC routines, reactive dialogue, gardens, interactive props, ambient effects, shrine tablets, optional finds and elemental seals). Loaded after Stage 17.
+- `build/stage19.js` – Stage 19 timeline architecture and choice foundation (persistent choice records, world state, four equal ending blueprints and a sequel export). Loaded after Stage 18.
+- `build/stage20.js` – Stage 20 world consequences and immersion pass (dynamic NPC reactions, village evolution, location reactions, progress-aware signs, entrance cleanup). Loaded after Stage 19.
 - `build/patch.py` – applies the expansion to `build/base.html` and writes `Aetherfall.html`.
 - `build/apk/` – Android wrapper source (`MainActivity.java`, `AndroidManifest.xml`, `build.sh`, icon script, offline test).
 
