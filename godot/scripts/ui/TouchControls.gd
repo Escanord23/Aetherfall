@@ -4,7 +4,7 @@ extends CanvasLayer
 
 var world = null
 var joystick_origin := Vector2(76, 282)
-var joystick_radius := 48.0
+var 	joystick_radius := 56.0
 var joystick_touch := -1
 var joystick_vec := Vector2.ZERO
 
@@ -19,19 +19,19 @@ func _build() -> void:
 	add_child(root)
 	# joystick base
 	var base := ColorRect.new()
-	base.color = Color(1, 1, 1, 0.15)
+	base.color = Color(1, 1, 1, 0.22)
 	base.position = joystick_origin - Vector2(joystick_radius, joystick_radius)
 	base.size = Vector2(joystick_radius * 2, joystick_radius * 2)
 	root.add_child(base)
 	# action buttons (center x, center y, size, label, action)
 	var btns := [
-		[580.0, 300.0, 64.0, "ATK", "attack"],
-		[504.0, 320.0, 50.0, "DODGE", "dodge"],
-		[580.0, 232.0, 50.0, "SPEC", "special"],
-		[504.0, 254.0, 50.0, "JUMP", "jump"],
-		[580.0, 164.0, 50.0, "ELEM", "switch"],
-		[432.0, 292.0, 50.0, "USE", "use"],
-		[432.0, 228.0, 50.0, "HEAL", "heal"],
+		[580.0, 300.0, 72.0, "ATK", "attack"],
+		[504.0, 320.0, 56.0, "DODGE", "dodge"],
+		[580.0, 232.0, 56.0, "SPEC", "special"],
+		[504.0, 254.0, 56.0, "JUMP", "jump"],
+		[580.0, 164.0, 56.0, "ELEM", "switch"],
+		[432.0, 292.0, 56.0, "USE", "use"],
+		[432.0, 228.0, 56.0, "HEAL", "heal"],
 	]
 	for b in btns:
 		var btn := Button.new()
@@ -39,7 +39,7 @@ func _build() -> void:
 		btn.position = Vector2(float(b[0]) - float(b[2]) * 0.5, float(b[1]) - float(b[2]) * 0.5)
 		btn.size = Vector2(float(b[2]), float(b[2]))
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.add_theme_font_size_override("font_size", 9)
+		btn.add_theme_font_size_override("font_size", 10)
 		var action: String = str(b[4])
 		btn.pressed.connect(func(): _press_action(action))
 		root.add_child(btn)
