@@ -84,7 +84,7 @@ Status legend: DONE = implemented and exercised; PARTIAL = implemented but unexe
 ## 9. UI / HUD
 - HUD (HP, energy, element, gold, kills): DONE
 - LOG/MAP/BAG buttons: DONE
-- Touch controls (joystick, buttons): DONE
+- Touch controls (joystick, buttons, true multitouch): DONE (Stage 21.1; synthetic test verified)
 - Prompt text: DONE
 - Toasts: DONE
 - Boss bar and cast label: DONE
