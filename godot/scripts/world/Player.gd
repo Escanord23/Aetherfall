@@ -71,6 +71,9 @@ var _skin_key := ""
 var run_mode := false
 var move_dir := "down"
 var held_weapon: Sprite2D
+var helmet_node: Sprite2D
+var accessory_node: Sprite2D
+var _tex_cache_local: Dictionary = {}
 
 func _ready() -> void:
 	collision_layer = 1
@@ -90,10 +93,21 @@ func _ready() -> void:
 	add_child(shadow)
 	held_weapon = Sprite2D.new()
 	held_weapon.visible = false
+	held_weapon.z_index = 3
 	add_child(held_weapon)
 	sprite = Sprite2D.new()
 	sprite.scale = Vector2(0.25, 0.25)
 	add_child(sprite)
+	helmet_node = Sprite2D.new()
+	helmet_node.visible = false
+	helmet_node.z_index = 2
+	helmet_node.scale = Vector2(0.45, 0.45)
+	add_child(helmet_node)
+	accessory_node = Sprite2D.new()
+	accessory_node.visible = false
+	accessory_node.z_index = 1
+	accessory_node.scale = Vector2(0.3, 0.3)
+	add_child(accessory_node)
 	refresh_gear()
 	hp = min(float(max_hp), float(State.data.get("carry", 0)) if int(State.data.get("carry", 0)) > 0 else float(max_hp))
 	State.data["carry"] = 0
@@ -120,6 +134,24 @@ func refresh_gear() -> void:
 			held_weapon.visible = true
 		else:
 			held_weapon.visible = false
+	# helmet overlay
+	var hid := str(State.data["eq"].get("helmet", ""))
+	if hid == "" or not Data.items.has(hid):
+		helmet_node.visible = false
+	else:
+		var it: Dictionary = Data.items[hid]
+		var col := Data.color_of(int(it.get("col", 0x888888)))
+		helmet_node.texture = _make_circle_tex(col, 10, true)
+		helmet_node.visible = true
+	# accessory overlay
+	var aid := str(State.data["eq"].get("accessory", ""))
+	if aid == "" or not Data.items.has(aid):
+		accessory_node.visible = false
+	else:
+		var it2: Dictionary = Data.items[aid]
+		var col2 := Color(Data.color_of(int(it2.get("col", 0xffaa55))))
+		accessory_node.texture = _make_circle_tex(col2, 6, false)
+		accessory_node.visible = true
 	_apply_frame()
 
 func weapon_kind() -> String:
@@ -508,11 +540,67 @@ func step(delta_ms: float) -> void:
 	sprite.position = Vector2(0, -jump_lift)
 	if held_weapon.visible:
 		_update_held_weapon()
+	_update_helmet()
+	_update_accessory()
 	# depth and shadow
 	_sync_depth()
 	shadow.position = Vector2(0, 15)
 	shadow.scale = Vector2(0.36 - 0.14 * clamp(jump_lift / JUMP_H, 0.0, 1.0), 0.22)
 	shadow.modulate.a = 0.55 - 0.24 * clamp(jump_lift / JUMP_H, 0.0, 1.0)
+
+func _make_circle_tex(col: Color, r: int, helmet: bool) -> Texture2D:
+	var size := r * 2 + 4
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cx := size / 2.0
+	var cy := size / 2.0
+	for y in range(size):
+		for x in range(size):
+			var dx := float(x) - cx
+			var dy := float(y) - cy
+			var rr := sqrt(dx * dx + dy * dy)
+			if rr <= float(r):
+				img.set_pixel(x, y, col)
+			elif rr <= float(r) + 1.0:
+				img.set_pixel(x, y, Color(col.r * 0.6, col.g * 0.6, col.b * 0.6, 1.0))
+	# helmet: slightly darker band across middle
+	if helmet:
+		for y in range(size):
+			for x in range(size):
+				var dy2 := float(y) - cy
+				if abs(dy2) < 1.5:
+					var rr2 := sqrt(pow(float(x) - cx, 2) + dy2 * dy2)
+					if rr2 <= float(r) - 1.0:
+						img.set_pixel(x, y, Color(col.r * 0.4, col.g * 0.4, col.b * 0.4, 1.0))
+	return ImageTexture.create_from_image(img)
+
+func _update_helmet() -> void:
+	if not helmet_node.visible:
+		return
+	helmet_node.position = Vector2(0, -jump_lift - 10)
+	match anim_dir:
+		"right":
+			helmet_node.position.x = 1
+		"left":
+			helmet_node.position.x = -1
+		"up":
+			helmet_node.position.x = 0
+		"down":
+			helmet_node.position.x = 0
+
+func _update_accessory() -> void:
+	if not accessory_node.visible:
+		return
+	accessory_node.position = Vector2(0, -jump_lift + 3)
+	match anim_dir:
+		"right":
+			accessory_node.position.x = 2
+		"left":
+			accessory_node.position.x = -2
+		"up":
+			accessory_node.position.x = 0
+		"down":
+			accessory_node.position.x = 0
 
 func _update_held_weapon() -> void:
 	held_weapon.position = Vector2(0, -jump_lift - 6)
