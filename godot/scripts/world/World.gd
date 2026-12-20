@@ -1,0 +1,1773 @@
+extends Node2D
+## World: builds and runs one area. Mirrors the Phaser `Game` scene (base + stages 14-20):
+## entities, doors, POIs, hazards, projectiles, waves, boss arena rules and area travel.
+
+signal travel_requested(to: String, sp: Array)
+signal area_loaded(area_id: String)
+signal game_over()
+signal prompt_changed(text: String)
+
+const PLAYER_SCRIPT := preload("res://scripts/world/Player.gd")
+const ENEMY_SCRIPT := preload("res://scripts/world/Enemy.gd")
+const NPC_SCRIPT := preload("res://scripts/world/Npc.gd")
+const HAZARD_SCRIPT := preload("res://scripts/world/HazardLayer.gd")
+
+# layers
+var ground_layer: Node2D
+var path_layer: Node2D
+var deco_layer: Node2D
+var statics: Node2D
+var ents: Node2D
+var shot_layer: Node2D
+var fx_layer: Node2D
+var hazard_layer: Node2D
+var cam: Camera2D
+var fade_rect: ColorRect
+
+# state
+var main = null
+var menu = null
+var hud = null
+var area_id := "village"
+var area: Dictionary = {}
+var area_w := 800.0
+var area_h := 520.0
+var now_ms := 0.0
+var player = null
+var enemies: Array = []
+var npcs: Array = []
+var pois: Array = []
+var shots: Array = []
+var hazards: Array = []
+var boss = null
+var wave := 1
+var wave_busy := false
+var wave_next := 0.0
+var changing := false
+var joystick_vec := Vector2.ZERO
+var tree_points: Array = []
+var near = null
+var door_msg := 0.0
+var boss_msg_at := 0.0
+var core_msg_at := 0.0
+var quench_msg_at := 0.0
+var timers: Array = []
+var spawn := Vector2.ZERO
+var rng := RandomNumberGenerator.new()
+var intro_shown_this_session := false
+var upgrade_fx: Array = []
+var fence_points: Array = []
+var _dummy_sprites: Array = []
+
+# control flags written by the HUD / Main
+var ui_open := false
+var use_pressed := false
+var world_draw_layer = null
+var ui_key_held: Dictionary = {}
+
+func _ready() -> void:
+	_ensure_layers()
+
+func _ensure_layers() -> void:
+	if ground_layer != null:
+		return
+	ground_layer = _layer("Ground", -100)
+	path_layer = _layer("Paths", -95)
+	deco_layer = _layer("Deco", -90)
+	statics = _layer("Statics", -80)
+	ents = Node2D.new()
+	ents.name = "Ents"
+	ents.y_sort_enabled = true
+	add_child(ents)
+	shot_layer = _layer("Shots", 50)
+	hazard_layer = Node2D.new()
+	hazard_layer.name = "Hazards"
+	hazard_layer.z_index = 60
+	hazard_layer.set_script(HAZARD_SCRIPT)
+	hazard_layer.world = self
+	add_child(hazard_layer)
+	fx_layer = _layer("Fx", 100)
+	cam = Camera2D.new()
+	cam.name = "Camera"
+	add_child(cam)
+	cam.make_current()
+	cam.position_smoothing_enabled = true
+	cam.position_smoothing_speed = 8.0
+
+func _layer(nm: String, z: int) -> Node2D:
+	var n := Node2D.new()
+	n.name = nm
+	n.z_index = z
+	add_child(n)
+	return n
+
+func _clear_layer(layer: Node) -> void:
+	if layer == null:
+		return
+	for c in layer.get_children():
+		layer.remove_child(c)
+		c.queue_free()
+
+# ================================================================== area loading
+func load_area(id: String, spawn_override = null) -> void:
+	_ensure_layers()
+	changing = false
+	area_id = id
+	if not Data.areas.has(id):
+		id = "village"
+		area_id = id
+	area = Data.areas[id]
+	area_w = float(area["size"][0])
+	area_h = float(area["size"][1])
+	State.data["area"] = id
+	State.mark_disc(id)
+	for l in [ground_layer, path_layer, deco_layer, statics, ents, shot_layer, fx_layer]:
+		_clear_layer(l)
+	for c in hazard_layer.get_children():
+		hazard_layer.remove_child(c)
+		c.queue_free()
+	enemies.clear()
+	npcs.clear()
+	pois.clear()
+	shots.clear()
+	hazards.clear()
+	timers.clear()
+	upgrade_fx.clear()
+	_dummy_sprites.clear()
+	boss = null
+	near = null
+	wave_busy = false
+	wave_next = 0.0
+	boss_msg_at = 0.0
+	core_msg_at = 0.0
+	quench_msg_at = 0.0
+	door_msg = 0.0
+	wave = 1 if not area.get("arena", false) else 0
+	rng.seed = hash(id) * 7919 + 17
+	tree_points.clear()
+	if spawn_override != null:
+		spawn = Vector2(float(spawn_override[0]), float(spawn_override[1]))
+	elif str(State.data.get("sa", "")) == id:
+		spawn = Vector2(float(State.data.get("sx", area["spawn"][0])), float(State.data.get("sy", area["spawn"][1])))
+	else:
+		spawn = Vector2(float(area["spawn"][0]), float(area["spawn"][1]))
+	# camera bounds
+	cam.limit_left = 0
+	cam.limit_top = 0
+	cam.limit_right = int(area_w)
+	cam.limit_bottom = int(area_h)
+	cam.position = spawn
+	cam.reset_smoothing()
+	_build_ground()
+	_build_area()
+	_spawn_player()
+	_spawn_foes_and_boss()
+	_build_dressing()
+	area_loaded.emit(area_id)
+	_fade_in()
+	# fresh-game prologue (same as reference: shown until first quest progress exists)
+	if id == "village" and not intro_shown_this_session and menu != null:
+		var g: Dictionary = State.data
+		if g["quests"].is_empty() and not g["flags"].get("boss1", false) and int(g["kills"]) == 0:
+			intro_shown_this_session = true
+			schedule(600.0, func(): menu.say("Prologue - Chapter 1: The First Flicker", Data.PROLOGUE))
+
+func _fade_in() -> void:
+	if not is_inside_tree():
+		return
+	var cl := get_node_or_null("FadeLayer") as CanvasLayer
+	if cl == null:
+		cl = CanvasLayer.new()
+		cl.name = "FadeLayer"
+		cl.layer = 5
+		add_child(cl)
+		fade_rect = ColorRect.new()
+		fade_rect.color = Color(0.05, 0.06, 0.1, 0.0)
+		fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cl.add_child(fade_rect)
+	if fade_rect != null:
+		fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		fade_rect.color.a = 0.85
+		var tw := create_tween()
+		tw.tween_property(fade_rect, "color:a", 0.0, 0.22)
+
+func reload_area() -> void:
+	State.data["area"] = area_id
+	State.data["sa"] = area_id
+	State.data["sx"] = spawn.x
+	State.data["sy"] = spawn.y
+	load_area(area_id, [spawn.x, spawn.y])
+
+func _build_ground() -> void:
+	var grass := str(area.get("grass", "grass"))
+	var gtex := Data.tex(grass)
+	if gtex != null:
+		var g := Sprite2D.new()
+		g.texture = gtex
+		g.centered = false
+		g.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		g.region_enabled = true
+		g.region_rect = Rect2(0, 0, area_w, area_h)
+		g.position = Vector2.ZERO
+		ground_layer.add_child(g)
+	for q in area.get("paths", []):
+		var ptex := Data.tex("grass_y")
+		if ptex == null:
+			continue
+		var p := Sprite2D.new()
+		p.texture = ptex
+		p.centered = false
+		p.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		p.region_enabled = true
+		p.region_rect = Rect2(0, 0, float(q[2]), float(q[3]))
+		p.position = Vector2(float(q[0]) - float(q[2]) * 0.5, float(q[1]) - float(q[3]) * 0.5)
+		p.modulate = Color(1, 1, 1, 0.8)
+		path_layer.add_child(p)
+	if area.has("tint"):
+		var tint := ColorRect.new()
+		tint.color = Data.color_of(int(area["tint"][0]), float(area["tint"][1]))
+		tint.position = Vector2.ZERO
+		tint.size = Vector2(area_w, area_h)
+		tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tint.z_index = 0
+		ground_layer.add_child(tint)
+
+func _keep_points() -> Array:
+	var keep: Array = [spawn]
+	for d: Dictionary in area.get("doors", []):
+		keep.append(Vector2(float(d["x"]), float(d["y"])))
+	for n in area.get("npcs", []):
+		keep.append(Vector2(float(n[1]), float(n[2])))
+	for h in area.get("houses", []):
+		keep.append(Vector2(float(h[0]), float(h[1])))
+	if area.has("shrine"):
+		keep.append(Vector2(float(area["shrine"][0]), float(area["shrine"][1])))
+	if area.has("vines"):
+		keep.append(Vector2(float(area["vines"][0]), float(area["vines"][1])))
+	if area.has("boss"):
+		keep.append(Vector2(float(area["boss"][0]), float(area["boss"][1])))
+	for l in area.get("leaves", []):
+		keep.append(Vector2(float(l[1]), float(l[2])))
+	for l in area.get("pickups", []):
+		keep.append(Vector2(float(l[2]), float(l[3])))
+	for c in area.get("chests", []):
+		keep.append(Vector2(float(c["x"]), float(c["y"])))
+	for s in area.get("signs", []):
+		keep.append(Vector2(float(s["x"]), float(s["y"])))
+	for q in area.get("props", []):
+		keep.append(Vector2(float(q[1]), float(q[2])))
+	return keep
+
+func _blocked_tree_rects() -> Array:
+	# Stage 20 entrance cleanup: keep random trees out of paths, doors, cottage fronts, the
+	# well green, pond bank, shrine square and the yard pennant spots.
+	var rects: Array = []
+	if area_id == "village":
+		rects = [
+			[400, 0, 130, 70], [0, 262, 70, 90], [400, 420, 110, 100],      # doors
+			[400, 262, 120, 52], [400, 400, 52, 200],                        # paths
+			[200, 150, 110, 96], [620, 130, 110, 96], [170, 380, 110, 96],   # cottage fronts
+			[62, 262, 150, 110], [640, 410, 170, 100], [400, 278, 130, 90],  # well green, pond bank, shrine
+			[72, 238, 80, 70], [500, 190, 100, 80]
+		]
+	elif area_id == "yard":
+		rects = [[352, 150, 50, 44], [448, 150, 50, 44], [322, 150, 50, 44], [478, 150, 50, 44], [400, 0, 130, 70]]
+	return rects
+
+func _in_rects(px: float, py: float, rects: Array) -> bool:
+	for r in rects:
+		if abs(px - float(r[0])) < float(r[2]) * 0.5 and abs(py - float(r[1])) < float(r[3]) * 0.5:
+			return true
+	return false
+
+func _add_static_rect(x: float, y: float, w: float, h: float) -> StaticBody2D:
+	var sb := StaticBody2D.new()
+	sb.collision_layer = 2
+	sb.collision_mask = 0
+	var cs := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(w, h)
+	cs.shape = shape
+	sb.position = Vector2(x, y)
+	sb.add_child(cs)
+	statics.add_child(sb)
+	return sb
+
+func _add_sprite(layer: Node, key: String, x: float, y: float, offset_centered: bool = true) -> Sprite2D:
+	var t := Data.tex(key)
+	if t == null:
+		return null
+	var s := Sprite2D.new()
+	s.texture = t
+	s.centered = offset_centered
+	s.position = Vector2(x, y)
+	layer.add_child(s)
+	return s
+
+func _label(layer: Node, x: float, y: float, text: String, size: int = 8, col: Color = Color.WHITE) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 2)
+	l.position = Vector2(x - 100, y - 8)
+	l.size = Vector2(200, 16)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(l)
+	return l
+
+func _build_area() -> void:
+	var keep := _keep_points()
+	# trees
+	var blocked := _blocked_tree_rects()
+	for i in int(area.get("trees", 0)):
+		var x := rng.randf_range(40.0, area_w - 40.0)
+		var y := rng.randf_range(50.0, area_h - 20.0)
+		var bad := false
+		for q in keep:
+			if Vector2(x, y).distance_to(q) < 80.0:
+				bad = true
+				break
+		if bad or _in_rects(x, y, blocked):
+			continue
+		tree_points.append(Vector2(x, y))
+		var t := Data.tex("tree")
+		if t != null:
+			var ts := Sprite2D.new()
+			ts.texture = t
+			ts.position = Vector2(x, y)
+			ents.add_child(ts)
+			# collider at the trunk (reference: 14x10 body centred 15 px below the sprite centre)
+			_add_static_rect(x, y + 15.0, 14.0, 10.0)
+	# houses
+	var hsel := ["house_0", "house_1", "house_2"]
+	if Data.tex("s16_house_0") != null:
+		hsel = ["s16_house_0", "s16_house_1", "s16_house_2"]
+	var hi := 0
+	for h in area.get("houses", []):
+		var hx := float(h[0])
+		var hy := float(h[1])
+		_add_sprite(ents, hsel[hi % 3], hx, hy)
+		hi += 1
+		_add_static_rect(hx, hy + 22.0, 66.0, 25.0)
+	# props
+	var prop_cfg := {"pillar": [16.0, 14.0, 4.0, 32.0], "rock": [24.0, 16.0, 4.0, 10.0]}
+	for q in area.get("props", []):
+		var px := float(q[1])
+		var py := float(q[2])
+		_add_sprite(ents, str(q[0]), px, py)
+		var pc = prop_cfg.get(str(q[0]), null)
+		if pc != null:
+			_add_static_rect(px, py, pc[0], pc[1])
+	# random deco (flowers, mushrooms, puddles, lava)
+	for dc in area.get("deco", []):
+		var key := str(dc[0])
+		if Data.tex(key) == null:
+			continue
+		for i in int(dc[1]):
+			var dx := rng.randf_range(30.0, area_w - 30.0)
+			var dy := rng.randf_range(30.0, area_h - 30.0)
+			var bad2 := false
+			for q in keep:
+				if Vector2(dx, dy).distance_to(q) < 50.0:
+					bad2 = true
+					break
+			if bad2:
+				continue
+			var s := _add_sprite(deco_layer, key, dx, dy)
+			if s != null and key == "lava":
+				s.set_meta("lava", true)
+	# shrine (plus Stage 18 accent ornaments and tablet)
+	if area.has("shrine"):
+		var sx := float(area["shrine"][0])
+		var sy := float(area["shrine"][1])
+		_add_sprite(ents, "shrine", sx, sy)
+		if Data.tex("s16_shrine") != null:
+			var acc := {"village": 0x9fe8ff, "forest": 0xa8f0c0, "ruins": 0x8fdcff, "caves": 0xffb36a}
+			var sh2 := _add_sprite(ents, "s16_shrine", sx, sy - 2.0)
+			if sh2 != null:
+				sh2.modulate = Color(1, 1, 1, 0.0)
+			var glow := _add_sprite(fx_layer, "lf_glow", sx, sy - 14.0)
+			if glow != null:
+				glow.modulate = Data.color_of(int(acc.get(area_id, 0x9fe8ff)), 0.35)
+				glow.scale = Vector2(0.9, 0.9)
+		if area_id != "yard":
+			var tkey := "s18_plaque"
+			var tb := _add_sprite(ents, tkey, sx + 34.0, sy + 14.0)
+			if tb != null:
+				tb.z_index = 0
+			pois.append({"kind": "tablet", "x": sx + 34.0, "y": sy + 20.0, "label": "Read the shrine tablet", "title": str(Data.plaques.get(area_id, {}).get("title", "Shrine Tablet"))})
+		pois.append({"kind": "shrine", "x": sx, "y": sy + 10.0, "label": "Aether Shrine: save and rest"})
+	# signs
+	for sg in area.get("signs", []):
+		var sx2 := float(sg["x"])
+		var sy2 := float(sg["y"])
+		_add_sprite(ents, str(sg.get("tex", "board")), sx2, sy2)
+		pois.append({"kind": "sign", "x": sx2, "y": sy2 + 12.0, "title": str(sg["label"]), "lines": sg["lines"], "label": "Read: " + str(sg["label"])})
+	# leaves (Glowleaves)
+	for l in area.get("leaves", []):
+		if State.data["taken"].has(l[0]):
+			continue
+		var sp := _add_sprite(ents, "leaf", float(l[1]), float(l[2]))
+		if sp != null:
+			sp.set_meta("bob", true)
+			_bob(sp, float(l[2]))
+		pois.append({"kind": "item", "id": str(l[0]), "item": "glowleaf", "x": float(l[1]), "y": float(l[2]), "sprite": sp, "auto": 20.0})
+	# vines / grotto chest
+	if area.has("vines"):
+		var vx := float(area["vines"][0])
+		var vy := float(area["vines"][1])
+		if not State.data["flags"].get("grotto", false):
+			if State.data["flags"].get("vines", false):
+				var ch := _add_sprite(ents, "chest", vx, vy)
+				pois.append({"kind": "grotto", "x": vx, "y": vy, "sprite": ch, "label": "Open the hidden chest"})
+			else:
+				var vs := _add_sprite(ents, "vines", vx, vy)
+				pois.append({"kind": "vines", "x": vx, "y": vy, "sprite": vs, "label": "Tangled vines"})
+	# pickups (Tide Pearls / Emberstones)
+	for l in area.get("pickups", []):
+		if State.data["taken"].has(l[0]):
+			continue
+		var pkey := "pearl" if str(l[1]) == "tidepearl" else "ember_stone"
+		var ps := _add_sprite(ents, pkey, float(l[2]), float(l[3]))
+		if ps != null:
+			_bob(ps, float(l[3]))
+		pois.append({"kind": "item", "id": str(l[0]), "item": str(l[1]), "x": float(l[2]), "y": float(l[3]), "sprite": ps, "auto": 20.0})
+	# chests
+	for c in area.get("chests", []):
+		if State.data["opened"].get(str(c["id"]), false):
+			continue
+		var cs := _add_sprite(ents, "chest", float(c["x"]), float(c["y"]))
+		if cs != null:
+			if c.has("lock"):
+				cs.modulate = Color(0.42, 0.42, 0.55)
+			if c.get("hidden", 0) == 1:
+				cs.modulate.a = 0.2
+		pois.append({"kind": "chest2", "c": c, "x": float(c["x"]), "y": float(c["y"]), "sprite": cs, "hid": bool(c.get("hidden", 0) == 1), "shown": false, "label": "Sealed cache" if c.has("lock") else "Open chest"})
+	# npcs
+	for n in area.get("npcs", []):
+		var npc = NPC_SCRIPT.new()
+		npc.setup(self, str(n[0]), float(n[1]), float(n[2]), str(n[3]))
+		ents.add_child(npc)
+		npcs.append(npc)
+		pois.append({"kind": "npc", "id": str(n[0]), "x": float(n[1]), "y": float(n[2]), "npc": npc, "label": "Talk to " + str(n[3])})
+	# stage 18 seals, finds, interactive props
+	_build_s18_pois()
+	# stage 16 finds (hidden collectibles)
+	_build_s16_pois()
+
+func _bob(sp: Sprite2D, base_y: float) -> void:
+	var tw := sp.create_tween().set_loops()
+	tw.tween_property(sp, "position:y", base_y - 3.0, 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sp, "position:y", base_y, 0.7).set_trans(Tween.TRANS_SINE)
+
+func _build_s18_pois() -> void:
+	var sd = Data.seals.get(area_id, null)
+	if sd != null:
+		var seal_sprite := _add_sprite(ents, "s18_sealstone", float(sd["x"]), float(sd["y"]) - 6.0)
+		if seal_sprite != null:
+			seal_sprite.modulate = Color(1, 1, 1, 0.35 if State.data["flags"].get("s18_seal_" + str(sd["id"]), false) else 1.0)
+		pois.append({"kind": "seal", "def": sd, "x": float(sd["x"]), "y": float(sd["y"]), "sprite": seal_sprite, "label": str(sd["label"])})
+	for fd in Data.finds.get(area_id, []):
+		if State.data["flags"].get("s18_f_" + str(fd["id"]), false):
+			continue
+		var fs := _add_sprite(ents, "s18_glint", float(fd["x"]), float(fd["y"]))
+		if fs != null:
+			fs.modulate.a = 0.25
+		pois.append({"kind": "find", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "shown": false, "label": str(fd["label"])})
+	# interactive environment props
+	var props: Array = []
+	match area_id:
+		"village":
+			props = [
+				{"id": "market", "x": 520.0, "y": 252.0, "label": "Browse the market goods"},
+				{"id": "garden", "x": 268.0, "y": 480.0, "label": "Inspect the vegetable garden"},
+				{"id": "herbs", "x": 716.0, "y": 126.0, "label": "Inspect the herb garden"},
+			]
+		"forest":
+			props = [
+				{"id": "mush", "x": 360.0, "y": 462.0, "label": "Brush the glowing mushrooms"},
+				{"id": "mush", "x": 880.0, "y": 616.0, "label": "Brush the glowing mushrooms"},
+				{"id": "log", "x": 770.0, "y": 664.0, "label": "Knock on the fallen log"},
+			]
+		"ruins":
+			props = [
+				{"id": "pool", "x": 740.0, "y": 133.0, "label": "Touch the still pool"},
+				{"id": "pool", "x": 290.0, "y": 563.0, "label": "Touch the still pool"},
+				{"id": "brazier", "x": 560.0, "y": 96.0, "label": "Touch the blue brazier"},
+			]
+		"caves":
+			props = [
+				{"id": "vent", "x": 640.0, "y": 246.0, "label": "Approach the steam vent"},
+			]
+		"yard":
+			props = [
+				{"id": "bell", "x": 470.0, "y": 108.0, "label": "Ring the yard bell"},
+				{"id": "dummy", "x": 300.0, "y": 250.0, "label": "Strike the training dummy"},
+				{"id": "dummy", "x": 500.0, "y": 250.0, "label": "Strike the training dummy"},
+				{"id": "dummy", "x": 300.0, "y": 380.0, "label": "Strike the training dummy"},
+			]
+	for pr in props:
+		pois.append({"kind": "s18prop", "prop": pr, "x": float(pr["x"]), "y": float(pr["y"]), "label": str(pr["label"])})
+
+func _build_s16_pois() -> void:
+	for fd in Data.finds16.get(area_id, []):
+		if State.data["flags"].get("s16_" + str(fd["id"]), false):
+			continue
+		var fs := _add_sprite(ents, "s16_glint", float(fd["x"]), float(fd["y"]))
+		if fs != null:
+			fs.modulate.a = 0.14
+		pois.append({"kind": "find16", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "shown": false, "label": str(fd["label"])})
+
+func _build_dressing() -> void:
+	# village specials (Aetherflow expansion): well green, Aether Well, pond, market stall, lamps, fence
+	var fl: Dictionary = State.data["flags"]
+	if area_id == "village":
+		_add_sprite(deco_layer, "af_plaza", 120, 300)
+		var well := _add_sprite(ents, "af_well", 62, 262)
+		if well != null:
+			well.position = Vector2(62, 250)
+		_add_static_rect(66, 282, 36, 20)
+		pois.append({"kind": "aetherwell", "x": 62.0, "y": 287.0, "label": "Aether Well: make a wish" if Timeline.get_choice("well_wish") == "" else ("Aether Well: make an offering (10 gold)" if fl.get("wellBlessing", false) else "Aether Well: make a wish")})
+		_add_sprite(deco_layer, "af_pond", 640, 410)
+		_add_sprite(ents, "af_stall", 520, 190)
+		for lp in [[332, 232], [726, 232], [280, 360], [560, 360]]:
+			_add_sprite(ents, "af_lamp", float(lp[0]), float(lp[1]))
+		# lantern string beads above the central path
+		for i in 9:
+			var tt := i / 8.0
+			var bx := 332.0 + tt * 394.0
+			var by := 206.0 + sin(tt * PI) * 12.0
+			var bead := _add_sprite(fx_layer, "spark", bx, by)
+			if bead != null:
+				bead.scale = Vector2(1.7, 1.7)
+				bead.modulate = Data.color_of([0xffd27a, 0xff9a7a, 0x9fe8ff, 0xffe6a8][i % 4], 0.92)
+		# Stage 18 dressing: gardens, market clutter, blossoms, petals
+		var g1 := _add_sprite(ents, "s18_garden_g" if fl.get("boss1", false) else "s18_garden", 268, 472)
+		if g1 != null:
+			g1.offset = Vector2(0, -22)
+		_add_static_rect(268, 476, 64, 24)
+		var g2 := _add_sprite(ents, "s18_herb_g" if fl.get("boss1", false) else "s18_herb", 716, 118)
+		if g2 != null:
+			g2.offset = Vector2(0, -22)
+		_add_static_rect(716, 122, 64, 24)
+		for q in [["s18_barrel", 492, 224], ["s18_crate", 548, 232], ["s18_basket", 506, 214], ["s18_basket", 552, 216]]:
+			_add_sprite(ents, q[0], float(q[1]), float(q[2]))
+		if fl.get("boss1", false):
+			for bp in [[220, 440], [640, 300], [330, 110]]:
+				_add_sprite(deco_layer, "s18_blossom", float(bp[0]), float(bp[1]))
+			for sp in [[420, 470], [700, 430], [160, 340], [470, 320]]:
+				_add_sprite(deco_layer, "s20_bloom", float(sp[0]), float(sp[1]))
+		if fl.get("boss2", false):
+			for lp in [[620, 380], [660, 430], [700, 452]]:
+				_add_sprite(deco_layer, "s20_lily", float(lp[0]), float(lp[1]))
+			for rp in [[600, 400], [680, 420], [650, 380]]:
+				var rf := _add_sprite(fx_layer, "s20_lamp", float(rp[0]), float(rp[1]))
+				if rf != null:
+					rf.modulate = Color(1, 0.9, 0.6, 0.6)
+		if fl.get("boss1", false) and fl.get("boss2", false):
+			var bun := _add_sprite(fx_layer, "s20_bunting", 400, 250)
+			if bun != null:
+				bun.modulate = Color(1, 0.85, 0.5, 0.95)
+		if State.data.get("quests", {}).get("glow", {}).get("s", "") == "done":
+			for lp2 in [[360, 220], [440, 220], [500, 220]]:
+				var sb2 := _add_sprite(fx_layer, "s18_bell", float(lp2[0]), float(lp2[1]))
+				if sb2 != null:
+					sb2.modulate = Color(1, 0.85, 0.5, 0.8)
+	elif area_id == "yard":
+		_add_sprite(ents, "s16_fence", 400, 60)
+		_add_sprite(ents, "s18_bell", 470, 98)
+		_add_static_rect(470, 104, 12, 12)
+		for dp in [[300, 250], [500, 250], [300, 380]]:
+			_add_sprite(ents, "s16_dummy", float(dp[0]), float(dp[1]))
+		for i in 6:
+			var pen := _add_sprite(deco_layer, "s20_bunting", 220.0 + i * 72.0, 44.0)
+			if pen != null:
+				pen.scale = Vector2(0.7, 0.7)
+				pen.modulate.a = 0.9
+		if State.data.get("quests", {}).get("trial", {}).get("s", "") == "done":
+			for pp in [[352, 150], [448, 150]]:
+				var pn := _add_sprite(deco_layer, "s20_bunting", float(pp[0]), float(pp[1]))
+				if pn != null:
+					pn.modulate = Color(1.0, 0.82, 0.48)
+		if fl.get("boss2", false):
+			for pp in [[322, 150], [478, 150]]:
+				var pn2 := _add_sprite(deco_layer, "s20_bunting", float(pp[0]), float(pp[1]))
+				if pn2 != null:
+					pn2.modulate = Color(0.72, 0.29, 0.24)
+		_add_sprite(ents, "s16_rack", 350, 300)
+	elif area_id == "forest":
+		_add_sprite(deco_layer, "s16_fallenlog", 770, 655)
+		_add_sprite(deco_layer, "s16_glowshroom", 360, 455)
+		_add_sprite(deco_layer, "s16_glowshroom", 880, 610)
+		if fl.get("boss1", false):
+			for fp in [[1000, 470], [1050, 540], [960, 560], [1020, 500]]:
+				_add_sprite(deco_layer, "s20_bloom", float(fp[0]), float(fp[1]))
+			var halo := _add_sprite(fx_layer, "lf_glow", 1000, 528)
+			if halo != null:
+				halo.modulate = Color(0.55, 0.95, 0.6, 0.35)
+				halo.scale = Vector2(1.6, 1.0)
+	elif area_id == "ruins":
+		_add_sprite(deco_layer, "s16_pool", 740, 125)
+		_add_sprite(deco_layer, "s16_pool", 290, 555)
+		_add_sprite(deco_layer, "s16_brazier", 560, 96)
+		for pp in [[300, 150], [380, 150], [620, 150], [700, 150], [250, 520], [760, 500], [500, 440]]:
+			_add_sprite(deco_layer, "s16_ruinspire", float(pp[0]), float(pp[1]) - 14.0)
+		if State.data.get("quests", {}).get("pearls", {}).get("s", "") == "done":
+			_add_sprite(fx_layer, "s20_lamp", 500, 140)
+		if fl.get("boss2", false):
+			for lp in [[700, 118], [780, 135], [260, 548], [320, 560]]:
+				_add_sprite(deco_layer, "s20_lily", float(lp[0]), float(lp[1]))
+	elif area_id == "caves":
+		for rp in [[250, 180], [760, 200], [300, 470], [700, 460], [520, 560], [880, 380]]:
+			_add_sprite(deco_layer, "s16_rock", float(rp[0]), float(rp[1]) - 10.0)
+		_add_sprite(deco_layer, "s16_vent", 640, 240)
+		if State.data.get("quests", {}).get("embers", {}).get("s", "") == "done":
+			_add_sprite(fx_layer, "s20_flame", 385, 236)
+		if fl.get("boss2", false):
+			var glow := _add_sprite(fx_layer, "lf_glow", 500, 120)
+			if glow != null:
+				glow.modulate = Color(1.0, 0.65, 0.35, 0.45)
+				glow.scale = Vector2(1.4, 1.0)
+	# stage 16 mark (training post inspection)
+	if area_id == "yard":
+		pois.append({"kind": "sign", "x": 120.0, "y": 188.0, "title": "Training Yard", "lines": ["Hask's training posts are patched and re-patched.", "The straw still smells of last season's harvest."], "label": "Inspect the training post"})
+	# door labels
+	for d: Dictionary in area.get("doors", []):
+		var ok: bool = (not d.has("req")) or fl.get(str(d["req"]), false)
+		var dx := float(d["x"])
+		var dy := float(d["y"])
+		var lx := dx + 34.0 if dx < 20.0 else (dx - 34.0 if dx > area_w - 20.0 else dx)
+		var ly := dy - 14.0 if dy > area_h - 20.0 else (dy + 14.0 if dy < 20.0 else dy)
+		_label(deco_layer, lx, ly, ("X " if not ok else "> ") + str(d["label"]), 8, Color(1.0, 0.85, 0.85) if not ok else Color(1.0, 0.96, 0.8))
+
+func _spawn_player() -> void:
+	player = PLAYER_SCRIPT.new()
+	player.world = self
+	player.position = spawn
+	ents.add_child(player)
+	player.z_index = 0
+	player.position = spawn
+	intro_shown_this_session = intro_shown_this_session
+	queue_prompt()
+
+func _spawn_foes_and_boss() -> void:
+	for f in area.get("foes", []):
+		spawn_enemy(str(f[1]), str(f[0]), float(f[2]), float(f[3]), 0, false)
+	var fl: Dictionary = State.data["flags"]
+	if area.has("boss"):
+		var flag_name := str(area.get("bossFlag", "boss1"))
+		if not fl.get(flag_name, false):
+			var btype := "ashenwarden" if flag_name == "boss2" else "gloomroot"
+			var bel := "fire" if flag_name == "boss2" else "earth"
+			boss = spawn_enemy(bel, btype, float(area["boss"][0]), float(area["boss"][1]), 0, false)
+
+func spawn_enemy(elm: String, type: String, px = null, py = null, wave_n: int = 0, elite: bool = false):
+	if elm == "":
+		elm = str(Data.order[rng.randi() % 4])
+	if type == "":
+		type = str(Data.type_keys[rng.randi() % Data.type_keys.size()])
+	var x := 0.0
+	var y := 0.0
+	if px == null or py == null:
+		var tries := 0
+		while tries < 60:
+			tries += 1
+			x = rng.randf_range(60.0, area_w - 60.0)
+			y = rng.randf_range(60.0, area_h - 60.0)
+			if player == null or Vector2(x, y).distance_to(player.position) >= 200.0:
+				break
+	else:
+		x = float(px)
+		y = float(py)
+	var e = ENEMY_SCRIPT.new()
+	ents.add_child(e)
+	e.setup(self, type, elm, x, y, wave_n, elite)
+	enemies.append(e)
+	return e
+
+func start_wave() -> void:
+	wave += 1
+	wave_busy = false
+	var n: int = min(3 + wave, 8)
+	for i in n:
+		var elm := str(Data.order[(i + wave) % 4])
+		var tp := str(Data.type_keys[i]) if i < 4 else ""
+		var is_elite: bool = wave >= 3 and rng.randf() < min(0.15 * (wave - 2), 0.5)
+		spawn_enemy(elm, tp, null, null, wave, is_elite)
+	if hud != null:
+		hud.show_wave_banner("WAVE " + str(wave))
+
+func remove_enemy(e) -> void:
+	enemies.erase(e)
+	if boss == e:
+		boss = null
+	if is_instance_valid(e):
+		if e.get_parent() != null:
+			e.get_parent().remove_child(e)
+		e.queue_free()
+
+# ================================================================== helpers used by entities
+func toast(msg: String) -> void:
+	if hud != null:
+		hud.toast(msg)
+
+func popup(x: float, y: float, text: String, color: String, size: int = 14) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", Color(color))
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 3)
+	l.position = Vector2(x - 80, y - 10)
+	l.size = Vector2(160, 20)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fx_layer.add_child(l)
+	var tw := l.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(l, "position:y", y - 38.0, 0.65)
+	tw.tween_property(l, "modulate:a", 0.0, 0.65)
+	tw.chain().tween_callback(l.queue_free)
+
+func sparks(x: float, y: float, color_hex: int, n: int, speed: float) -> void:
+	var t := Data.tex("spark")
+	if t == null:
+		return
+	var count := mini(n, 8)
+	for i in count:
+		var s := Sprite2D.new()
+		s.texture = t
+		s.position = Vector2(x, y)
+		s.modulate = Data.color_of(color_hex)
+		s.z_index = 5
+		fx_layer.add_child(s)
+		var a := randf() * TAU
+		var d := speed * (0.5 + randf() * 0.7)
+		var tw := s.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(s, "position", Vector2(x + cos(a) * d, y + sin(a) * d), 0.28)
+		tw.tween_property(s, "modulate:a", 0.0, 0.28)
+		tw.tween_property(s, "scale", Vector2(0.2, 0.2), 0.28)
+		tw.chain().tween_callback(s.queue_free)
+
+func ring_fx(x: float, y: float, color_hex: int, radius: int, fill: bool = false) -> void:
+	var t := Data.tex("fx_ring_soft")
+	if t == null:
+		return
+	var s := Sprite2D.new()
+	s.texture = t
+	s.position = Vector2(x, y)
+	s.modulate = Data.color_of(color_hex, 1.0 if fill else 0.8)
+	var sc: float = clamp(float(radius) / 52.0, 0.15, 4.0)
+	s.scale = Vector2(sc * 0.25, sc * 0.25)
+	fx_layer.add_child(s)
+	var tw := s.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(s, "scale", Vector2(sc, sc), 0.38)
+	tw.tween_property(s, "modulate:a", 0.0, 0.38)
+	tw.chain().tween_callback(s.queue_free)
+
+func shake(ms: float, amt: float) -> void:
+	shake_until = max(shake_until, now_ms + ms)
+	shake_amp = max(shake_amp, amt)
+	shake_dur = max(80.0, ms)
+
+var shake_until := 0.0
+var shake_amp := 0.0
+var shake_dur := 100.0
+
+func flash(col: Color, strength: float = 0.25) -> void:
+	if hud != null:
+		hud.flash(col, strength)
+
+func boss_cast(e, label: String, color: String) -> void:
+	if hud != null:
+		hud.show_cast(e.position, label, color)
+
+func boss_spawned(e) -> void:
+	if hud != null:
+		hud.set_boss(e)
+
+func element_switch_fx(elm: String) -> void:
+	ring_fx(player.position.x, player.position.y + 4, int(Data.el[elm]["col"]), 40, true)
+	var glow := _add_sprite(fx_layer, "lf_glow", player.position.x, player.position.y + 4)
+	if glow != null:
+		glow.modulate = Data.color_of(int(Data.el[elm]["col"]), 0.8)
+		glow.scale = Vector2(0.6, 0.6)
+		var tw := glow.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(glow, "scale", Vector2(1.4, 1.4), 0.4)
+		tw.tween_property(glow, "modulate:a", 0.0, 0.4)
+		tw.chain().tween_callback(glow.queue_free)
+
+func slash_fx(elm: String, f: float, rng: float, big: bool, dir: int) -> void:
+	var t := Data.tex("fx_slash" if not big else "fx_slash_thin")
+	if t == null:
+		return
+	var s := Node2D.new()
+	s.position = player.position + Vector2(0, -2)
+	s.rotation = f
+	fx_layer.add_child(s)
+	var sp := Sprite2D.new()
+	sp.texture = t
+	sp.modulate = Data.color_of(int(Data.el[elm]["col"]), 0.95)
+	var sc := (rng / 32.0) * (1.15 if big else 0.95)
+	sp.scale = Vector2(sc * 1.1, sc * (1.25 if big else 0.95))
+	sp.position = Vector2(rng * 0.32, 0)
+	sp.rotation = -0.85 * dir
+	s.add_child(sp)
+	var tw := s.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(sp, "rotation", 0.95 * dir, 0.13)
+	tw.tween_property(sp, "modulate:a", 0.0, 0.18)
+	tw.chain().tween_callback(s.queue_free)
+	# small element particles at the arc
+	sparks(player.position.x + cos(f) * rng * 0.6, player.position.y + sin(f) * rng * 0.6, int(Data.el[elm]["col"]), 4, 22.0)
+
+func special_fx(elm: String, f: float) -> void:
+	var col := int(Data.el[elm]["col"])
+	match elm:
+		"fire":
+			ring_fx(player.position.x, player.position.y, col, 90, true)
+			var fl := _add_sprite(fx_layer, "fx_flame", player.position.x, player.position.y)
+			if fl != null:
+				fl.modulate = Data.color_of(col, 0.9)
+				fl.scale = Vector2(2.0, 2.0)
+				var tw := fl.create_tween()
+				tw.set_parallel(true)
+				tw.tween_property(fl, "scale", Vector2(3.6, 3.6), 0.35)
+				tw.tween_property(fl, "modulate:a", 0.0, 0.35)
+				tw.chain().tween_callback(fl.queue_free)
+		"water":
+			var wv := _add_sprite(fx_layer, "fx_wave", player.position.x + cos(f) * 54.0, player.position.y + sin(f) * 54.0 - 4.0)
+			if wv != null:
+				wv.modulate = Data.color_of(col, 0.9)
+				wv.rotation = f + PI * 0.5
+				wv.scale = Vector2(1.1, 0.8)
+				var tw2 := wv.create_tween()
+				tw2.set_parallel(true)
+				tw2.tween_property(wv, "scale", Vector2(1.8, 1.2), 0.32)
+				tw2.tween_property(wv, "modulate:a", 0.0, 0.32)
+				tw2.chain().tween_callback(wv.queue_free)
+			ring_fx(player.position.x + cos(f) * 40.0, player.position.y + sin(f) * 40.0, col, 60, true)
+		"earth":
+			var dm := _add_sprite(fx_layer, "fx_dome", player.position.x, player.position.y - 4.0)
+			if dm != null:
+				dm.modulate = Data.color_of(col, 0.75)
+				dm.scale = Vector2(1.3, 1.3)
+				var tw3 := dm.create_tween()
+				tw3.set_parallel(true)
+				tw3.tween_property(dm, "modulate:a", 0.0, 0.4)
+				tw3.chain().tween_callback(dm.queue_free)
+			ring_fx(player.position.x, player.position.y, col, 55, true)
+		"wind":
+			ring_fx(player.position.x, player.position.y, col, 70, true)
+	sparks(player.position.x, player.position.y, col, 10, 40.0)
+
+func spawn_afterimage(pos: Vector2, texture: Texture2D, color_hex: int, alpha: float) -> void:
+	if texture == null:
+		return
+	var s := Sprite2D.new()
+	s.texture = texture
+	s.position = pos
+	s.scale = Vector2(0.25, 0.25)
+	s.modulate = Data.color_of(color_hex, alpha)
+	fx_layer.add_child(s)
+	var tw := s.create_tween()
+	tw.tween_property(s, "modulate:a", 0.0, 0.25)
+	tw.chain().tween_callback(s.queue_free)
+
+func enemy_near(pos: Vector2, extra: float) -> bool:
+	for e: Node in enemies:
+		if is_instance_valid(e) and not e.dying and pos.distance_to(e.position) < e.r + extra:
+			return true
+	return false
+
+func shot_near(pos: Vector2, radius: float) -> bool:
+	for s: Dictionary in shots:
+		if pos.distance_to(Vector2(s["x"], s["y"])) < radius:
+			return true
+	return false
+
+func surge_stun(pos: Vector2, radius: float, until_ms: float) -> void:
+	for e: Node in enemies:
+		if not is_instance_valid(e) or e.dying:
+			continue
+		if pos.distance_to(e.position) >= radius:
+			continue
+		if e.type == "gloomroot" and e.state in ["burrow", "emerge", "phase"]:
+			continue
+		e.stun = max(e.stun, until_ms)
+		if e.type == "gloomroot":
+			e.core_open = true
+		if not e.boss:
+			e.velocity = Vector2.ZERO
+		if e.burn_until > now_ms:
+			e.burn_until += 350.0
+
+func player_attack_hit(pos: Vector2, face: float, rng: float, dmg: float, big: bool, elm: String) -> void:
+	for e: Node in enemies.duplicate():
+		if not is_instance_valid(e) or e.dying:
+			continue
+		var d: float = pos.distance_to(e.position) - float(e.r)
+		var a: float = (e.position - pos).angle()
+		if d < rng and abs(wrapf(a - face, -PI, PI)) < 1.0 + e.r / 40.0:
+			e.take_hit(a, dmg, big, elm, {})
+	for s: Dictionary in shots.duplicate():
+		var sp := Vector2(s["x"], s["y"])
+		if pos.distance_to(sp) < rng and abs(wrapf((sp - pos).angle() - face, -PI, PI)) < 1.0:
+			end_shot(s, "cut")
+
+func player_area_hit(x: float, y: float, radius: float, dmg: float, elm: String, kb: float, big: bool) -> void:
+	for e: Node in enemies.duplicate():
+		if not is_instance_valid(e) or e.dying:
+			continue
+		var a: float = (e.position - Vector2(x, y)).angle()
+		if Vector2(x, y).distance_to(e.position) - e.r < radius:
+			e.take_hit(a, dmg, big, elm, {"kb": kb})
+
+func player_cone_hit(pos: Vector2, face: float, rng: float, half: float, dmg: float, elm: String, kb: float, slow: float) -> void:
+	for e: Node in enemies.duplicate():
+		if not is_instance_valid(e) or e.dying:
+			continue
+		var dv: Vector2 = e.position - pos
+		var a := dv.angle()
+		if dv.length() - e.r < rng and abs(wrapf(a - face, -PI, PI)) < half:
+			e.take_hit(a, dmg, false, elm, {"kb": kb, "slow": slow})
+
+func gale_hit(p, gale_id: int, radius: float, dmg: float, t: float) -> void:
+	for e: Node in enemies.duplicate():
+		if is_instance_valid(e) and not e.dying and e.gale_id != gale_id and p.position.distance_to(e.position) < radius:
+			e.gale_id = gale_id
+			e.take_hit((e.position - p.position).angle(), dmg, false, "wind", {"kb": 280.0})
+
+func hurt_player(p, from_pos, dmg: float) -> void:
+	if p != null:
+		p.hurt(dmg, from_pos)
+
+# ================================================================== projectiles
+func spawn_shot(x: float, y: float, ang: float, sp: float, life: float, dmg: float, elm: String, extra: Dictionary = {}) -> void:
+	var key := "shot_fire_a"
+	match elm:
+		"water": key = "shot_water"
+		"earth": key = "shot_earth"
+		"wind": key = "shot_wind"
+		"fire": key = "shot_fire_a" if rng.randf() < 0.5 else "shot_fire_b"
+	var s := {"x": x, "y": y, "vx": cos(ang) * sp, "vy": sin(ang) * sp, "life": life, "dmg": dmg, "el": elm, "ang": ang, "boss": extra.get("boss", 0), "node": null}
+	var t := Data.tex(key)
+	var img := Sprite2D.new()
+	if t != null:
+		img.texture = t
+		img.scale = Vector2(0.95, 0.95) if elm != "wind" else Vector2(0.85, 0.85)
+	img.position = Vector2(x, y)
+	img.rotation = ang
+	shot_layer.add_child(img)
+	s["node"] = img
+	shots.append(s)
+	ring_fx(x, y, int(Data.el[elm]["col"]), 10, false)
+
+func end_shot(s: Dictionary, kind: String) -> void:
+	shots.erase(s)
+	if s.get("node") != null and is_instance_valid(s["node"]):
+		s["node"].queue_free()
+	sparks(float(s["x"]), float(s["y"]), int(Data.el[s["el"]]["col"]), 3, 16.0)
+
+func _update_shots(delta_ms: float, t: float) -> void:
+	var p = player
+	for s: Dictionary in shots.duplicate():
+		var dts := delta_ms / 1000.0
+		s["x"] = float(s["x"]) + float(s["vx"]) * dts
+		s["y"] = float(s["y"]) + float(s["vy"]) * dts
+		s["life"] = float(s["life"]) - delta_ms
+		if s.get("node") != null and is_instance_valid(s["node"]):
+			s["node"].position = Vector2(float(s["x"]), float(s["y"]))
+		var dead := float(s["life"]) <= 0.0
+		if float(s["x"]) < -40.0 or float(s["x"]) > area_w + 40.0 or float(s["y"]) < -40.0 or float(s["y"]) > area_h + 40.0:
+			dead = true
+		if not dead and p != null and not p.dead:
+			var dx: float = float(s["x"]) - p.position.x
+			var dy: float = float(s["y"]) - p.position.y - 6.0
+			if dx * dx + dy * dy < 170.0 and t > p.invul_until and t >= p.dodge_until:
+				p.take_projectile(s)
+				if not shots.has(s):
+					continue
+		if dead:
+			end_shot(s, "expire")
+
+# ================================================================== hazards
+func add_hazard(o: Dictionary) -> void:
+	var h := {"t0": now_ms, "tele": 640.0, "dmgDur": 170.0, "life": 620.0, "r": 34.0, "dmg": 14.0, "el": "earth", "hit": false, "kind": "root"}
+	for k in o.keys():
+		h[k] = o[k]
+	hazards.append(h)
+
+func clear_hazards(tag: String) -> void:
+	var out: Array = []
+	for h: Dictionary in hazards:
+		if tag == "earth" and h.get("el", "") == "earth" and not h.has("wd"):
+			continue
+		if tag == "wd" and h.has("wd"):
+			continue
+		if tag == "all":
+			continue
+		out.append(h)
+	hazards = out
+
+func _update_hazards(t: float) -> void:
+	var p = player
+	if p == null:
+		return
+	for i: int in range(hazards.size() - 1, -1, -1):
+		var h: Dictionary = hazards[i]
+		var age := t - float(h["t0"])
+		var tele := float(h["tele"])
+		if age > tele + float(h["life"]):
+			hazards.remove_at(i)
+			continue
+		if age >= tele and not h["hit"] and age < tele + float(h.get("dmgDur", 170.0)):
+			if p.dead:
+				continue
+			var can: bool = t > p.invul_until and t >= p.dodge_until and not (t < p.jump_until and p.jump_lift > 8.0)
+			if can and Vector2(float(h["x"]), float(h["y"])).distance_to(p.position) < float(h["r"]) + 5.0:
+				h["hit"] = true
+				p.hurt(float(h["dmg"]), Vector2(float(h["x"]), float(h["y"])))
+
+# ================================================================== kills / boss rewards
+func drop_item() -> void:
+	var pool: Array = []
+	for id in Data.items.keys():
+		var it: Dictionary = Data.items[id]
+		if it.get("drop", 0) == 1 and not State.data["inv"].get(id, 0):
+			pool.append(id)
+	if pool.is_empty():
+		return
+	var pick: String = pool[rng.randi() % pool.size()]
+	State.give_item(pick)
+	toast("Found: " + str(Data.items[pick]["n"]) + " (" + str(Data.rar[Data.items[pick]["r"]]["n"]) + ")")
+
+func on_enemy_killed(e) -> void:
+	var boss_kind: bool = e.boss
+	if rng.randf() < (0.25 if e.elite else 0.05):
+		drop_item()
+	var gold_gain := 3
+	if e.type == "gloomroot":
+		gold_gain = 100
+	elif e.type == "ashenwarden":
+		gold_gain = 180
+	elif e.elite:
+		gold_gain = 8
+	State.data["kills"] = int(State.data["kills"]) + 1
+	State.data["gold"] = int(State.data["gold"]) + gold_gain
+	State.commit()
+	var col := int(Data.el[e.elm]["col"])
+	sparks(e.position.x, e.position.y, col, 34 if boss_kind else (24 if e.type == "brute" else 14), 45.0)
+	Sfx.play("die")
+	if boss_kind or e.type == "brute" or e.elite:
+		shake(240.0 if boss_kind else 120.0, 0.007 if boss_kind else 0.005)
+	if e.type == "gloomroot" or e.type == "ashenwarden":
+		boss_down(e.type)
+
+func boss_down(kind: String) -> void:
+	if kind == "ashenwarden":
+		if State.data["flags"].get("boss2", false):
+			return
+		State.data["flags"]["boss2"] = true
+		State.give_item("warden_heart")
+		Timeline.record_event("guardian_ashenwarden_quelled")
+		State.commit()
+		schedule(900.0, func():
+			toast("The Ashen Warden is quelled. +180 gold")
+			if menu != null:
+				menu.say("The Ashen Warden", Data.WARDEN_EPILOGUE))
+		var pp := Vector2(400, 260)
+		if player != null:
+			pp = player.position
+		popup(pp.x, pp.y - 76.0, "ASHEN WARDEN QUELLED", "#ffd0a0", 18)
+		flash(Color(1.0, 0.7, 0.35), 0.3)
+		return
+	if State.data["flags"].get("boss1", false):
+		return
+	State.data["flags"]["boss1"] = true
+	State.data["items"]["shard"] = 1
+	State.give_item("rootscythe")
+	Timeline.record_event("guardian_gloomroot_cleansed")
+	State.commit()
+	schedule(900.0, func():
+		if menu != null:
+			menu.say("", ["The Gloomroot shudders and the rot drains from its bark. A violet spiral eye flares in the wood, then fades.", "You found the Earthheart Shard: +10% damage to all attacks. (+100 gold)", "The Gloomroot also left a Rootscythe. Open BAG (B) to equip it."]))
+	var pp2 := Vector2(400, 260)
+	if player != null:
+		pp2 = player.position
+	popup(pp2.x, pp2.y - 76.0, "GLOOMROOT CLEANSED", "#e6d6ff", 18)
+	flash(Color(0.6, 0.43, 0.86), 0.3)
+	Sfx.play("surge")
+
+func e_pos_or_player(e) -> float:
+	if e != null and is_instance_valid(e):
+		return e.position.x
+	if player != null:
+		return player.position.x
+	return 0.0
+
+func on_player_died() -> void:
+	game_over.emit()
+
+func schedule(delay_ms: float, fn: Callable) -> void:
+	timers.append({"at": now_ms + delay_ms, "fn": fn})
+
+func _run_timers(t: float) -> void:
+	if timers.is_empty():
+		return
+	var due: Array = []
+	var rest: Array = []
+	for tm: Dictionary in timers:
+		if t >= float(tm["at"]):
+			due.append(tm)
+		else:
+			rest.append(tm)
+	timers = rest
+	for tm: Dictionary in due:
+		(tm["fn"] as Callable).call()
+
+# ================================================================== interactions
+func queue_prompt() -> void:
+	var txt := ""
+	if near != null and player != null and not player.dead:
+		var o: Dictionary = near
+		txt = "F / USE: " + str(o.get("label", ""))
+	prompt_changed.emit(txt)
+	if hud != null:
+		hud.set_prompt(txt)
+
+func _poi_pos(o: Dictionary) -> Vector2:
+	if o.has("npc") and o["npc"] != null and is_instance_valid(o["npc"]):
+		return o["npc"].position
+	return Vector2(float(o["x"]), float(o["y"]))
+
+func check_world() -> void:
+	if player == null or player.dead or changing:
+		if near != null:
+			near = null
+			queue_prompt()
+		return
+	var ppos: Vector2 = player.position
+	var best = null
+	var bd := 42.0
+	for o: Dictionary in pois:
+		if o.get("gone", false):
+			continue
+		var q := _poi_pos(o)
+		var d := ppos.distance_to(q)
+		if o.has("auto"):
+			if d < float(o["auto"]):
+				_collect_poi(o)
+			continue
+		if o["kind"] in ["find", "chest2"] and o.get("hid", false) and not o.get("shown", false):
+			if d < 80.0:
+				o["shown"] = true
+				if o.get("sprite") != null and is_instance_valid(o["sprite"]):
+					o["sprite"].modulate.a = 1.0
+				sparks(q.x, q.y, 0xffd54a, 10, 24.0)
+				toast("Something glimmers nearby...")
+			continue
+		if d < bd:
+			bd = d
+			best = o
+	if best != near:
+		near = best
+		queue_prompt()
+	# doors
+	for d: Dictionary in area.get("doors", []):
+		if abs(ppos.x - float(d["x"])) < float(d["w"]) * 0.5 and abs(ppos.y - float(d["y"])) < float(d["h"]) * 0.5:
+			if d.has("req") and not State.data["flags"].get(str(d["req"]), false):
+				if now_ms > door_msg:
+					door_msg = now_ms + 2500.0
+					toast(str(d.get("deny", "The way is blocked.")))
+			else:
+				begin_travel(str(d["to"]), d["sp"])
+			break
+
+func _collect_poi(o: Dictionary) -> void:
+	o["gone"] = true
+	if o.get("sprite") != null and is_instance_valid(o["sprite"]):
+		o["sprite"].queue_free()
+		o["sprite"] = null
+	pois.erase(o)
+	State.data["taken"].append(o["id"])
+	var item := str(o.get("item", "glowleaf"))
+	State.data["items"][item] = int(State.data["items"].get(item, 0)) + 1
+	State.commit()
+	toast(str(Data.items[item]["n"]) + " collected (" + str(int(State.data["items"][item])) + ")")
+	Sfx.play("swap")
+	sparks(player.position.x, player.position.y, 0xffd54a, 6, 20.0)
+
+func begin_travel(to: String, sp: Array) -> void:
+	if changing:
+		return
+	changing = true
+	State.data["area"] = to
+	State.data["sa"] = to
+	State.data["sx"] = float(sp[0])
+	State.data["sy"] = float(sp[1])
+	State.data["carry"] = player.hp if player != null else 0
+	State.commit()
+	travel_requested.emit(to, sp)
+	if main == null:
+		# headless / no Main: switch immediately
+		load_area(to, sp)
+
+func interact_near() -> void:
+	if near != null and not ui_open and player != null and not player.dead:
+		interact(near)
+
+func interact(o: Dictionary) -> void:
+	match str(o["kind"]):
+		"npc": talk(str(o["id"]))
+		"sign":
+			var lines: Array = Data.sign_lines(area_id, str(o["title"]), o["lines"])
+			if menu != null:
+				menu.say(str(o["title"]), lines)
+		"tablet":
+			if menu != null:
+				menu.say(str(o["title"]), Data.plaque_lines(area_id, Data.plaques.get(area_id, {})))
+		"chest2": open_chest(o)
+		"shrine":
+			State.data["sa"] = area_id
+			State.data["sx"] = o["x"]
+			State.data["sy"] = float(o["y"]) + 26.0
+			player.hp = float(player.max_hp)
+			player.energy = float(Data.cfg.get("energyMax", 100))
+			State.data["flags"]["s18_rests"] = int(State.data["flags"].get("s18_rests", 0)) + 1
+			State.commit()
+			ring_fx(float(o["x"]), float(o["y"]) - 10.0, 0x7fe8ff, 40, true)
+			toast("Progress saved. Fully rested.")
+			Sfx.play("react")
+		"vines":
+			if player.el == "fire":
+				State.data["flags"]["vines"] = true
+				State.commit()
+				sparks(float(o["x"]), float(o["y"]), int(Data.el["fire"]["col"]), 18, 40.0)
+				if o.get("sprite") != null and is_instance_valid(o["sprite"]):
+					o["sprite"].queue_free()
+				o["gone"] = true
+				pois.erase(o)
+				var ch := _add_sprite(ents, "chest", float(o["x"]), float(o["y"]))
+				var np := {"kind": "grotto", "x": o["x"], "y": o["y"], "sprite": ch, "label": "Open the hidden chest"}
+				pois.append(np)
+				near = np
+				queue_prompt()
+				toast("The vines burn away...")
+				Sfx.play("cast")
+			else:
+				toast("Thick vines. Perhaps fire would clear them.")
+				Sfx.play("deny")
+		"grotto":
+			o["gone"] = true
+			if o.get("sprite") != null and is_instance_valid(o["sprite"]):
+				o["sprite"].queue_free()
+			pois.erase(o)
+			State.data["flags"]["grotto"] = true
+			State.add_gold(120)
+			State.give_item("circlet")
+			Timeline.record_event("grotto_opened")
+			State.commit()
+			if menu != null:
+				menu.say("Hidden Grotto", ["Behind the vines: a dry nook and a chest left by an earlier Wellkeeper. +120 gold, and the legendary Dawnglass Circlet!", "A note inside: \"The wells drink what the heart gives. Take care what you give them.\""])
+		"aetherwell": _interact_well(o)
+		"find": _interact_find(o)
+		"find16": _interact_find16(o)
+		"seal": _interact_seal(o)
+		"s18prop": _interact_s18prop(o)
+
+func open_chest(o: Dictionary) -> void:
+	var c: Dictionary = o["c"]
+	if c.has("lock") and player.el != str(c["lock"]["el"]):
+		toast(str(c["lock"]["hint"]))
+		Sfx.play("deny")
+		return
+	o["gone"] = true
+	if o.get("sprite") != null and is_instance_valid(o["sprite"]):
+		o["sprite"].queue_free()
+	pois.erase(o)
+	State.data["opened"][str(c["id"])] = 1
+	var r: Dictionary = c["rew"]
+	var got: Array = []
+	if r.has("gold"):
+		State.data["gold"] = int(State.data["gold"]) + int(r["gold"])
+		got.append(str(int(r["gold"])) + " gold")
+	for k in r.get("items", {}).keys():
+		State.data["items"][k] = int(State.data["items"].get(k, 0)) + int(r["items"][k])
+		got.append(str(int(r["items"][k])) + "x " + str(Data.items[k]["n"]))
+	if r.has("eq"):
+		State.give_item(str(r["eq"]))
+		got.append(str(Data.items[r["eq"]]["n"]) + " (" + str(Data.rar[Data.items[r["eq"]]["r"]]["n"]) + ")")
+	State.commit()
+	ring_fx(float(o["x"]), float(o["y"]), int(Data.el[str(c["lock"]["el"])]["col"]) if c.has("lock") else 0xffd54a, 34, false)
+	sparks(float(o["x"]), float(o["y"]), 0xffd54a, 14, 36.0)
+	Sfx.play("swap")
+	if menu != null:
+		menu.say(str(c["name"]), ["You found: " + ", ".join(got) + "." + (" " + str(c["note"]) if c.has("note") else "")])
+
+func _interact_well(o: Dictionary) -> void:
+	if Timeline.get_choice("well_wish") == "":
+		var opts: Array = []
+		for k in Data.wishes.keys():
+			opts.append([Data.wishes[k]["label"], func(): _pick_wish(k, o)])
+		if menu != null:
+			menu.choose("The Aether Well", "The old stones hum as you lean over the bucket. A wish rises in you before you can stop it. What do you ask of the Well?", opts)
+		return
+	_well_blessing(o)
+
+func _pick_wish(k: String, o: Dictionary) -> void:
+	Timeline.record_choice("well_wish", k, {"area": area_id})
+	ring_fx(player.position.x, player.position.y, int(Data.wishes[k]["accent"]), 44, true)
+	if menu != null:
+		menu.say("The Aether Well", [str(Data.wishes[k]["reply"])], func(): _well_blessing(o))
+
+func _well_blessing(o: Dictionary) -> void:
+	# the existing Aether Well flow runs after the wish card (Stage 19 hook)
+	if not State.data["flags"].get("wellBlessing", false):
+		State.data["flags"]["wellBlessing"] = true
+		player.refresh_gear()
+		player.hp = float(player.max_hp)
+		player.energy = float(Data.cfg.get("energyMax", 100))
+		Timeline.record_event("well_blessing")
+		State.commit()
+		ring_fx(float(o["x"]), float(o["y"]) - 8.0, 0x7fe8ff, 62, true)
+		sparks(float(o["x"]), float(o["y"]) - 8.0, 0xbfeaff, 22, 48.0)
+		popup(player.position.x, player.position.y - 32.0, "MAX HP +15", "#bff4ff", 15)
+		Sfx.play("surge")
+		o["label"] = "Aether Well: make an offering (10 gold)"
+		queue_prompt()
+		if menu != null:
+			menu.say("The Aether Well", ["The old stones know your name. A ribbon of blue light rises from the bucket and settles in your chest.", "Wellkeeper's Blessing: your maximum HP rises by 15. The well will refill you for a coin whenever you return."])
+	elif int(State.data["gold"]) < 10:
+		toast("The well is quiet. It asks for an offering of 10 gold.")
+		Sfx.play("deny")
+	else:
+		State.data["gold"] = int(State.data["gold"]) - 10
+		player.hp = min(float(player.max_hp), player.hp + 40.0)
+		player.energy = float(Data.cfg.get("energyMax", 100))
+		State.commit()
+		ring_fx(float(o["x"]), float(o["y"]) - 8.0, 0x7fe8ff, 48, true)
+		sparks(float(o["x"]), float(o["y"]) - 8.0, 0xbfeaff, 14, 36.0)
+		popup(player.position.x, player.position.y - 30.0, "+40 HP  +ENERGY", "#bff4ff", 13)
+		Sfx.play("swap")
+
+func _interact_find(o: Dictionary) -> void:
+	var d: Dictionary = o["def"]
+	o["gone"] = true
+	if o.get("sprite") != null and is_instance_valid(o["sprite"]):
+		o["sprite"].queue_free()
+	pois.erase(o)
+	State.data["flags"]["s18_f_" + str(d["id"])] = true
+	State.data["gold"] = int(State.data["gold"]) + int(d["rew"]["gold"])
+	for k in d["rew"].get("items", {}).keys():
+		State.data["items"][k] = int(State.data["items"].get(k, 0)) + int(d["rew"]["items"][k])
+	State.commit()
+	sparks(float(o["x"]), float(o["y"]), 0xffd54a, 12, 30.0)
+	Sfx.play("swap")
+	if menu != null:
+		menu.say(str(d["title"]), d["lines"])
+
+func _interact_find16(o: Dictionary) -> void:
+	var d: Dictionary = o["def"]
+	o["gone"] = true
+	if o.get("sprite") != null and is_instance_valid(o["sprite"]):
+		o["sprite"].queue_free()
+	pois.erase(o)
+	State.data["flags"]["s16_" + str(d["id"])] = true
+	State.data["gold"] = int(State.data["gold"]) + int(d["rew"]["gold"])
+	for k in d["rew"].get("items", {}).keys():
+		State.data["items"][k] = int(State.data["items"].get(k, 0)) + int(d["rew"]["items"][k])
+	State.commit()
+	sparks(float(o["x"]), float(o["y"]), 0xffd54a, 14, 34.0)
+	Sfx.play("swap")
+	if menu != null:
+		menu.say(str(d["name"]), d["lines"] + ["You found: " + str(int(d["rew"]["gold"])) + " gold" + (", " + str(d["rew"]["items"].values()[0]) + "x " + str(Data.items.get(d["rew"]["items"].keys()[0], {}).get("n", "")) if d["rew"].has("items") else "") + "."])
+
+func _interact_seal(o: Dictionary) -> void:
+	var d: Dictionary = o["def"]
+	var key := "s18_seal_" + str(d["id"])
+	if State.data["flags"].get(key, false):
+		if menu != null:
+			menu.say(str(d["title"]), ["The rune has gone dark and quiet. Whatever waited inside has already been carried away."])
+		return
+	if player.el != str(d["el"]):
+		popup(float(o["x"]), float(o["y"]) - 34.0, "SEAL RESISTS", "#aaaaaa", 12)
+		toast(str(d["hint"]))
+		Sfx.play("deny")
+		return
+	State.data["flags"][key] = true
+	State.data["gold"] = int(State.data["gold"]) + int(d["rew"]["gold"])
+	for k in d["rew"].get("items", {}).keys():
+		State.data["items"][k] = int(State.data["items"].get(k, 0)) + int(d["rew"]["items"][k])
+	State.commit()
+	Timeline.record_event("seal_solved_" + str(d["id"]))
+	if o.get("sprite") != null and is_instance_valid(o["sprite"]):
+		o["sprite"].modulate = Color(1, 1, 1, 0.35)
+	o["label"] = str(d["title"]) + " (opened)"
+	ring_fx(float(o["x"]), float(o["y"]), int(Data.el[str(d["el"])]["col"]), 34, true)
+	sparks(float(o["x"]), float(o["y"]), int(Data.el[str(d["el"])]["col"]), 14, 36.0)
+	Sfx.play("react")
+	if menu != null:
+		menu.say(str(d["title"]), d["lines"])
+
+func _interact_s18prop(o: Dictionary) -> void:
+	var pr: Dictionary = o["prop"]
+	var pid := str(pr["id"])
+	var fl: Dictionary = State.data["flags"]
+	match pid:
+		"market":
+			var it: Dictionary = Data.items.get("potion", {})
+			var lines: Array = ["Crates of apples, baskets of thread and a barrel of Tobin's lantern oil. " + ("Business is good: Glowleaf lanterns hang over every stall." if Data.quest_done("glow") else "Tobin has saved you the good ones.")]
+			if fl.get("boss1", false):
+				lines.append("With the forest road open, Tobin is already talking about hiring a second cart.")
+			if menu != null:
+				menu.say("Market Stall", lines)
+		"garden", "herbs":
+			var grown: bool = fl.get("boss1", false)
+			var lines2: Array = ["Rows of vegetables thrive in the dark soil. The earth feels awake again." if grown else "Small green shoots push out of the dark soil. The bed is waiting for the forest to breathe.", ("The Gloomroot's fall has brought the whole garden into leaf." if grown else "The roots run deep toward Whisperwood.")]
+			if menu != null:
+				menu.say("Vegetable Garden" if pid == "garden" else "Herb Garden", lines2)
+		"mush":
+			sparks(float(o["x"]), float(o["y"]) - 8.0, 0x9fe8a0, 10, 26.0)
+			toast("Glowing spores drift into the air.")
+			Sfx.play("react")
+		"log":
+			toast("The hollow log answers with a soft knock.")
+			Sfx.play("cast")
+		"pool":
+			match player.el:
+				"water":
+					ring_fx(float(o["x"]), float(o["y"]), 0x9fe8ff, 34, true)
+					toast("The pool ripples in bright rings.")
+				"fire":
+					sparks(float(o["x"]), float(o["y"]), 0xdff8ff, 8, 22.0)
+					toast("Steam hisses off the still water.")
+				"wind":
+					ring_fx(float(o["x"]) - 8.0, float(o["y"]), 0xdff8ff, 26, false)
+					ring_fx(float(o["x"]) + 8.0, float(o["y"]), 0xdff8ff, 26, false)
+					toast("A double ripple crosses the pool.")
+				_:
+					sparks(float(o["x"]), float(o["y"]), 0xc8a15a, 8, 18.0)
+					toast("Silt swirls up from the bottom.")
+			Sfx.play("react")
+		"brazier":
+			if player.el == "fire":
+				sparks(float(o["x"]), float(o["y"]) - 12.0, 0xffb36a, 12, 30.0)
+				toast("The blue flame flares toward you.", )
+			else:
+				toast("The blue flame bends toward your " + str(Data.el[player.el]["name"]) + ".")
+			Sfx.play("react")
+		"vent":
+			if player.el == "water":
+				ring_fx(float(o["x"]), float(o["y"]), 0xdff8ff, 40, true)
+				toast("A cloud of steam rolls off the vent.")
+			elif player.el == "fire":
+				sparks(float(o["x"]), float(o["y"]) - 8.0, 0xffb36a, 14, 36.0)
+				toast("The vent flares warm.")
+			else:
+				toast("Warm steam hisses through the grate.")
+			Sfx.play("react")
+		"bell":
+			sparks(float(o["x"]), float(o["y"]) - 16.0, 0xffe4a0, 8, 22.0)
+			ring_fx(float(o["x"]), float(o["y"]), 0xffe4a0, 42, false)
+			if Data.quest_done("trial") or fl.get("boss2", false):
+				toast("The yard bell rings clear and steady. Hask would approve.")
+			else:
+				toast("The yard bell rings across the arena.")
+			Sfx.play("swap")
+		"dummy":
+			sparks(float(o["x"]), float(o["y"]) - 6.0, 0xd8c8a0, 6, 22.0)
+			toast("The dummy wobbles and sheds straw.")
+			Sfx.play("hit")
+		_:
+			pass
+
+# ================================================================== NPC talk / quests
+func talk(id: String) -> void:
+	var S: Dictionary = Data.dialogue.get(id, {})
+	if S.is_empty():
+		return
+	if id == "maren" and Data.quest_done("flicker") and Timeline.get_choice("vane_stance") == "" and not State.data["flags"].get("s19_vane_done", false):
+		_open_vane_talk()
+		return
+	if id == "tobin":
+		if menu != null:
+			menu.choose("Tobin the Peddler", "Fresh potions, fine lanterns, questionable gossip!", [
+				["Browse wares", func(): if menu != null: menu.show_shop()],
+				["Any work for me?", func(): _talk_quest_menu(id)],
+				["Heard anything?", func(): if menu != null: menu.say("Tobin", Data.lore_lines("tobin"))],
+				["Bye", func(): pass],
+			])
+	else:
+		var topic := str(Data.LORE_BASE.get(id, {}).get("topic", "the road"))
+		if menu != null:
+			menu.choose(str(S["who"]), "What would you like to talk about?", [
+				["Quests", func(): _talk_quest_menu(id)],
+				["Ask about " + topic, func(): if menu != null: menu.say(str(S["who"]), Data.lore_lines(id))],
+				["Bye", func(): pass],
+			])
+
+func _open_vane_talk() -> void:
+	State.data["flags"]["s19_vane_done"] = true
+	State.commit()
+	var lines := ["The spiral eye on the Gloomroot was no accident. Orsolo Vane means to drain every Well to open the Veil Gate.", "When the Order comes for the Water and the Fire, he may come himself. Ayla... when you face him, what will you hold to?"]
+	if menu != null:
+		menu.say("Elder Maren", lines, func(): _vane_choose())
+
+func _vane_choose() -> void:
+	var opts: Array = []
+	for k in Data.stances.keys():
+		opts.append([Data.stances[k]["label"], func(): _pick_stance(k)])
+	if menu != null:
+		menu.choose("Elder Maren", "What will you hold to when you face Orsolo Vane?", opts)
+
+func _pick_stance(k: String) -> void:
+	Timeline.record_choice("vane_stance", k, {"area": area_id})
+	if menu != null:
+		menu.say("Elder Maren", [str(Data.stances[k]["reply"])], func(): _talk_quest_menu("maren"))
+
+func _talk_quest_menu(id: String) -> void:
+	var S: Dictionary = Data.dialogue.get(id, {})
+	var q := str(S["q"])
+	var st = State.data["quests"].get(q, null)
+	var Q: Dictionary = Data.quest_meta(q)
+	if st == null:
+		if menu != null:
+			menu.say(str(S["who"]), S["offer"], func(): _quest_choose(id))
+	elif st is Dictionary and st.get("s", "") == "active" and not bool(Data.quest_goal(q)["ok"]):
+		if menu != null:
+			menu.say(str(S["who"]), S["active"])
+	elif st is Dictionary and st.get("s", "") == "active":
+		if menu != null:
+			menu.say(str(S["who"]), S["done"], func(): _turn_in(q))
+	else:
+		if menu != null:
+			menu.say(str(S["who"]), Data.after_lines(id))
+
+func _quest_choose(id: String) -> void:
+	var S: Dictionary = Data.dialogue.get(id, {})
+	var q := str(S["q"])
+	if menu != null:
+		menu.choose(str(S["who"]), str(S["ask"]), [
+			["Accept", func(): _accept_quest(id)],
+			["Later", func(): _defer_quest(id)],
+		])
+
+func _accept_quest(id: String) -> void:
+	var S: Dictionary = Data.dialogue.get(id, {})
+	var q := str(S["q"])
+	var already: bool = State.data["quests"].has(q)
+	Timeline.record_choice("quest_" + q, "accepted", {"area": area_id})
+	if not already:
+		State.data["quests"][q] = {"s": "active", "base": int(State.data["kills"])}
+		State.commit()
+		toast("New quest: " + str(Data.quest_meta(q)["n"]))
+		Sfx.play("react")
+
+func _defer_quest(id: String) -> void:
+	var S: Dictionary = Data.dialogue.get(id, {})
+	var q := str(S["q"])
+	Timeline.record_choice("quest_" + q, "deferred", {"area": area_id})
+
+func _turn_in(id: String) -> void:
+	if Data.quest_done(id):
+		return
+	var Q: Dictionary = Data.quest_meta(id)
+	var rew: Dictionary = Q.get("rew", {})
+	if Q.has("take"):
+		for k in Q["take"].keys():
+			State.data["items"][k] = int(State.data["items"].get(k, 0)) - int(Q["take"][k])
+			if int(State.data["items"][k]) <= 0:
+				State.data["items"].erase(k)
+	State.data["gold"] = int(State.data["gold"]) + int(rew.get("gold", 0))
+	if rew.has("eq"):
+		State.give_item(str(rew["eq"]))
+	if rew.has("item"):
+		State.data["items"][rew["item"]] = int(State.data["items"].get(rew["item"], 0)) + int(rew.get("cnt", 1))
+	if State.data["quests"].has(id):
+		State.data["quests"][id]["s"] = "done"
+	else:
+		State.data["quests"][id] = {"s": "done", "base": 0}
+	State.commit()
+	Timeline.record_event("quest_done_" + id)
+	toast("Quest complete: " + str(Q["n"]) + "  +" + str(int(rew.get("gold", 0))) + " gold")
+	Sfx.play("surge")
+	if id == "flicker":
+		schedule(900.0, func():
+			if menu != null:
+				menu.say("Chapter 1 complete", Data.FAREWELL_EARTH))
+
+# ================================================================== frame update
+func _physics_process(delta: float) -> void:
+	var dms := delta * 1000.0
+	now_ms += dms
+	_ensure_layers()
+	# camera follow / shake
+	if player != null:
+		cam.position = player.position
+	if now_ms < shake_until:
+		var k := (shake_until - now_ms) / shake_dur
+		cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_amp * 80.0 * k
+	else:
+		cam.offset = Vector2.ZERO
+		shake_amp = 0.0
+	_handle_ui_hotkeys()
+	var blocked: bool = ui_open
+	if blocked:
+		if player != null:
+			player.velocity = Vector2.ZERO
+		return
+	_run_timers(now_ms)
+	if player == null:
+		return
+	# controls -> player
+	_apply_keyboard_input()
+	if use_pressed:
+		use_pressed = false
+		if near != null:
+			interact(near)
+	player.joystick_override = joystick_vec
+	player.step(dms)
+	if player.dead:
+		check_world_waves()
+		return
+	check_world()
+	# npcs
+	for n: Node in npcs:
+		if is_instance_valid(n):
+			n.step(dms)
+	# enemies
+	for e: Node in enemies.duplicate():
+		if is_instance_valid(e):
+			e.step(dms)
+	_separate_enemies(dms)
+	_update_shots(dms, now_ms)
+	_update_hazards(now_ms)
+	_update_fx()
+	check_world_waves()
+	if hud != null:
+		hud.sync_world(self)
+
+func check_world_waves() -> void:
+	if wave_busy and now_ms >= wave_next:
+		if not player.dead:
+			start_wave()
+		else:
+			wave_busy = false
+	if area.get("arena", false) and not wave_busy:
+		var any_alive := false
+		for e: Node in enemies:
+			if is_instance_valid(e) and not e.dying:
+				any_alive = true
+				break
+		if not any_alive and not changing:
+			wave_busy = true
+			wave_next = now_ms + 1800.0
+
+func _separate_enemies(delta_ms: float) -> void:
+	# Stage 17: light pack separation so monsters never collapse into one blob
+	var alive: Array = []
+	for e: Node in enemies:
+		if is_instance_valid(e) and not e.dying:
+			alive.append(e)
+	for i: int in alive.size():
+		for j in range(i + 1, alive.size()):
+			var a = alive[i]
+			var b = alive[j]
+			var dv: Vector2 = b.position - a.position
+			var dd := dv.length()
+			var min_d: float = float(a.r) + float(b.r)
+			if dd > 0.01 and dd < min_d:
+				var push: Vector2 = dv / dd * (min_d - dd) * 0.5
+				if not a.boss:
+					a.position -= push
+				if not b.boss:
+					b.position += push
+
+func _handle_ui_hotkeys() -> void:
+	if menu == null:
+		return
+	var keys := {"bag": KEY_B, "log": KEY_I, "map": KEY_M, "close": KEY_ESCAPE}
+	for key_name in keys.keys():
+		var code: int = int(keys[key_name])
+		var down := Input.is_key_pressed(code)
+		var was: bool = bool(ui_key_held.get(key_name, false))
+		ui_key_held[key_name] = down
+		if not down or was:
+			continue
+		match str(key_name):
+			"close":
+				if menu.is_open():
+					menu.close()
+			"bag":
+				if menu.is_open():
+					menu.close()
+				menu.show_inventory()
+			"log":
+				if menu.is_open():
+					menu.close()
+				menu.show_log()
+			"map":
+				if menu.is_open():
+					menu.close()
+				menu.show_map()
+
+func _apply_keyboard_input() -> void:
+	var v := Vector2.ZERO
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		v.x += 1.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		v.x -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		v.y += 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		v.y -= 1.0
+	if v.length() > 1.0:
+		v = v.normalized()
+	player.move_input = v if joystick_vec.length() < 0.1 else joystick_vec
+	if menu != null and menu.is_open():
+		return
+	if Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_J):
+		player.queued["attack"] = true
+	if Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_K):
+		player.queued["dodge"] = true
+	if Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_C):
+		player.queued["jump"] = true
+	if Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_L):
+		player.queued["special"] = true
+	if Input.is_key_pressed(KEY_Q):
+		player.queued["switch"] = (player.el_idx + 1) % 4
+	if Input.is_key_pressed(KEY_1):
+		player.queued["switch"] = 0
+	if Input.is_key_pressed(KEY_2):
+		player.queued["switch"] = 1
+	if Input.is_key_pressed(KEY_3):
+		player.queued["switch"] = 2
+	if Input.is_key_pressed(KEY_4):
+		player.queued["switch"] = 3
+	if Input.is_key_pressed(KEY_H):
+		if not player.queued.get("heal_held", false):
+			player.use_potion()
+		player.queued["heal_held"] = true
+	else:
+		player.queued["heal_held"] = false
+	if Input.is_key_pressed(KEY_F):
+		if not player.queued.get("use_held", false):
+			use_pressed = true
+		player.queued["use_held"] = true
+	else:
+		player.queued["use_held"] = false
+	if Input.is_key_pressed(KEY_R) and player.dead:
+		retry()
+
+func retry() -> void:
+	State.data["carry"] = 0
+	load_area(area_id, [spawn.x, spawn.y])
+
+func _update_fx() -> void:
+	# reserved for future pooled effects; tweens handle current FX lifetimes
+	pass

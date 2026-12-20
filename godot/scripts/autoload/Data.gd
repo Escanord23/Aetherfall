@@ -1,0 +1,554 @@
+extends Node
+## Data: loads the JSON game data extracted from the Phaser reference
+## (build/base.html, build/upgrade.js, stages 14-20) and serves it to all systems.
+## Textures are the original procedurally generated sprites, baked to PNG.
+
+const EN_FR := {}
+const TEX_DIR := "res://assets/tex/"
+
+var cfg: Dictionary = {}
+var el: Dictionary = {}
+var order: Array = []
+var beats: Dictionary = {}
+var weak_mult := 1.75
+var resist_mult := 0.5
+var switch_cd := 1000
+
+var items: Dictionary = {}
+var slots: Array = []
+var rar: Dictionary = {
+	"common": {"n": "Common", "h": 0xb8bcc8, "css": "#b8bcc8"},
+	"rare": {"n": "Rare", "h": 0x4aa8ff, "css": "#4aa8ff"},
+	"epic": {"n": "Epic", "h": 0xb06cff, "css": "#b06cff"},
+	"legendary": {"n": "Legendary", "h": 0xffb02e, "css": "#ffb02e"},
+}
+var types: Dictionary = {}
+var type_keys: Array = []
+var en_fr: Dictionary = {}
+var en_rate: Dictionary = {}
+var en_suf: Dictionary = {}
+var en_boss_base: Dictionary = {}
+var areas: Dictionary = {}
+var dialogue: Dictionary = {}
+var map_nodes: Array = []
+var map_links: Array = []
+
+# Boss animation tables from Stage 14 (Gloomroot) and Stage 15 (Ashen Warden).
+var gl_fr := {"idle": 4, "move": 6, "prep_sweep": 3, "prep_slam": 3, "prep_fan": 3, "prep_erupt": 3, "prep_bloom": 3, "sweep": 4, "slam": 4, "fan": 3, "erupt": 3, "bloom": 4, "rec": 4, "hurt": 2, "phase": 4, "burrow": 5, "emerge": 5, "def": 6}
+var gl_rate := {"idle": 4.5, "move": 8, "prep_sweep": 5, "prep_slam": 5, "prep_fan": 5, "prep_erupt": 5, "prep_bloom": 5, "sweep": 10, "slam": 10, "fan": 9, "erupt": 8, "bloom": 9, "rec": 3.5, "hurt": 10, "phase": 6, "burrow": 8, "emerge": 8, "def": 6}
+var wd_fr := {"idle": 6, "move": 8, "prep_slam": 4, "prep_fan": 4, "prep_rain": 4, "prep_rush": 4, "prep_cataclysm": 5, "slam": 5, "fan": 4, "rain": 4, "rush": 6, "cataclysm": 6, "rec": 4, "rec_open": 4, "stagger": 4, "hurt": 2, "phase": 6, "def": 6}
+var wd_rate := {"idle": 5, "move": 8, "prep_slam": 5, "prep_fan": 5, "prep_rain": 5, "prep_rush": 5, "prep_cataclysm": 4.5, "slam": 11, "fan": 10, "rain": 9, "rush": 12, "cataclysm": 8, "rec": 3.5, "rec_open": 3.5, "stagger": 4, "hurt": 10, "phase": 6, "def": 5}
+
+var endings: Dictionary = {}
+var ending_ids: Array = ["ending_earth", "ending_water", "ending_fire", "ending_wind"]
+var wishes: Dictionary = {}
+var stances: Dictionary = {}
+var choice_defs: Dictionary = {}
+var affinity_rules: Dictionary = {}
+var seals: Dictionary = {}
+var finds: Dictionary = {}
+var finds16: Dictionary = {}
+var plaques: Dictionary = {}
+var routines: Dictionary = {}
+
+const QUEST_META := {
+	"flicker": {"n": "The First Flicker", "t": "Main", "d": "The Earth Well beneath Whisperwood is dark. Cleanse its corrupted guardian.", "rew": {"gold": 150, "item": "potion", "cnt": 2, "eq": "barkmail"}},
+	"glow": {"n": "Glowleaf Gatherer", "t": "Side", "d": "Tobin needs Glowleaves from Whisperwood for the market lanterns.", "rew": {"gold": 60, "item": "potion", "cnt": 2, "eq": "ember_charm"}, "take": {"glowleaf": 3}},
+	"secret": {"n": "Pip's Hidden Stash", "t": "Exploration", "d": "Pip swears there is a secret grotto behind vines in Whisperwood.", "rew": {"gold": 80, "item": "tonic", "cnt": 1, "eq": "signet"}},
+	"trial": {"n": "Hask's Trial", "t": "Combat", "d": "Warden Hask wants proof you can fight.", "rew": {"gold": 100, "item": "tonic", "cnt": 1, "eq": "warden_helm"}},
+	"pearls": {"n": "Echoes of the Deep", "t": "Exploration", "d": "Archivist Sera needs three Tide Pearls from the Sunken Ruins.", "rew": {"gold": 90, "item": "tonic", "cnt": 1, "eq": "tidecharm"}, "take": {"tidepearl": 3}},
+	"embers": {"n": "Forge Embers", "t": "Side", "d": "Ashe can rekindle the cold forge with three Emberstones.", "rew": {"gold": 90, "item": "potion", "cnt": 2, "eq": "ashen_helm"}, "take": {"emberstone": 3}},
+}
+const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers"]
+
+const LORE_BASE := {
+	"maren": {"topic": "the Wells", "lines": [
+		["Four Wells, four lights: Earth beneath Whisperwood, Water beneath the Sunken Ruins, Fire beneath the Cinder Caverns, and Wind above the cliffs.", "I was a Wellkeeper once. We tended them with song, not swords."],
+		["The thorns on the east and south paths have withered. The Ruins and the Caverns are open to you now.", "Each Well needs its guardian cleansed. Tread carefully, Ayla."]]},
+	"tobin": {"topic": "the road", "lines": [
+		["They say a scholar is camped at the Sunken Ruins, muttering to the water.", "And a forgekeeper in the Cinder Caverns hasn't left since the fires dimmed. Bring a coat. Or don't. It is hot."],
+		["You have been past the thorns? Then you have seen the scholar and the forgekeeper. Both are good customers, if you ever find them a coat."]]},
+	"pip": {"topic": "secrets", "lines": [
+		["Chests aren't always where they look! Some only glimmer when you get close.", "Sealed ones need the right element: Water wakes runes, Earth breaks cracked walls, Fire burns vines. Don't tell Hask."]]},
+	"hask": {"topic": "the Veil Order", "lines": [
+		["Grey cloaks with a spiral eye. They came through two winters ago asking about the Wells.", "Orsolo Vane wore no mask. He looked like a man who hadn't slept since his daughter drowned. I almost pitied him. Almost."]]},
+	"sera": {"topic": "the Ruins", "lines": [
+		["A city of Wellkeepers, drowned when the Water Well was sealed in anger.", "The north gate is sealed from within. Whatever Orsolo wanted, he did not find it here. Yet."]]},
+	"ashe": {"topic": "the Cinder Well", "lines": [
+		["Fire is the first Well. Dim it and the others follow. That is why the Order came here first.", "The Gloomroot was only a test. The Veil Order wants all four."]]},
+}
+
+const NPC_BASE := {
+	"maren": {"sp": 18, "leash": 34, "bark": ["Ah, Ayla... the lanterns, the lanterns.", "Mind the thorns out east, dear.", "Hollow has weathered worse. I think."]},
+	"tobin": {"sp": 24, "leash": 46, "bark": ["Best prices in the Hollow! Only prices!", "Potions, tonics, dubious rumours!", "Psst... oil is short. Prices are not."]},
+	"pip": {"sp": 54, "leash": 110, "bark": ["Catch me if you can!", "Found any secrets yet?", "Race you to the signpost!"], "hyper": 1},
+	"hask": {"sp": 30, "leash": 70, "bark": ["Halt! ...Oh. It's you.", "I saw nothing. Nothing at all.", "Keep to the path, Ayla."], "patrol": 1},
+	"sera": {"sp": 14, "leash": 28, "bark": ["Fascinating... truly.", "Mind the water. It remembers.", "Another pearl? Marvellous."], "read": 1},
+	"ashe": {"sp": 14, "leash": 24, "bark": ["Cold... so very cold.", "The anvil's been silent too long.", "Bring me embers, spark."], "work": 1},
+}
+const NPC_FOOT := {"maren": 34, "tobin": 34, "pip": 36, "hask": 37, "sera": 37, "ashe": 37}
+
+const PROLOGUE := ["Veyra was lit by four Aether Wells: Fire, Water, Earth and Wind. For a thousand years their glow kept Lumen Hollow warm. Tonight the lanterns flicker, and one by one go out.",
+	"You are Ayla, the last apprentice Wellkeeper, and the only one who can still call every element. Whatever is dimming the wells has noticed you.",
+	"Speak with Elder Maren. Move: stick or WASD. Talk and use: F or USE. Quest log: I. Map: M. Bag: B."]
+
+const FAREWELL_EARTH := ["The First Flicker is answered, but the Veil Order has noticed you, and the wells keep dimming. More of Veyra opens in the next chapter."]
+const WARDEN_EPILOGUE := ["The Warden's ember-core dims. The furnace wind settles, and the caverns fall quiet.", "You received the Warden Heart: +10% damage, +15 HP and +2 defense.", "Ashe can now rekindle the forge. The path ahead is yours to choose."]
+
+var _tex_cache: Dictionary = {}
+
+func _ready() -> void:
+	_load_json()
+
+func _read(path: String) -> Dictionary:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		push_error("Data: cannot open " + path)
+		return {}
+	var parsed = JSON.parse_string(f.get_as_text())
+	return parsed if parsed is Dictionary else {}
+
+func _load_json() -> void:
+	var cfgj := _read("res://data/config.json")
+	cfg = cfgj.get("CFG", {})
+	el = cfgj.get("EL", {})
+	order = cfgj.get("ORDER", [])
+	beats = cfgj.get("BEATS", {})
+	weak_mult = float(cfgj.get("WEAK_MULT", 1.75))
+	resist_mult = float(cfgj.get("RESIST_MULT", 0.5))
+	switch_cd = int(cfgj.get("SWITCH_CD", 1000))
+	var itj := _read("res://data/items.json")
+	items = itj.get("ITEMS", {})
+	slots = itj.get("SLOTS", [])
+	var enj := _read("res://data/enemies.json")
+	types = enj.get("TYPES", {})
+	type_keys = enj.get("TYPE_KEYS", [])
+	en_fr = enj.get("EN_FR", {})
+	en_rate = enj.get("EN_RATE", {})
+	en_suf = enj.get("EN_SUF", {})
+	en_boss_base = enj.get("EN_BOSS_BASE", {})
+	areas = _read("res://data/areas.json").get("AREAS", {})
+	dialogue = _read("res://data/script.json")
+	var mj := _read("res://data/map.json")
+	map_nodes = mj.get("MAP_NODES", [])
+	map_links = mj.get("MAP_LINKS", [])
+	_init_stage_data()
+
+func _init_stage_data() -> void:
+	endings = {
+		"ending_earth": {"id": "ending_earth", "index": 1, "title": "The Rootbound Oath", "well": "earth", "element": "earth", "accent": 0xc8a15a, "color": "#e0c080",
+			"motto": "What is tended with patience becomes shelter.", "themes": ["stewardship", "patience", "shelter"], "cast": ["maren", "hask", "tobin", "pip"],
+			"worldTone": "roots woven through the village green, lanterns steady, gardens in full leaf", "sequelTag": "rootbound"},
+		"ending_water": {"id": "ending_water", "index": 2, "title": "The Drowned Promise", "well": "water", "element": "water", "accent": 0x6fc8ff, "color": "#8fe0ff",
+			"motto": "What is remembered is not lost.", "themes": ["memory", "mercy", "mourning"], "cast": ["sera", "maren"],
+			"worldTone": "ruins pools still and clear, rain on the old gate, a name spoken at last", "sequelTag": "drowned"},
+		"ending_fire": {"id": "ending_fire", "index": 3, "title": "The Ember Rekindled", "well": "fire", "element": "fire", "accent": 0xff9a5a, "color": "#ffb36a",
+			"motto": "What burns bravely begins again.", "themes": ["courage", "renewal", "defiance"], "cast": ["ashe", "hask"],
+			"worldTone": "forge warm, yard banners bright, sparks carried on the wind", "sequelTag": "ember"},
+		"ending_wind": {"id": "ending_wind", "index": 4, "title": "The Unbound Gale", "well": "wind", "element": "wind", "accent": 0xa8f0c0, "color": "#a8f0c0",
+			"motto": "What is free cannot be chained.", "themes": ["freedom", "change", "the open road"], "cast": ["pip", "tobin"],
+			"worldTone": "lanterns in many colours, petals on the road east, shutters open", "sequelTag": "unbound"},
+	}
+	wishes = {
+		"lanterns": {"label": "For the lanterns of Lumen Hollow", "accent": 0xffd27a, "tablet": "gold", "palette": [0xffd27a, 0xffe6a8, 0xffc46a, 0xfff0c0, 0xffd27a],
+			"reply": "The water brightens gold, like a window lit at dusk. Somewhere in the Hollow, a lantern catches without a hand to touch it."},
+		"tide": {"label": "For the lost and the remembered", "accent": 0x6fc8ff, "tablet": "blue", "palette": [0x9fe8ff, 0x6fc8ff, 0xbfe8ff, 0x8fd0ff, 0xdff8ff],
+			"reply": "The water stills to a mirror. For a breath you see a drowned street, and faces that are not afraid."},
+		"ember": {"label": "For the courage to begin again", "accent": 0xff9a5a, "tablet": "amber", "palette": [0xffb37a, 0xff9a5a, 0xffd27a, 0xffc46a, 0xffe6a8],
+			"reply": "Warm light climbs the well stones. The old bucket rope smells of a forge, and your hands feel steady."},
+		"wind": {"label": "For the road that opens ahead", "accent": 0xa8f0c0, "tablet": "green", "palette": [0xa8f0c0, 0xc8ffd8, 0x9fe8ff, 0xd8ffe6, 0xbff0d0],
+			"reply": "The bucket swings though no wind blows. A green scent of far places drifts up from the dark water."},
+	}
+	stances = {
+		"blade": {"label": "I will meet him steel to steel.", "short": "steel",
+			"reply": "Maren nods slowly. \"Steel is honest. Make sure it is not the only thing you carry into that hall.\"",
+			"maren": "You mean to meet Orsolo blade to blade. Steel is honest. Make sure it is not the only thing you carry into his hall."},
+		"words": {"label": "I will try to reach the father before the magister.", "short": "words first",
+			"reply": "Maren's eyes soften. \"His grief is real, Ayla. If anyone can speak past it, it may be you.\"",
+			"maren": "You mean to reach the father before the magister. His grief is real. If anyone can speak past it, it may be you."},
+		"truth": {"label": "I will show him what the Wells truly hold.", "short": "the truth",
+			"reply": "Maren lowers her voice. \"Truth is a heavy lantern. Carry it low, so it lights the road and not just your own face.\"",
+			"maren": "You mean to show him what the Wells truly hold. Truth is a heavy lantern. Carry it low."},
+		"unsure": {"label": "I do not know yet. I will decide when I stand before him.", "short": "undecided",
+			"reply": "Maren bows her head. \"That is an honest answer. Keep your lantern lit until you are sure.\"",
+			"maren": "You have not decided what you will hold to when you face Orsolo. That is honest. Keep your lantern lit."},
+	}
+	choice_defs = {
+		"well_wish": {"cat": "ancient", "label": "Wish made at the Aether Well", "area": "village", "options": ["lanterns", "tide", "ember", "wind"]},
+		"vane_stance": {"cat": "story", "label": "Stance toward Orsolo Vane", "area": "village", "options": ["blade", "words", "truth", "unsure"]},
+		"quest_flicker": {"cat": "quest", "label": "Answer to Maren's call", "options": ["accepted", "deferred"]},
+		"quest_glow": {"cat": "quest", "label": "Answer to Tobin's Glowleaf request", "options": ["accepted", "deferred"]},
+		"quest_secret": {"cat": "quest", "label": "Answer to Pip's hidden grotto", "options": ["accepted", "deferred"]},
+		"quest_trial": {"cat": "quest", "label": "Answer to Hask's Trial", "options": ["accepted", "deferred"]},
+		"quest_pearls": {"cat": "quest", "label": "Answer to Sera's Tide Pearl request", "options": ["accepted", "deferred"]},
+		"quest_embers": {"cat": "quest", "label": "Answer to Ashe's Emberstone request", "options": ["accepted", "deferred"]},
+	}
+	affinity_rules = {
+		"well_wish": {"lanterns": "ending_earth", "tide": "ending_water", "ember": "ending_fire", "wind": "ending_wind"},
+		"vane_stance": {"blade": "ending_fire", "words": "ending_water", "truth": "ending_earth", "unsure": "ending_wind"},
+		"quest_glow": {"accepted": "ending_earth"}, "quest_secret": {"accepted": "ending_wind"},
+		"quest_trial": {"accepted": "ending_fire"}, "quest_pearls": {"accepted": "ending_water"},
+		"quest_embers": {"accepted": "ending_fire"}, "quest_flicker": {"accepted": "ending_earth"},
+	}
+	seals = {
+		"forest": {"id": "rootseal", "x": 1080, "y": 650, "el": "earth", "title": "Rootsealed Cache", "label": "Touch the rootsealed stone", "hint": "The rune smells of damp loam. Earth might wake it.", "rew": {"gold": 45, "items": {"tonic": 1}},
+			"lines": ["Loam-green runes drink in the Earth sigil. The lid of the old cache stone grinds open.", "Inside, wrapped in oiled bark: a tonic and 45 gold, set aside for a traveller who could wake the roots."]},
+		"ruins": {"id": "tideseal", "x": 700, "y": 580, "el": "water", "title": "Tidebound Cache", "label": "Touch the tidebound stone", "hint": "Blue water-runes shimmer on the socket. Water might wake them.", "rew": {"gold": 50, "items": {"tonic": 1}},
+			"lines": ["The socket fills with a thin film of water that defies the air. The cache stone opens.", "Inside: a tonic and 50 gold, sealed away by the Tide Observers before the drowning."]},
+		"caves": {"id": "emberseal", "x": 950, "y": 200, "el": "fire", "title": "Emberbound Cache", "label": "Touch the emberbound stone", "hint": "Ember-runes glow in the socket. Fire would wake them.", "rew": {"gold": 55, "items": {"potion": 1}},
+			"lines": ["Ember-runes flare white-hot and the cache stone cracks neatly down its seam.", "Inside: a potion and 55 gold, still warm from the vent beneath the floor."]},
+	}
+	finds16 = {
+		"village": [{"id": "village_nook", "x": 125.0, "y": 112.0, "name": "Cottage Stash", "label": "Search behind the old cottage", "rew": {"gold": 25, "items": {"potion": 1}}, "lines": ["Behind the old cottage, a small lantern case sits under a loose board.", "Inside: a sealed potion and 25 gold. Someone hid this for a rainy night."]}],
+		"forest": [{"id": "forest_nook", "x": 220.0, "y": 80.0, "name": "Mossy Hollow Cache", "label": "Search the mossy hollow", "rew": {"gold": 35, "items": {"tonic": 1}}, "lines": ["A hollow beneath the roots holds a waxed bundle.", "Inside: a tonic and 35 gold, still dry after many seasons."]}],
+		"ruins": [{"id": "ruins_nook", "x": 930.0, "y": 430.0, "name": "Drowned Offering", "label": "Inspect the drowned offering", "rew": {"gold": 45, "items": {"potion": 1}}, "lines": ["A small stone bowl rests in the wet grass, half sunk in the mud.", "Under it: a sealed potion and 45 gold left as an offering to the Water Well."]}],
+		"caves": [{"id": "caves_nook", "x": 80.0, "y": 430.0, "name": "Ash-Sealed Nook", "label": "Search the ash-sealed nook", "rew": {"gold": 50, "items": {"tonic": 1}}, "lines": ["A narrow crack in the basalt wall hides a wrapped bundle.", "Inside: a tonic and 50 gold, warm from the nearby vents."]}],
+		"yard": [{"id": "yard_nook", "x": 750.0, "y": 470.0, "name": "Whetstone Stash", "label": "Open the whetstone box", "rew": {"gold": 20, "items": {"potion": 1}}, "lines": ["A small wooden box sits behind the last fence post.", "Inside: a whetstone, a potion, and 20 gold in old coins."]}],
+	}
+	finds = {
+		"village": [{"id": "button_tin", "x": 752, "y": 474, "title": "Lost Button Tin", "label": "Open the lost button tin", "rew": {"gold": 20, "items": {"potion": 1}},
+			"lines": ["A dented tin sits in the grass beside the waystone, half hidden by clover.", "Inside: a sealed potion, 20 gold in old coins, and a child's collection of bright buttons. Someone will miss this."]}],
+		"forest": [{"id": "moss_pouch", "x": 1030, "y": 96, "title": "Mossbound Pouch", "label": "Open the mossbound pouch", "rew": {"gold": 30, "items": {"potion": 1}},
+			"lines": ["A waxed pouch lies wedged between two roots, green with moss but dry inside.", "Inside: a sealed potion and 30 gold. A scrap of paper reads: \"For the next Wellkeeper through.\""]}],
+		"ruins": [{"id": "tide_locket", "x": 70, "y": 90, "title": "Tideworn Locket", "label": "Take the tideworn locket", "rew": {"gold": 35, "items": {"potion": 1}},
+			"lines": ["A small silver locket lies in the wet grass, its chain long rusted away.", "The clasp gives easily. Inside: a tiny portrait worn smooth, and 35 gold folded behind it."]}],
+		"caves": [{"id": "ash_satchel", "x": 700, "y": 90, "title": "Ash-covered Satchel", "label": "Open the ash-covered satchel", "rew": {"gold": 40, "items": {"tonic": 1}},
+			"lines": ["A leather satchel sits against the basalt, dusted grey with ash.", "Inside: a tonic and 40 gold, along with a miner's tally of ember seams that no longer exist."]}],
+		"yard": [{"id": "spar_token", "x": 466, "y": 444, "title": "Sparring Token", "label": "Pick up the sparring token", "rew": {"gold": 20, "items": {"potion": 1}},
+			"lines": ["A brass token lies half buried in the sand, stamped with a crossed sword.", "The back reads \"ONE FREE BOUT\". Beneath it: a potion and 20 gold tucked into the sand for safekeeping."]}],
+	}
+	plaques = {
+		"village": {"title": "Shrine Tablet of Lumen Hollow", "base": ["Four rings are cut into the stone: Fire, Water, Earth and Wind.", "The words beneath are worn soft by generations of Wellkeepers: \"Rest here. Remember the road.\""]},
+		"forest": {"title": "Shrine Tablet of Whisperwood", "base": ["A spiral leaf marks the tablet, older than Lumen Hollow itself.", "The forest keeps its shrines clean. Moss has been brushed from the letters, though no hand is near."]},
+		"ruins": {"title": "Shrine Tablet of the Sunken Ruins", "base": ["The letters are half drowned and ringed with salt.", "They read: \"The Deep remembers every traveller who stops to listen.\""]},
+		"caves": {"title": "Shrine Tablet of the Cinder Caverns", "base": ["The tablet is warm, as if held near a hearth.", "Scratched into the back: \"The first Well was Fire. Keep it burning.\""]},
+	}
+	routines = {
+		"maren": {"spot": [332, 310], "bubble": "The lanterns remember you, Ayla.", "act": "quiet"},
+		"tobin": {"spot": [552, 224], "bubble": "Fresh stock, honest prices!", "act": "trade"},
+		"pip": {"spot": [314, 332], "bubble": "Race you to the signpost!", "act": "chase"},
+		"hask": {"spot": [712, 300], "bubble": "All quiet on the east road.", "act": "patrol"},
+	}
+
+# ------------------------------------------------------------------ textures
+func tex(key: String) -> Texture2D:
+	if _tex_cache.has(key):
+		return _tex_cache[key]
+	var path := TEX_DIR + key + ".png"
+	var t: Texture2D = null
+	if ResourceLoader.exists(path):
+		t = load(path)
+	_tex_cache[key] = t
+	return t
+
+func skin_tex(armor: String, key: String) -> Texture2D:
+	if not ["tunic", "leather", "barkmail", "tidal_mail"].has(armor):
+		armor = "tunic"
+	var ck := "skin:" + armor + ":" + key
+	if _tex_cache.has(ck):
+		return _tex_cache[ck]
+	var path := TEX_DIR + "skins/" + armor + "/" + key + ".png"
+	var t: Texture2D = null
+	if ResourceLoader.exists(path):
+		t = load(path)
+	_tex_cache[ck] = t
+	return t
+
+func frame_list(prefix: String, count: int) -> Array:
+	var out: Array = []
+	for i in count:
+		var key := prefix if i == 0 else prefix + "_" + str(i)
+		var t := tex(key)
+		if t != null:
+			out.append(t)
+	return out
+
+func hero_frame_list(armor: String, dir: String, anim: String) -> Array:
+	var prefix := ""
+	var count := 8
+	match anim:
+		"idle": prefix = "ayla_idle_" + dir + "_"; count = 12
+		"walk": prefix = "ayla_" + dir + "_"; count = 8
+		"run": prefix = "ayla_run_" + dir + "_"; count = 8
+		"attack": prefix = "ayla_attack_" + dir + "_"; count = 4
+		"dodge": prefix = "ayla_dodge_" + dir + "_"; count = 4
+		"jump": prefix = "ayla_jump_" + dir + "_"; count = 4
+		"hurt": prefix = "ayla_hurt_" + dir + "_"; count = 2
+	var out: Array = []
+	for i in count:
+		var t := skin_tex(armor, prefix + str(i))
+		if t != null:
+			out.append(t)
+	return out
+
+func enemy_frames(type: String, elm: String) -> Dictionary:
+	# returns anim -> Array[Texture2D]; keys follow the reference naming.
+	var out := {}
+	if type == "gloomroot" or type == "ashenwarden":
+		var pre := "gl" if type == "gloomroot" else "wd"
+		var frs: Dictionary = gl_fr if type == "gloomroot" else wd_fr
+		for mood in ["m1", "m2", "m3"]:
+			var md := {}
+			for act in frs.keys():
+				md[act] = frame_list(pre + "_" + mood + "_" + act + "_", int(frs[act]))
+			out[mood] = md
+		return out
+	var base := type + "_" + elm
+	for kind in en_fr.get(type, {}).keys():
+		var n := int(en_fr[type][kind])
+		var arr: Array = []
+		for i in n:
+			var key := base
+			if kind == "idle":
+				if i > 0:
+					key = base + "_i" + str(i)
+			else:
+				key = base + "_" + en_suf.get(kind, kind.substr(0, 1)) + str(i)
+			var t := tex(key)
+			if t != null:
+				arr.append(t)
+		out[kind] = arr
+	return out
+
+func boss_frame_list(type: String, mood: String, anim: String) -> Array:
+	var pre := "gl" if type == "gloomroot" else "wd"
+	var frs: Dictionary = gl_fr if type == "gloomroot" else wd_fr
+	if not frs.has(anim):
+		return []
+	return frame_list(pre + "_" + mood + "_" + anim + "_", int(frs[anim]))
+
+# ------------------------------------------------------------------ quests
+func quest_ids() -> Array:
+	return QUEST_IDS.duplicate()
+
+func quest_meta(id: String) -> Dictionary:
+	return QUEST_META.get(id, {})
+
+func quest_goal(id: String) -> Dictionary:
+	var g: Dictionary = State.data
+	var fl: Dictionary = g.get("flags", {})
+	var items_d: Dictionary = g.get("items", {})
+	var qs: Dictionary = g.get("quests", {})
+	match id:
+		"flicker":
+			return {"text": "Defeat the Gloomroot (Whisperwood)", "ok": bool(fl.get("boss1", false))}
+		"glow":
+			return {"text": "Glowleaves %d/3" % min(3, int(items_d.get("glowleaf", 0))), "ok": int(items_d.get("glowleaf", 0)) >= 3}
+		"secret":
+			return {"text": "Find the hidden grotto", "ok": bool(fl.get("grotto", false))}
+		"trial":
+			var base_k := 0
+			if qs.has("trial") and qs["trial"] is Dictionary:
+				base_k = int(qs["trial"].get("base", 0))
+			var k := int(g.get("kills", 0)) - base_k
+			return {"text": "Defeat enemies %d/6" % min(6, k), "ok": k >= 6}
+		"pearls":
+			return {"text": "Tide Pearls %d/3" % min(3, int(items_d.get("tidepearl", 0))), "ok": int(items_d.get("tidepearl", 0)) >= 3}
+		"embers":
+			return {"text": "Emberstones %d/3" % min(3, int(items_d.get("emberstone", 0))), "ok": int(items_d.get("emberstone", 0)) >= 3}
+	return {"text": "", "ok": false}
+
+func quest_done(id: String) -> bool:
+	var qs: Dictionary = State.data.get("quests", {})
+	return qs.has(id) and qs[id] is Dictionary and qs[id].get("s", "") == "done"
+
+func all_quests_done() -> bool:
+	for id in QUEST_IDS:
+		if not quest_done(id):
+			return false
+	return true
+
+# ------------------------------------------------------------------ dialogue
+func after_lines(id: String) -> Array:
+	var s: Dictionary = dialogue.get(id, {})
+	var base: Array = s.get("after", []).duplicate()
+	var fl: Dictionary = State.data.get("flags", {})
+	var b1: bool = fl.get("boss1", false)
+	var b2: bool = fl.get("boss2", false)
+	if b2:
+		match id:
+			"maren": return ["The forest is calm, the forge is warm...", "Whatever comes next, you will not face it as an apprentice."]
+			"tobin": return ["Bright as noon, thanks to you!", "...a second stall by the ruins."]
+			"pip": return ["Tell me every detail someday!", "...you settled the Ashen Warden too!"]
+			"hask": return ["You swing like a Wellkeeper.", "I rang the yard bell when word came from the caverns..."]
+			"sera": return ["The gate still hums. One day, Ayla.", "...the water has not been this still. I am writing all of it down."]
+			"ashe": return ["The forge roars warm again..."]
+	return base
+
+func base_lore_lines(id: String) -> Array:
+	var L: Dictionary = LORE_BASE.get(id, {})
+	var arr: Array = L.get("lines", [])
+	var fl: Dictionary = State.data.get("flags", {})
+	var idx := 0
+	if id == "maren" and bool(fl.get("boss1", false)):
+		idx = 1
+	elif id == "tobin" and (bool(State.data.get("disc", {}).get("ruins", false)) or bool(State.data.get("disc", {}).get("caves", false))):
+		idx = 1
+	if arr.is_empty():
+		return []
+	return arr[min(idx, arr.size() - 1)].duplicate()
+
+func s18_lore_line(id: String) -> String:
+	var fl: Dictionary = State.data.get("flags", {})
+	var b1: bool = fl.get("boss1", false)
+	var b2: bool = fl.get("boss2", false)
+	match id:
+		"maren":
+			if b2: return "Both wells are quiet now. The Hollow's lanterns will burn through the night without a flicker."
+			if b1: return "The lanterns burn brighter since the Gloomroot fell. The Hollow remembers who cleansed it."
+			if quest_done("glow"): return "Tobin's market glows like a festival since your Glowleaves arrived."
+			if fl.get("wellBlessing", false): return "The old Aether Well sang when you made your wish. It has not done that in my lifetime."
+		"tobin":
+			if quest_done("glow"): return "See those lanterns? Your Glowleaves are still burning. Best advertisement a peddler could ask for."
+			if b1: return "With the forest safe, my suppliers can travel again. Expect fresh stock and the same old prices."
+			if fl.get("grotto", false): return "Pip says you found the grotto. That child cannot keep a secret to save her life."
+		"pip":
+			if fl.get("grotto", false): return "I still cannot believe you found the grotto! Tell me again how the vines burned."
+			if b1: return "The forest feels different since you beat the Gloomroot. The sparkles move like they are happy."
+		"hask":
+			if quest_done("trial"): return "That helm suits you. Keep it dented-side out, Wellkeeper."
+			if b2: return "Word is the Ashen Warden fell to your blade. The yard has a new standard to beat."
+			if b1: return "The east gate is quiet now. I might even get a full night's watch."
+		"sera":
+			if b2: return "The forge is warm again and the water reflects more light than it has in years. The Order chose poorly."
+			if b1: return "The water is calmer since the forest was cleansed. It remembers more clearly now."
+		"ashe":
+			if b2: return "Warm. Truly warm. My forge sings again, and that is your doing."
+			if b1: return "The coals catch quicker since the forest cleared. Bring me embers when you have them."
+	return ""
+
+func s20_lore_line(id: String) -> String:
+	var fl: Dictionary = State.data.get("flags", {})
+	var b1: bool = fl.get("boss1", false)
+	var b2: bool = fl.get("boss2", false)
+	var bothb := b1 and b2
+	match id:
+		"maren":
+			if all_quests_done(): return "You have done a kindness for every soul in the Hollow. That, more than any blade, is what keeps a Well lit."
+			if bothb: return "Gloomroot, then the Ashen Warden. The old stories only ever needed one Wellkeeper for one of them. You have done both."
+		"tobin":
+			if bothb: return "Two wells quiet and the roads safe! I have been saving my best stock for customers who come back alive."
+		"pip":
+			if bothb: return "I drew a map of everywhere you have been! It goes from the Hollow to the caverns... the paper ran out at the caverns."
+		"hask":
+			if bothb and quest_done("trial"): return "I rang the yard bell when word came from the caverns. First time in years. The road has never been this quiet."
+			if bothb: return "Two guardians down. I will be honest, Ayla: I did not think the roads would ever be quiet again."
+		"sera":
+			if quest_done("pearls") and b2: return "The gate still will not open, but the water has not been this still since you quieted the caverns. I am writing all of it down."
+		"ashe":
+			if quest_done("embers") and b2: return "The forge is hot enough to mend the old bell chain. When you are next in the Training Yard, listen for it."
+			if quest_done("embers"): return "The coals catch faster now. There is a small fire in the pit again."
+	return ""
+
+func _norm(s: String) -> String:
+	return s.strip_edges().to_lower()
+
+func lore_lines(id: String) -> Array:
+	var out: Array = []
+	var add := func(line: String) -> void:
+		if line != "" and not out.any(func(x): return _norm(x) == _norm(line)):
+			out.append(line)
+	for l in base_lore_lines(id): add.call(l)
+	add.call(s18_lore_line(id))
+	add.call(Timeline.npc_extra_line(id))
+	add.call(s20_lore_line(id))
+	return out
+
+func npc_bark(id: String, idx: int) -> String:
+	var fl: Dictionary = State.data.get("flags", {})
+	var b1: bool = fl.get("boss1", false)
+	var b2: bool = fl.get("boss2", false)
+	var bothb := b1 and b2
+	# Stage 20 state barks
+	if bothb and id == "tobin":
+		var arr := ["Two quiet wells and open roads! Best trade in years!", "I am saving my finest wares for the Wellkeeper."]
+		return arr[idx % arr.size()]
+	if bothb and id == "pip":
+		var arr2 := ["I am drawing a map of all your adventures! The paper keeps running out!", "The Warden fell and the caverns are warm! I knew you could do it!"]
+		return arr2[idx % arr2.size()]
+	if all_quests_done() and id == "maren":
+		var arr3 := ["Every lantern in the Hollow burns a little steadier tonight.", "You have given this village more than you know."]
+		return arr3[idx % arr3.size()]
+	# Stage 18 state barks
+	var rep := ""
+	match id:
+		"maren":
+			if b1: rep = "The lanterns burn brighter since the Gloomroot fell."
+			elif fl.get("wellBlessing", false): rep = "The old Aether Well sang when you made your wish."
+		"tobin":
+			if quest_done("glow"): rep = "Your Glowleaves are still burning. Best advertisement a trader could ask for."
+		"hask":
+			if quest_done("trial"): rep = "That helm suits you. Keep it dented-side out."
+			elif b1: rep = "The east gate is quiet now."
+		"ashe":
+			if b2: rep = "Warm. Truly warm. My forge sings again."
+	var base: Array = NPC_BASE.get(id, {}).get("bark", ["Hello!"])
+	if rep != "":
+		return rep
+	return str(base[idx % max(1, base.size())])
+
+func sign_lines(area: String, title: String, base: Array) -> Array:
+	var fl: Dictionary = State.data.get("flags", {})
+	var b1: bool = fl.get("boss1", false)
+	var b2: bool = fl.get("boss2", false)
+	var out: Array = []
+	match area + "|" + title:
+		"village|Notice Board":
+			if b2 and quest_done("glow"):
+				return ["LANTERN WATCH: WELLS QUIET. Both guardians are fallen and the lantern oil is restored. The watch is stood down.", "FOUND: one very large slime-print behind the Warden's post. Hask still denies everything."]
+			if b1:
+				out = ["LANTERN WATCH: EAST ROAD OPEN. The Gloomroot is cleansed; the Ruins and Caverns roads are clear. " + ("Oil restored - see Tobin." if quest_done("glow") else "Oil is still short. See Tobin."), str(base[1]) if base.size() > 1 else ""]
+				return out
+		"forest|Old Waystone":
+			if b1:
+				return ["East: the Sunken Ruins. South: the Cinder Caverns. Both ways are open now; the old roots rest.", "Where thorns once grew, moss and small white flowers have taken hold."]
+		"ruins|The Sealed Gate":
+			out = base.duplicate()
+			if quest_done("pearls"): out.append("The three pearls' song has woken a little light in the keystone. The Veil Order's scratches look newer up close.")
+			if b2: out.append("The caverns' guardian is quiet. The water across the gate lies still as glass.")
+			return out
+		"caves|Cold Forge":
+			var embers := quest_done("embers")
+			if b2 and embers:
+				return ["An anvil beside a forge pit. The forge is warm again; small orange flames move under the coals.", "Ashe's hammer rings in the next chamber. The caverns are quiet enough to hear it."]
+			if embers:
+				return ["An anvil beside a forge pit. A small steady fire burns in the pit now.", "Warm to the touch, though the Warden's heat still lingers deeper in the caverns."]
+			if b2:
+				return ["An anvil beside a pit of grey coals. The Warden's fall has cooled the caverns, but no flame burns here yet.", "Ashe is waiting for Emberstones to rekindle it."]
+	return base
+
+func plaque_lines(area: String, tablet: Dictionary) -> Array:
+	var fl: Dictionary = State.data.get("flags", {})
+	var out: Array = tablet.get("base", []).duplicate()
+	out.append("The stone has been rested at %d times." % int(fl.get("s18_rests", 0)))
+	if area == "village":
+		var wish: String = str(Timeline.get_choice("well_wish"))
+		var st: String = str(Timeline.get_choice("vane_stance"))
+		var w := ("a ring of %s light circles the old rim on the Well green" % wish) if wish != "" else "no wish has yet been made at the Well"
+		var s := ("the mark you chose: %s" % str(stances.get(st, {}).get("short", st))) if st != "" else "no mark yet for what you will hold to"
+		out.append("A newer line, freshly cut: %s; %s." % [w, s])
+	return out
+
+# ------------------------------------------------------------------ misc mapping
+func dir_name(angle: float) -> String:
+	if abs(cos(angle)) < 0.45:
+		return "up" if sin(angle) < 0 else "down"
+	return "left" if cos(angle) < 0 else "right"
+
+func color_of(hex: int, a: float = 1.0) -> Color:
+	return Color(((hex >> 16) & 0xff) / 255.0, ((hex >> 8) & 0xff) / 255.0, (hex & 0xff) / 255.0, a)
+
+func rgb_str(hex: int) -> String:
+	return "#" + ("%06x" % hex)
+
+func calc_stats(g: Dictionary) -> Dictionary:
+	var s := {"atk": 0, "def": 0, "hp": 0, "dm": 0, "regen": 0}
+	var eq: Dictionary = g.get("eq", {})
+	for sl in slots:
+		var it: Dictionary = items.get(str(eq.get(sl, "")), {})
+		for k in s.keys():
+			s[k] += float(it.get(k, 0))
+	var base_atk := float(cfg.get("attackDamage", 10))
+	s["mul"] = (base_atk + s["atk"]) / base_atk * (1.0 + s["dm"])
+	s["regen"] = 1.0 + s["regen"]
+	return s

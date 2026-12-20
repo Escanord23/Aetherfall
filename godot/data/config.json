@@ -1,0 +1,88 @@
+{
+ "CFG": {
+  "playerSpeed": 150,
+  "playerHP": 100,
+  "attackCooldown": 350,
+  "attackRange": 50,
+  "attackDamage": 10,
+  "comboWindow": 700,
+  "energyMax": 100,
+  "energyRegen": 22,
+  "regenDelay": 600,
+  "dodgeCost": 25,
+  "dodgeSpeed": 350,
+  "dodgeMs": 200,
+  "dodgeCd": 450,
+  "enemyHP": 30,
+  "enemySpeed": 45,
+  "touchDamage": 5,
+  "lungeDamage": 15,
+  "invulMs": 800,
+  "windup": 450,
+  "lungeSpeed": 230,
+  "lungeMs": 260,
+  "recover": 600,
+  "lungeTrigger": 70
+ },
+ "EL": {
+  "fire": {
+   "name": "Fire",
+   "col": 16738877,
+   "css": "#ff6a3d",
+   "dmg": 1.5,
+   "cd": 450,
+   "range": 50,
+   "cost": 30,
+   "spCd": 3000,
+   "spName": "Inferno"
+  },
+  "water": {
+   "name": "Water",
+   "col": 4892927,
+   "css": "#4aa8ff",
+   "dmg": 1,
+   "cd": 350,
+   "range": 54,
+   "cost": 25,
+   "spCd": 2500,
+   "spName": "Tidal Wave"
+  },
+  "earth": {
+   "name": "Earth",
+   "col": 13148506,
+   "css": "#c8a15a",
+   "dmg": 1.3,
+   "cd": 600,
+   "range": 46,
+   "cost": 30,
+   "spCd": 5000,
+   "spName": "Stone Guard"
+  },
+  "wind": {
+   "name": "Wind",
+   "col": 8382648,
+   "css": "#7fe8b8",
+   "dmg": 0.7,
+   "cd": 200,
+   "range": 56,
+   "cost": 20,
+   "spCd": 2000,
+   "spName": "Gale Dash"
+  }
+ },
+ "ORDER": [
+  "fire",
+  "water",
+  "earth",
+  "wind"
+ ],
+ "BEATS": {
+  "water": "fire",
+  "fire": "wind",
+  "wind": "earth",
+  "earth": "water"
+ },
+ "WEAK_MULT": 1.75,
+ "RESIST_MULT": 0.5,
+ "SWITCH_CD": 1000
+}

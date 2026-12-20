@@ -1,0 +1,243 @@
+{
+ "TYPES": {
+  "slime": {
+   "hp": 30,
+   "spd": 45,
+   "r": 10,
+   "tex": 32,
+   "dmg": 15,
+   "touch": 5,
+   "detect": 220,
+   "weakMult": 1.75,
+   "armor": 1,
+   "kbMul": 1,
+   "trig": 70,
+   "wind": 450,
+   "lspd": 230,
+   "ms": 260,
+   "rec": 600
+  },
+  "spitter": {
+   "hp": 20,
+   "spd": 40,
+   "r": 9,
+   "tex": 32,
+   "dmg": 8,
+   "touch": 3,
+   "detect": 280,
+   "weakMult": 1.75,
+   "armor": 1,
+   "kbMul": 1.2,
+   "ranged": 1,
+   "keepMin": 100,
+   "keepMax": 170,
+   "fireCd": 1700,
+   "wind": 500,
+   "rec": 450
+  },
+  "dasher": {
+   "hp": 18,
+   "spd": 90,
+   "r": 8,
+   "tex": 32,
+   "dmg": 9,
+   "touch": 4,
+   "detect": 240,
+   "weakMult": 2,
+   "armor": 1,
+   "kbMul": 1.3,
+   "trig": 90,
+   "wind": 250,
+   "lspd": 340,
+   "ms": 220,
+   "rec": 350
+  },
+  "brute": {
+   "hp": 80,
+   "spd": 30,
+   "r": 16,
+   "tex": 48,
+   "dmg": 25,
+   "touch": 8,
+   "detect": 200,
+   "weakMult": 2,
+   "armor": 0.7,
+   "kbMul": 0.35,
+   "trig": 55,
+   "wind": 700,
+   "slam": 62,
+   "rec": 900
+  },
+  "gloomroot": {
+   "hp": 260,
+   "spd": 35,
+   "r": 22,
+   "tex": 64,
+   "dmg": 20,
+   "touch": 8,
+   "detect": 260,
+   "weakMult": 1.75,
+   "armor": 0.85,
+   "kbMul": 0.15,
+   "slam": 85,
+   "wind": 800,
+   "rec": 900,
+   "boss": 1
+  },
+  "ashenwarden": {
+   "hp": 440,
+   "spd": 42,
+   "r": 23,
+   "tex": 64,
+   "dmg": 24,
+   "touch": 9,
+   "detect": 300,
+   "weakMult": 1.8,
+   "armor": 0.8,
+   "kbMul": 0.2,
+   "slam": 105,
+   "wind": 700,
+   "rec": 850,
+   "boss": 1
+  }
+ },
+ "TYPE_KEYS": [
+  "slime",
+  "spitter",
+  "dasher",
+  "brute"
+ ],
+ "EN_FR": {
+  "slime": {
+   "idle": 4,
+   "move": 4,
+   "run": 4,
+   "prep": 2,
+   "atk": 3,
+   "rec": 2,
+   "hurt": 2,
+   "def": 3
+  },
+  "spitter": {
+   "idle": 4,
+   "move": 4,
+   "run": 4,
+   "prep": 2,
+   "atk": 3,
+   "rec": 2,
+   "hurt": 2,
+   "def": 3
+  },
+  "dasher": {
+   "idle": 4,
+   "move": 4,
+   "run": 4,
+   "prep": 2,
+   "atk": 3,
+   "rec": 2,
+   "hurt": 2,
+   "def": 3
+  },
+  "brute": {
+   "idle": 4,
+   "move": 4,
+   "prep": 2,
+   "atk": 3,
+   "rec": 2,
+   "hurt": 2,
+   "def": 4
+  },
+  "gloomroot": {
+   "idle": 4,
+   "move": 4,
+   "prep": 2,
+   "atk": 3,
+   "rec": 2,
+   "hurt": 2,
+   "def": 4
+  },
+  "ashenwarden": {
+   "idle": 4,
+   "move": 4,
+   "run": 2,
+   "prep": 2,
+   "atk": 3,
+   "rec": 2,
+   "hurt": 2,
+   "def": 4
+  }
+ },
+ "EN_RATE": {
+  "slime": {
+   "idle": 5,
+   "move": 9,
+   "run": 14,
+   "prep": 4,
+   "atk": 15,
+   "rec": 4,
+   "hurt": 10,
+   "def": 8
+  },
+  "spitter": {
+   "idle": 4.5,
+   "move": 7,
+   "run": 11,
+   "prep": 4,
+   "atk": 14,
+   "rec": 4,
+   "hurt": 10,
+   "def": 8
+  },
+  "dasher": {
+   "idle": 5,
+   "move": 10,
+   "run": 16,
+   "prep": 8,
+   "atk": 16,
+   "rec": 5,
+   "hurt": 12,
+   "def": 9
+  },
+  "brute": {
+   "idle": 3.5,
+   "move": 5.5,
+   "prep": 3,
+   "atk": 9,
+   "rec": 2.5,
+   "hurt": 8,
+   "def": 5
+  },
+  "gloomroot": {
+   "idle": 3.5,
+   "move": 4,
+   "prep": 3,
+   "atk": 8,
+   "rec": 2.5,
+   "hurt": 7,
+   "def": 4.5
+  },
+  "ashenwarden": {
+   "idle": 4,
+   "move": 4.5,
+   "run": 12,
+   "prep": 3,
+   "atk": 9,
+   "rec": 2.5,
+   "hurt": 8,
+   "def": 4.5
+  }
+ },
+ "EN_SUF": {
+  "move": "w",
+  "run": "r",
+  "prep": "p",
+  "atk": "a",
+  "rec": "c",
+  "hurt": "h",
+  "def": "d"
+ },
+ "EN_BOSS_BASE": {
+  "gloomroot": "gloomroot_earth",
+  "ashenwarden": "ashen_warden"
+ }
+}
