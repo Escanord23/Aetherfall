@@ -239,6 +239,8 @@ func tex(key: String) -> Texture2D:
 	# ResourceLoader.exists can be unreliable on some platforms (e.g. Android exports),
 	# so attempt a direct load even when exists() returns false.
 	t = load(path)
+	if t == null:
+		push_warning("Data.tex: failed to load texture for key '%s' (path: %s)" % [key, path])
 	_tex_cache[key] = t
 	return t
 
@@ -251,6 +253,8 @@ func skin_tex(armor: String, key: String) -> Texture2D:
 	var path := TEX_DIR + "skins/" + armor + "/" + key + ".png"
 	var t: Texture2D = null
 	t = load(path)
+	if t == null:
+		push_warning("Data.skin_tex: failed to load texture for armor '%s' key '%s' (path: %s)" % [armor, key, path])
 	_tex_cache[ck] = t
 	return t
 

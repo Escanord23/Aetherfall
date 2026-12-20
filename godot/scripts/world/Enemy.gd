@@ -82,6 +82,7 @@ var anim_t := 0.0
 var anim_ms := 200.0
 var anim_loop := true
 var mod_tint := Color.WHITE
+var _boss_tex_warned := false
 
 func setup(w, t: String, e: String, px: float, py: float, wave_n: int = 0, is_elite: bool = false) -> void:
 	world = w
@@ -208,6 +209,9 @@ func _apply_frame() -> void:
 			arr = Data.boss_frame_list(type, _mood(), k)
 		if arr.is_empty():
 			# Fallback for platforms where boss frames failed to load.
+			if not _boss_tex_warned:
+				_boss_tex_warned = true
+				push_warning("Enemy._apply_frame: boss frames empty for type '%s' mood '%s' anim '%s'; attempting fallback" % [type, _mood(), anim_kind])
 			var fallback := "gl_m1_idle_0" if type == "gloomroot" else "wd_m1_idle_0"
 			var tf := Data.tex(fallback)
 			if tf != null:

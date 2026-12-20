@@ -25,13 +25,13 @@ func _build() -> void:
 	root.add_child(base)
 	# action buttons (center x, center y, size, label, action)
 	var btns := [
-		[580.0, 300.0, 72.0, "ATK", "attack"],
-		[504.0, 320.0, 56.0, "DODGE", "dodge"],
-		[580.0, 232.0, 56.0, "SPEC", "special"],
-		[504.0, 254.0, 56.0, "JUMP", "jump"],
-		[580.0, 164.0, 56.0, "ELEM", "switch"],
-		[432.0, 292.0, 56.0, "USE", "use"],
-		[432.0, 228.0, 56.0, "HEAL", "heal"],
+		[576.0, 296.0, 76.0, "ATK", "attack"],
+		[496.0, 320.0, 60.0, "DODGE", "dodge"],
+		[576.0, 224.0, 60.0, "SPEC", "special"],
+		[496.0, 248.0, 60.0, "JUMP", "jump"],
+		[576.0, 152.0, 60.0, "ELEM", "switch"],
+		[424.0, 292.0, 60.0, "USE", "use"],
+		[424.0, 224.0, 60.0, "HEAL", "heal"],
 	]
 	for b in btns:
 		var btn := Button.new()

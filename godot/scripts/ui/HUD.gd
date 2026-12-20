@@ -41,13 +41,13 @@ func _build() -> void:
 	top.add_theme_constant_override("separation", 6)
 	root.add_child(top)
 	hp_bar = ProgressBar.new()
-	hp_bar.custom_minimum_size = Vector2(150, 22)
+	hp_bar.custom_minimum_size = Vector2(160, 24)
 	hp_bar.max_value = 100
 	hp_bar.value = 100
 	hp_bar.modulate = Color(1.0, 0.35, 0.35)
 	top.add_child(hp_bar)
 	en_bar = ProgressBar.new()
-	en_bar.custom_minimum_size = Vector2(150, 22)
+	en_bar.custom_minimum_size = Vector2(160, 24)
 	en_bar.max_value = 100
 	en_bar.value = 100
 	en_bar.modulate = Color(0.35, 0.75, 1.0)

@@ -36,6 +36,7 @@ var dodge_dir := Vector2.RIGHT
 var dodge_anim_dir := "right"
 var trail_at := 0.0
 var deny_at := 0.0
+var dust_at := 0.0
 var el_idx := 0
 var el := "fire"
 var switch_ready := 0.0
@@ -472,12 +473,12 @@ func step(delta_ms: float) -> void:
 			var n := move_input / m
 			var speed: float = CFG_MOVE_SPEED * (1.0 + 0.1 * strength if m > 0.9 else 1.0) * (0.6 if t < slow_until else 1.0)
 			var target: Vector2 = n * speed * min(m, 1.0)
-			var ea := 1.0 - exp(-delta_ms / 22.0)
+			var ea := 1.0 - exp(-delta_ms / 14.0)
 			velocity = velocity.lerp(target, ea)
 			face = atan2(n.y, n.x)
 			fwd = n
 		else:
-			var ed := 1.0 - exp(-delta_ms / 38.0)
+			var ed := 1.0 - exp(-delta_ms / 26.0)
 			velocity = velocity * (1.0 - ed)
 			if velocity.length() < 5.0:
 				velocity = Vector2.ZERO
@@ -488,6 +489,10 @@ func step(delta_ms: float) -> void:
 			queued["attack"] = false
 		sprite.modulate.a = (0.4 if int(t / 80.0) % 2 == 0 else 1.0) if t < invul_until else 1.0
 	move_and_slide()
+	# walk dust
+	if not dodging and jump_until <= 0.0 and t > dust_at and velocity.length() > 40.0:
+		dust_at = t + 110.0
+		world.sparks(position.x, position.y + 12, 0xc9b89a, 2, 14)
 	position.x = clamp(position.x, 8.0, world.area_w - 8.0)
 	position.y = clamp(position.y, 10.0, world.area_h - 6.0)
 	if not dodging:
@@ -510,14 +515,26 @@ func step(delta_ms: float) -> void:
 	shadow.modulate.a = 0.55 - 0.24 * clamp(jump_lift / JUMP_H, 0.0, 1.0)
 
 func _update_held_weapon() -> void:
-	held_weapon.position = Vector2(0, -jump_lift - 4)
+	held_weapon.position = Vector2(0, -jump_lift - 6)
 	if attack_anim_until > _now() and anim == "attack":
 		var k: float = 1.0 - clamp((attack_anim_until - _now()) / 235.0, 0.0, 1.0)
 		var ang: float = face - 1.9 + 3.0 * k
 		held_weapon.rotation = ang - PI * 0.5
-		held_weapon.position += Vector2(cos(ang), sin(ang)) * 10.0
+		held_weapon.position += Vector2(cos(ang), sin(ang)) * 12.0
 	else:
-		held_weapon.rotation = -0.5 if anim_dir == "right" else (0.5 if anim_dir == "left" else -1.57)
+		match anim_dir:
+			"right":
+				held_weapon.position += Vector2(6, -2)
+				held_weapon.rotation = -0.6
+			"left":
+				held_weapon.position += Vector2(-6, -2)
+				held_weapon.rotation = 0.6
+			"up":
+				held_weapon.position += Vector2(0, -8)
+				held_weapon.rotation = 0.0
+			"down":
+				held_weapon.position += Vector2(0, 2)
+				held_weapon.rotation = PI
 
 func _update_anim(delta_ms: float, dodging: bool) -> void:
 	var t := _now()
