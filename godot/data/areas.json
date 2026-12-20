@@ -1,0 +1,750 @@
+{
+ "AREAS": {
+  "village": {
+   "name": "Lumen Hollow",
+   "size": [
+    800,
+    520
+   ],
+   "grass": "grass_v",
+   "trees": 10,
+   "spawn": [
+    400,
+    330
+   ],
+   "shrine": [
+    400,
+    270
+   ],
+   "paths": [
+    [
+     400,
+     262,
+     800,
+     34
+    ],
+    [
+     400,
+     400,
+     34,
+     270
+    ]
+   ],
+   "deco": [
+    [
+     "flower",
+     24
+    ],
+    [
+     "mush",
+     5
+    ]
+   ],
+   "chests": [
+    {
+     "id": "v1",
+     "x": 70,
+     "y": 470,
+     "hidden": 1,
+     "name": "Hidden Stash",
+     "rew": {
+      "gold": 30,
+      "items": {
+       "tonic": 1
+      }
+     },
+     "note": "Pip would be proud."
+    }
+   ],
+   "signs": [
+    {
+     "x": 300,
+     "y": 320,
+     "tex": "board",
+     "label": "Notice Board",
+     "lines": [
+      "LANTERN WATCH: oil is short. See Tobin.",
+      "FOUND: one very large slime-print behind the Warden’s post. Hask denies everything."
+     ]
+    }
+   ],
+   "houses": [
+    [
+     200,
+     150
+    ],
+    [
+     620,
+     130
+    ],
+    [
+     170,
+     380
+    ]
+   ],
+   "npcs": [
+    [
+     "maren",
+     330,
+     190,
+     "Elder Maren"
+    ],
+    [
+     "tobin",
+     520,
+     220,
+     "Tobin the Peddler"
+    ],
+    [
+     "pip",
+     430,
+     400,
+     "Pip"
+    ],
+    [
+     "hask",
+     650,
+     330,
+     "Warden Hask"
+    ]
+   ],
+   "doors": [
+    {
+     "x": 790,
+     "y": 260,
+     "w": 30,
+     "h": 90,
+     "to": "forest",
+     "sp": [
+      70,
+      360
+     ],
+     "label": "Whisperwood"
+    },
+    {
+     "x": 400,
+     "y": 512,
+     "w": 100,
+     "h": 24,
+     "to": "yard",
+     "sp": [
+      400,
+      70
+     ],
+     "label": "Training Yard"
+    }
+   ]
+  },
+  "forest": {
+   "name": "Whisperwood",
+   "bossFlag": "boss1",
+   "size": [
+    1280,
+    720
+   ],
+   "grass": "grass",
+   "trees": 30,
+   "spawn": [
+    70,
+    360
+   ],
+   "shrine": [
+    130,
+    360
+   ],
+   "paths": [
+    [
+     330,
+     362,
+     520,
+     28
+    ],
+    [
+     640,
+     540,
+     28,
+     360
+    ],
+    [
+     1130,
+     262,
+     300,
+     28
+    ]
+   ],
+   "deco": [
+    [
+     "flower",
+     14
+    ],
+    [
+     "mush",
+     14
+    ]
+   ],
+   "chests": [
+    {
+     "id": "f1",
+     "x": 200,
+     "y": 660,
+     "hidden": 1,
+     "name": "Mossy Hollow",
+     "rew": {
+      "gold": 40,
+      "items": {
+       "potion": 1
+      }
+     },
+     "note": "Someone hid this long ago."
+    }
+   ],
+   "signs": [
+    {
+     "x": 560,
+     "y": 420,
+     "tex": "board",
+     "label": "Old Waystone",
+     "lines": [
+      "East: the Sunken Ruins. South: the Cinder Caverns. Both are lost beneath thorns since the Earth Well failed."
+     ]
+    }
+   ],
+   "vines": [
+    1180,
+    110
+   ],
+   "boss": [
+    1000,
+    520
+   ],
+   "leaves": [
+    [
+     "l1",
+     300,
+     150
+    ],
+    [
+     "l2",
+     520,
+     600
+    ],
+    [
+     "l3",
+     800,
+     200
+    ],
+    [
+     "l4",
+     1150,
+     640
+    ],
+    [
+     "l5",
+     700,
+     420
+    ]
+   ],
+   "foes": [
+    [
+     "slime",
+     "water",
+     420,
+     300
+    ],
+    [
+     "spitter",
+     "earth",
+     640,
+     500
+    ],
+    [
+     "dasher",
+     "fire",
+     860,
+     320
+    ],
+    [
+     "slime",
+     "wind",
+     300,
+     560
+    ],
+    [
+     "spitter",
+     "water",
+     900,
+     160
+    ]
+   ],
+   "doors": [
+    {
+     "x": 10,
+     "y": 360,
+     "w": 30,
+     "h": 90,
+     "to": "village",
+     "sp": [
+      730,
+      260
+     ],
+     "label": "Lumen Hollow"
+    },
+    {
+     "x": 1270,
+     "y": 262,
+     "w": 30,
+     "h": 90,
+     "to": "ruins",
+     "sp": [
+      70,
+      320
+     ],
+     "label": "Sunken Ruins",
+     "req": "boss1",
+     "deny": "Rotting thorns block the path. Cleanse the Gloomroot first."
+    },
+    {
+     "x": 640,
+     "y": 712,
+     "w": 100,
+     "h": 24,
+     "to": "caves",
+     "sp": [
+      500,
+      80
+     ],
+     "label": "Cinder Caverns",
+     "req": "boss1",
+     "deny": "Rotting thorns block the path. Cleanse the Gloomroot first."
+    }
+   ]
+  },
+  "ruins": {
+   "name": "Sunken Ruins",
+   "size": [
+    1000,
+    640
+   ],
+   "grass": "grass_r",
+   "trees": 0,
+   "spawn": [
+    70,
+    320
+   ],
+   "shrine": [
+    200,
+    390
+   ],
+   "tint": [
+    666186,
+    0.16
+   ],
+   "npcs": [
+    [
+     "sera",
+     150,
+     290,
+     "Archivist Sera"
+    ]
+   ],
+   "paths": [
+    [
+     500,
+     320,
+     1000,
+     30
+    ],
+    [
+     500,
+     190,
+     30,
+     260
+    ]
+   ],
+   "deco": [
+    [
+     "puddle",
+     12
+    ]
+   ],
+   "props": [
+    [
+     "pillar",
+     300,
+     150
+    ],
+    [
+     "pillar",
+     380,
+     150
+    ],
+    [
+     "pillar",
+     620,
+     150
+    ],
+    [
+     "pillar",
+     700,
+     150
+    ],
+    [
+     "pillar",
+     250,
+     520
+    ],
+    [
+     "pillar",
+     760,
+     500
+    ],
+    [
+     "pillar",
+     500,
+     440
+    ]
+   ],
+   "signs": [
+    {
+     "x": 500,
+     "y": 80,
+     "tex": "gate",
+     "label": "The Sealed Gate",
+     "lines": [
+      "A great arch of drowned stone. The seal pulses with a slow blue light.",
+      "Spiral scratches mar the keystone: the Veil Order’s mark. The gate will not open yet. (A later chapter.)"
+     ]
+    }
+   ],
+   "pickups": [
+    [
+     "p1",
+     "tidepearl",
+     330,
+     280
+    ],
+    [
+     "p2",
+     "tidepearl",
+     830,
+     130
+    ],
+    [
+     "p3",
+     "tidepearl",
+     560,
+     570
+    ],
+    [
+     "p4",
+     "tidepearl",
+     900,
+     540
+    ]
+   ],
+   "chests": [
+    {
+     "id": "r1",
+     "x": 140,
+     "y": 570,
+     "name": "Ruins Chest",
+     "rew": {
+      "gold": 50,
+      "items": {
+       "potion": 2
+      }
+     }
+    },
+    {
+     "id": "r2",
+     "x": 920,
+     "y": 60,
+     "hidden": 1,
+     "lock": {
+      "el": "water",
+      "hint": "Faint runes shimmer on the lid. Water might wake them."
+     },
+     "name": "Rune-sealed Cache",
+     "rew": {
+      "gold": 70,
+      "eq": "tidal_mail"
+     },
+     "note": "The runes remembered Water."
+    }
+   ],
+   "foes": [
+    [
+     "slime",
+     "water",
+     300,
+     200
+    ],
+    [
+     "spitter",
+     "water",
+     650,
+     160
+    ],
+    [
+     "dasher",
+     "earth",
+     720,
+     420
+    ],
+    [
+     "slime",
+     "water",
+     420,
+     500
+    ],
+    [
+     "spitter",
+     "earth",
+     880,
+     300
+    ]
+   ],
+   "doors": [
+    {
+     "x": 10,
+     "y": 320,
+     "w": 30,
+     "h": 90,
+     "to": "forest",
+     "sp": [
+      1210,
+      262
+     ],
+     "label": "Whisperwood"
+    }
+   ]
+  },
+  "caves": {
+   "name": "Cinder Caverns",
+   "bossFlag": "boss2",
+   "boss": [
+    500,
+    500
+   ],
+   "size": [
+    1000,
+    640
+   ],
+   "grass": "grass_c",
+   "trees": 0,
+   "spawn": [
+    500,
+    80
+   ],
+   "shrine": [
+    560,
+    140
+   ],
+   "tint": [
+    2755072,
+    0.24
+   ],
+   "npcs": [
+    [
+     "ashe",
+     380,
+     260,
+     "Ashe the Forgekeeper"
+    ]
+   ],
+   "paths": [
+    [
+     500,
+     330,
+     1000,
+     30
+    ],
+    [
+     500,
+     200,
+     30,
+     260
+    ]
+   ],
+   "deco": [
+    [
+     "lava",
+     9
+    ]
+   ],
+   "props": [
+    [
+     "rock",
+     250,
+     180
+    ],
+    [
+     "rock",
+     760,
+     200
+    ],
+    [
+     "rock",
+     300,
+     470
+    ],
+    [
+     "rock",
+     700,
+     460
+    ],
+    [
+     "rock",
+     520,
+     560
+    ],
+    [
+     "rock",
+     880,
+     380
+    ]
+   ],
+   "signs": [
+    {
+     "x": 440,
+     "y": 230,
+     "tex": "anvil",
+     "label": "Cold Forge",
+     "lines": [
+      "An anvil beside a pit of grey coals. Warm to the touch, though no flame burns."
+     ]
+    }
+   ],
+   "pickups": [
+    [
+     "e1",
+     "emberstone",
+     160,
+     130
+    ],
+    [
+     "e2",
+     "emberstone",
+     850,
+     120
+    ],
+    [
+     "e3",
+     "emberstone",
+     600,
+     420
+    ],
+    [
+     "e4",
+     "emberstone",
+     120,
+     520
+    ]
+   ],
+   "chests": [
+    {
+     "id": "c1",
+     "x": 900,
+     "y": 560,
+     "name": "Cavern Chest",
+     "rew": {
+      "gold": 80,
+      "items": {
+       "tonic": 1
+      }
+     }
+    },
+    {
+     "id": "c2",
+     "x": 70,
+     "y": 590,
+     "hidden": 1,
+     "lock": {
+      "el": "earth",
+      "hint": "A cracked wall hides something. Earth could break it."
+     },
+     "name": "Cracked Alcove",
+     "rew": {
+      "gold": 60,
+      "eq": "cinder_edge"
+     },
+     "note": "The wall crumbles to reveal a forgotten blade."
+    }
+   ],
+   "foes": [
+    [
+     "slime",
+     "fire",
+     300,
+     200
+    ],
+    [
+     "dasher",
+     "fire",
+     600,
+     160
+    ],
+    [
+     "spitter",
+     "fire",
+     780,
+     330
+    ],
+    [
+     "brute",
+     "fire",
+     700,
+     500
+    ],
+    [
+     "slime",
+     "earth",
+     350,
+     480
+    ]
+   ],
+   "doors": [
+    {
+     "x": 500,
+     "y": 8,
+     "w": 100,
+     "h": 24,
+     "to": "forest",
+     "sp": [
+      640,
+      630
+     ],
+     "label": "Whisperwood"
+    }
+   ]
+  },
+  "yard": {
+   "name": "Training Yard",
+   "size": [
+    800,
+    520
+   ],
+   "grass": "grass_y",
+   "trees": 4,
+   "arena": true,
+   "spawn": [
+    400,
+    70
+   ],
+   "doors": [
+    {
+     "x": 400,
+     "y": 8,
+     "w": 100,
+     "h": 24,
+     "to": "village",
+     "sp": [
+      400,
+      450
+     ],
+     "label": "Lumen Hollow"
+    }
+   ]
+  }
+ }
+}

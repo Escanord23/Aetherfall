@@ -1,0 +1,211 @@
+{
+ "ITEMS": {
+  "blade": {
+   "n": "Wellkeeper Blade",
+   "t": "weapon",
+   "r": "common",
+   "ic": "🗡️",
+   "k": "sword",
+   "atk": 1,
+   "d": "Standard-issue blade of the Wellkeepers."
+  },
+  "gale_spear": {
+   "n": "Gale Spear",
+   "t": "weapon",
+   "r": "rare",
+   "ic": "🔱",
+   "k": "spear",
+   "atk": 3,
+   "price": 90,
+   "drop": 1,
+   "d": "Light and long. It whistles when swung."
+  },
+  "rootscythe": {
+   "n": "Rootscythe",
+   "t": "weapon",
+   "r": "epic",
+   "ic": "🌾",
+   "k": "scythe",
+   "atk": 5,
+   "d": "Cut from the Gloomroot. Hums with Earth."
+  },
+  "tunic": {
+   "n": "Apprentice Tunic",
+   "t": "armor",
+   "r": "common",
+   "ic": "👕",
+   "col": 2829678,
+   "def": 1,
+   "d": "Plain blue wool."
+  },
+  "leather": {
+   "n": "Hunter Leathers",
+   "t": "armor",
+   "r": "rare",
+   "ic": "🥋",
+   "col": 9067051,
+   "def": 3,
+   "price": 100,
+   "drop": 1,
+   "d": "Stitched for long forest walks."
+  },
+  "barkmail": {
+   "n": "Barkmail",
+   "t": "armor",
+   "r": "epic",
+   "ic": "🛡️",
+   "col": 4880954,
+   "def": 5,
+   "hp": 10,
+   "d": "Living bark that knits itself shut."
+  },
+  "hood": {
+   "n": "Traveler Hood",
+   "t": "helmet",
+   "r": "common",
+   "ic": "🧢",
+   "col": 5595248,
+   "def": 1,
+   "price": 40,
+   "drop": 1,
+   "d": "Keeps the rain out."
+  },
+  "warden_helm": {
+   "n": "Warden's Helm",
+   "t": "helmet",
+   "r": "rare",
+   "ic": "⛑️",
+   "col": 10135220,
+   "def": 2,
+   "hp": 5,
+   "d": "Hask's spare helm. Dented, trusted."
+  },
+  "circlet": {
+   "n": "Dawnglass Circlet",
+   "t": "helmet",
+   "r": "legendary",
+   "ic": "👑",
+   "col": 16766282,
+   "def": 3,
+   "regen": 0.15,
+   "d": "A Wellkeeper circlet that remembers the first light."
+  },
+  "pendant": {
+   "n": "Hearth Pendant",
+   "t": "accessory",
+   "r": "common",
+   "ic": "📿",
+   "col": 16751194,
+   "hp": 10,
+   "price": 35,
+   "drop": 1,
+   "d": "Warm to the touch."
+  },
+  "ember_charm": {
+   "n": "Ember Charm",
+   "t": "accessory",
+   "r": "rare",
+   "ic": "🔥",
+   "col": 16738877,
+   "dm": 0.08,
+   "d": "A spark that never cools. +8% damage."
+  },
+  "signet": {
+   "n": "Gale Signet",
+   "t": "accessory",
+   "r": "epic",
+   "ic": "💍",
+   "col": 8382648,
+   "dm": 0.12,
+   "regen": 0.1,
+   "d": "A ring that hums on windy days."
+  },
+  "tidal_mail": {
+   "n": "Tidal Mail",
+   "t": "armor",
+   "r": "rare",
+   "ic": "🥼",
+   "col": 3833784,
+   "def": 3,
+   "regen": 0.05,
+   "d": "Scaled with drowned-city glass."
+  },
+  "tidecharm": {
+   "n": "Tide Charm",
+   "t": "accessory",
+   "r": "rare",
+   "ic": "🪬",
+   "col": 4892927,
+   "hp": 5,
+   "regen": 0.12,
+   "d": "Sera’s charm. Calm water in your pocket."
+  },
+  "cinder_edge": {
+   "n": "Cinder Edge",
+   "t": "weapon",
+   "r": "rare",
+   "ic": "⚔️",
+   "k": "sword",
+   "atk": 4,
+   "d": "Forged in a dying fire. Still warm."
+  },
+  "ashen_helm": {
+   "n": "Ashen Helm",
+   "t": "helmet",
+   "r": "epic",
+   "ic": "🪖",
+   "col": 8014394,
+   "def": 3,
+   "hp": 8,
+   "d": "Ashe’s helm, hammered for the next Wellkeeper."
+  },
+  "tidepearl": {
+   "n": "Tide Pearl",
+   "t": "material",
+   "r": "rare",
+   "ic": "⚪",
+   "d": "A pearl from the Sunken Ruins. It hums with Water."
+  },
+  "emberstone": {
+   "n": "Emberstone",
+   "t": "material",
+   "r": "rare",
+   "ic": "🔶",
+   "d": "A cooling ember from the Cinder Caverns."
+  },
+  "potion": {
+   "n": "Potion",
+   "t": "consumable",
+   "r": "common",
+   "ic": "🧪",
+   "d": "Restores 40 HP."
+  },
+  "tonic": {
+   "n": "Aether Tonic",
+   "t": "consumable",
+   "r": "common",
+   "ic": "⚗️",
+   "d": "Fully restores energy."
+  },
+  "glowleaf": {
+   "n": "Glowleaf",
+   "t": "quest",
+   "r": "common",
+   "ic": "🍃",
+   "d": "Faintly glowing. Tobin wants these."
+  },
+  "shard": {
+   "n": "Earthheart Shard",
+   "t": "quest",
+   "r": "epic",
+   "ic": "💎",
+   "d": "Heart of the Earth Well. +10% damage to basic attacks."
+  }
+ },
+ "SLOTS": [
+  "weapon",
+  "armor",
+  "helmet",
+  "accessory"
+ ]
+}

@@ -1,0 +1,71 @@
+; Engine configuration file.
+; Aetherfall - native Godot 4 recreation.
+
+config_version=5
+
+[application]
+
+config/name="Aetherfall"
+config/description="Native Godot recreation of Aetherfall, a top-down elemental action RPG. Play as Ayla and restore the Aether Well."
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+boot_splash/bg_color=Color(0.05098, 0.058824, 0.101961, 1)
+boot_splash/show_image=false
+config/icon="res://icon.svg"
+
+[autoload]
+
+Data="*res://scripts/autoload/Data.gd"
+State="*res://scripts/autoload/State.gd"
+Timeline="*res://scripts/autoload/Timeline.gd"
+Sfx="*res://scripts/autoload/Sfx.gd"
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/size/window_width_override=960
+window/size/window_height_override=540
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=0
+window/energy_saving/keep_screen_on=true
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[gdscript]
+
+warnings/inferred_declaration=0
+warnings/unsafe_property_access=0
+warnings/unsafe_method_access=0
+warnings/unsafe_cast=0
+warnings/unsafe_call_argument=0
+warnings/return_value_discarded=0
+warnings/unused_variable=0
+warnings/unused_parameter=0
+warnings/shadowed_variable=0
+warnings/standalone_expression=0
+warnings/standalone_ternary=0
+warnings/narrowing_conversion=0
+warnings/int_as_enum_without_cast=0
+warnings/int_as_enum_without_match=0
+warnings/property_used_as_function=0
+warnings/constant_used_as_function=0
+warnings/function_used_as_property=0
+warnings/incompatible_ternary=0
+warnings/unreachable_code=0
+warnings/unreachable_pattern=0
+warnings/loop_variable_shadows_builtin=0
+warnings/confusable_identifier=0
+warnings/confusable_local_declaration=0
+warnings/confusable_local_usage=0
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.05098, 0.058824, 0.101961, 1)

@@ -1,0 +1,128 @@
+# Aetherfall — HTML-to-Godot Feature Parity Checklist
+
+Reference: `Aetherfall.html` (Phaser 3, Stages 14–20) and `build/*.js`.
+Godot target: `godot/` (Godot 4.3, GDScript).
+
+Status legend: DONE = implemented and exercised; PARTIAL = implemented but unexercised or simplified; MISSING = not yet implemented.
+
+## 1. Player (Ayla)
+- Movement (8-dir, speed 150): DONE
+- Attack combo (cooldown 350, range 50, damage 10): DONE
+- Dodge (cost 25 energy, speed 350, 200 ms, cd 450): DONE
+- Jump (air control, aerial slam): DONE
+- Surge (stun enemies, open boss cores): DONE
+- Specials per element (Inferno, Tidal Wave, Stone Guard, Gale Dash): DONE
+- Potions (40 HP) and Aether Tonic (full energy): DONE
+- Equipment (4 slots, stats): DONE
+- Element switch (Q, 1-4, cd 1000): DONE
+- Death / retry: DONE
+
+## 2. Combat
+- Elemental weakness/resist (water>fire, fire>wind, wind>earth, earth>water): DONE
+- Touch damage and lunge: DONE
+- Knockback: DONE
+- Burn (fire) and slow (water): DONE
+- Surge stun and boss core open: DONE
+- Aerial slam: DONE
+- Combat feedback (sparks, popups, shake, flash): DONE
+
+## 3. Enemies
+- Slime (hop pursuit): DONE
+- Spitter (ranged): DONE
+- Dasher (feint/orbit): DONE
+- Brute (slam): DONE
+- Enemy animations (idle/move/run/prep/atk/rec/hurt/def): DONE
+- Enemy health bars: PARTIAL (boss bar only; regular enemies show no bar)
+
+## 4. Bosses
+- Gloomroot (3 phases, 5 attacks, burrow, core window): DONE (code), PARTIAL (visual polish)
+- Ashen Warden (3 phases, 5 attacks, quench, vents, cataclysm): DONE (code), PARTIAL (visual polish)
+- Boss HUD (name, HP bar, phase): DONE
+- Boss telegraphs/warnings: DONE
+- Boss arena hazards: DONE
+
+## 5. World
+- 5 areas (village, forest, ruins, caves, yard): DONE
+- Doors and travel (locked until boss1): DONE
+- Map (5 nodes, links): DONE
+- Trees, houses, props, deco: DONE
+- Paths and ground textures: DONE
+- Tint overlays: DONE
+- Shrine rest/save: DONE
+- Signs and tablets: DONE
+- Chests (hidden, locked by element): DONE
+- Pickups (glowleaf, tidepearl, emberstone): DONE
+- Vines/grotto interaction: DONE
+- Seals (element-locked caches): DONE
+- Stage 16 hidden finds: DONE
+- Stage 18 interactive props: DONE
+- Stage 20 entrance cleanup/blossoms: DONE
+
+## 6. NPCs
+- 6 NPCs (Maren, Tobin, Pip, Hask, Sera, Ashe): DONE
+- NPC dialogue (offer/active/done/after): DONE
+- Optional lore topics: DONE
+- Stage 18/19/20 reactive dialogue: DONE
+- NPC routines (wander to spot, bubble): DONE
+- NPC barks: DONE
+- Tobin shop: DONE
+
+## 7. Quests
+- 6 quests (flicker, glow, secret, trial, pearls, embers): DONE
+- Quest goals and progress text: DONE
+- Quest accept/defer: DONE
+- Quest turn-in and rewards: DONE
+- Quest log UI: DONE
+
+## 8. Inventory / Equipment
+- Bag (items, equipment, consumables): DONE
+- 4 equipment slots: DONE
+- Stats calculation: DONE
+- Shop (buy): DONE
+- Reset buttons (keep backup + hard reset): DONE
+
+## 9. UI / HUD
+- HUD (HP, energy, element, gold, kills): DONE
+- LOG/MAP/BAG buttons: DONE
+- Touch controls (joystick, buttons): DONE
+- Prompt text: DONE
+- Toasts: DONE
+- Boss bar and cast label: DONE
+- Wave banner (yard): DONE
+- Minimap: MISSING (not in HTML either? HTML has map modal only)
+- Mobile responsive layout: PARTIAL (desktop tested, mobile not)
+
+## 10. Save / Timeline
+- Save/load (JSON, disk): DONE
+- Migration of old saves: DONE
+- Reset (keep backup, hard): DONE
+- Timeline choices (well_wish, vane_stance, quest choices): DONE
+- Timeline events: DONE
+- Affinity and world state: DONE
+- Endings (API-only, 4 endings): DONE (API), MISSING (trigger in play, as in HTML)
+- Sequel export: DONE (API)
+
+## 11. Audio
+- Synthesized SFX: DONE
+- Element sounds: DONE
+- Boss sounds: DONE
+
+## 12. Mobile
+- Landscape orientation: DONE (config)
+- Touch controls: DONE
+- Android export preset: DONE
+- APK build/sign: DONE
+- Real device QA: MISSING (no device in env)
+
+## 13. Graphics / Polish
+- Pixel-art sprites (baked PNG): DONE
+- Boss animated frames: DONE
+- Environmental effects (blossoms, petals, lamps): DONE
+- Lighting/shadows: PARTIAL (basic)
+- Weapon attachment/equipment positioning: PARTIAL (sprites swap by armor; held weapon now attaches per direction in Stage 21)
+
+## Summary of remaining work
+1. Exercise untested features in desktop window: Ashen Warden fight, quest turn-ins (glow/secret/trial/pearls/embers), locked-chest element checks, grotto vines, shrine rest.
+2. Improve graphical polish: HUD layout, touch targets, boss presentation, effects, weapon attachment.
+3. Mobile device QA (requires real device).
+4. Endings remain API-only (matches reference).

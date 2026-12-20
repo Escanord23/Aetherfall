@@ -7482,5 +7482,1115 @@ refit();
 })();
 
 </script>
+<script>
+/* =====================================================================================
+   AETHERFALL - STAGE 19: TIMELINE ARCHITECTURE & CHOICE FOUNDATION
+   Loaded after Stage 18. It adds three things and replaces nothing:
+     1. Persistent, deduplicated records of meaningful player choices and story events.
+     2. A derived world state that changes NPC dialogue, the Aether Well, village lanterns
+        and the village shrine tablet according to those records.
+     3. A four-ending timeline architecture (four equal, independent timeline blueprints)
+        and a stable export for a future Aetherfall 2.
+   No new region, boss, quest, map or base save field is added. New progress lives in
+   G.tl (with backward-compatible defaults). No ending is selected, forced or shown yet.
+   ===================================================================================== */
+(function () {
+  'use strict';
+  if (window.__aetherfallStage19) return; window.__aetherfallStage19 = true;
+  const P = Game.prototype, ADD = Phaser.BlendModes.ADD;
+  const questDone = id => !!(G.quests && G.quests[id] && G.quests[id].s === 'done');
+
+  /* =====================================================================================
+     1. DEFINITIONS: choices, wishes, stances, events, endings
+     ===================================================================================== */
+  const QUEST_IDS = ['flicker', 'glow', 'secret', 'trial', 'pearls', 'embers'];
+  const SEAL_IDS = ['rootseal', 'tideseal', 'emberseal'];
+  const FIXED_EVENTS = ['grotto_opened', 'well_blessing', 'guardian_gloomroot_cleansed', 'guardian_ashenwarden_quelled'];
+
+  // Wishes offered at the Aether Well (the first use of the well). Pure story choices.
+  const WISHES = {
+    lanterns: { label: 'For the lanterns of Lumen Hollow', accent: 0xffd27a, tablet: 'gold', palette: [0xffd27a, 0xffe6a8, 0xffc46a, 0xfff0c0, 0xffd27a],
+      reply: 'The water brightens gold, like a window lit at dusk. Somewhere in the Hollow, a lantern catches without a hand to touch it.' },
+    tide: { label: 'For the lost and the remembered', accent: 0x6fc8ff, tablet: 'blue', palette: [0x9fe8ff, 0x6fc8ff, 0xbfe8ff, 0x8fd0ff, 0xdff8ff],
+      reply: 'The water stills to a mirror. For a breath you see a drowned street, and faces that are not afraid.' },
+    ember: { label: 'For the courage to begin again', accent: 0xff9a5a, tablet: 'amber', palette: [0xffb37a, 0xff9a5a, 0xffd27a, 0xffc46a, 0xffe6a8],
+      reply: 'Warm light climbs the well stones. The old bucket rope smells of a forge, and your hands feel steady.' },
+    wind: { label: 'For the road that opens ahead', accent: 0xa8f0c0, tablet: 'green', palette: [0xa8f0c0, 0xc8ffd8, 0x9fe8ff, 0xd8ffe6, 0xbff0d0],
+      reply: 'The bucket swings though no wind blows. A green scent of far places drifts up from the dark water.' }
+  };
+  const S18_LANTERN_PALETTE = [0xffd27a, 0xffb37a, 0xffe6a8, 0x9fe8ff, 0xffd27a];
+
+  // Stances toward Orsolo Vane, asked by Elder Maren after "The First Flicker" is turned in.
+  const STANCES = {
+    blade: { label: 'I will meet him steel to steel.', short: 'steel',
+      reply: 'Maren nods slowly. "Steel is honest. Make sure it is not the only thing you carry into that hall."',
+      maren: 'You mean to meet Orsolo blade to blade. Steel is honest. Make sure it is not the only thing you carry into his hall.' },
+    words: { label: 'I will try to reach the father before the magister.', short: 'words first',
+      reply: 'Maren\'s eyes soften. "His grief is real, Ayla. If anyone can speak past it, it may be you."',
+      maren: 'You mean to reach the father before the magister. His grief is real. If anyone can speak past it, it may be you.' },
+    truth: { label: 'I will show him what the Wells truly hold.', short: 'the truth',
+      reply: 'Maren lowers her voice. "Truth is a heavy lantern. Carry it low, so it lights the road and not just your own face."',
+      maren: 'You mean to show him what the Wells truly hold. Truth is a heavy lantern. Carry it low, so it lights the road.' },
+    unsure: { label: 'I do not know yet. I will decide when I see him.', short: 'not yet decided',
+      reply: '"That is the most honest answer I have heard from a Wellkeeper in years," Maren says. "Some doors are answered only when you stand before them."',
+      maren: 'You told me you do not know yet what you will hold to when you face him. That was honest. Some doors answer only when you stand before them.' }
+  };
+
+  const MarenWishLine = {
+    lanterns: 'You wished for the lanterns of the Hollow. The Well remembers small, kind wishes. So do I.',
+    tide: 'You wished for the lost to be remembered. That is not a small thing to ask of the Well.',
+    ember: 'You wished for the courage to begin again. The Well gives that to those who ask plainly.',
+    wind: 'You wished for the open road. Keep your feet on it, Ayla, even when the path turns.'
+  };
+
+  const questChoice = (q, label) => ({ cat: 'npc', label: label, quest: q, options: ['accepted', 'deferred'], upgrade: ['deferred', 'accepted'] });
+  const CHOICE_DEFS = {
+    well_wish: { cat: 'ancient', label: 'Wish made at the Aether Well', area: 'village', options: ['lanterns', 'tide', 'ember', 'wind'] },
+    vane_stance: { cat: 'story', label: 'Stance toward Orsolo Vane', area: 'village', options: ['blade', 'words', 'truth', 'unsure'] },
+    quest_flicker: questChoice('flicker', 'Answer to Elder Maren\'s call'),
+    quest_glow: questChoice('glow', 'Answer to Tobin\'s Glowleaf request'),
+    quest_secret: questChoice('secret', 'Answer to Pip\'s hidden grotto'),
+    quest_trial: questChoice('trial', 'Answer to Warden Hask\'s Trial'),
+    quest_pearls: questChoice('pearls', 'Answer to Sera\'s Tide Pearl request'),
+    quest_embers: questChoice('embers', 'Answer to Ashe\'s Emberstone request')
+  };
+
+  // Four equal endings. None is canon. They are data only and are never shown in the UI yet.
+  const ENDINGS = {
+    ending_earth: { id: 'ending_earth', index: 1, title: 'The Rootbound Oath', well: 'earth', element: 'earth', accent: 0x9fd07a, color: '#a8e06a',
+      motto: 'What is tended endures.', themes: ['stewardship', 'patience', 'shelter'], cast: ['maren', 'hask', 'tobin', 'pip'],
+      worldTone: 'lanterns steady, gardens heavy with harvest, the forest quiet', sequelTag: 'rootbound' },
+    ending_water: { id: 'ending_water', index: 2, title: 'The Drowned Promise', well: 'water', element: 'water', accent: 0x6fc8ff, color: '#8fe0ff',
+      motto: 'What is remembered is not lost.', themes: ['memory', 'mercy', 'mourning'], cast: ['sera', 'maren'],
+      worldTone: 'ruins pools still and clear, rain on the old gate, a name spoken at last', sequelTag: 'drowned' },
+    ending_fire: { id: 'ending_fire', index: 3, title: 'The Ember Rekindled', well: 'fire', element: 'fire', accent: 0xff9a5a, color: '#ffb36a',
+      motto: 'What burns bravely begins again.', themes: ['courage', 'renewal', 'defiance'], cast: ['ashe', 'hask'],
+      worldTone: 'forge warm, yard banners bright, sparks carried on the wind', sequelTag: 'ember' },
+    ending_wind: { id: 'ending_wind', index: 4, title: 'The Unbound Gale', well: 'wind', element: 'wind', accent: 0xa8f0c0, color: '#a8f0c0',
+      motto: 'What is free cannot be chained.', themes: ['freedom', 'change', 'the open road'], cast: ['pip', 'tobin'],
+      worldTone: 'lanterns in many colours, petals on the road east, shutters open', sequelTag: 'unbound' }
+  };
+  const ENDING_IDS = ['ending_earth', 'ending_water', 'ending_fire', 'ending_wind'];
+
+  // Advisory inclination only. Every ending stays valid whatever the score says.
+  const AFFINITY = {
+    well_wish: { lanterns: 'ending_earth', tide: 'ending_water', ember: 'ending_fire', wind: 'ending_wind' },
+    vane_stance: { blade: 'ending_fire', words: 'ending_water', truth: 'ending_earth', unsure: 'ending_wind' },
+    quest_glow: { accepted: 'ending_earth' },
+    quest_secret: { accepted: 'ending_wind' },
+    quest_trial: { accepted: 'ending_fire' },
+    quest_pearls: { accepted: 'ending_water' },
+    quest_embers: { accepted: 'ending_fire' },
+    quest_flicker: { accepted: 'ending_earth' }
+  };
+  const EVENT_AFFINITY = {
+    guardian_gloomroot_cleansed: 'ending_earth', guardian_ashenwarden_quelled: 'ending_fire',
+    grotto_opened: 'ending_wind', seal_solved_rootseal: 'ending_earth', seal_solved_tideseal: 'ending_water', seal_solved_emberseal: 'ending_fire',
+    quest_done_flicker: 'ending_earth', quest_done_glow: 'ending_earth', quest_done_secret: 'ending_wind',
+    quest_done_trial: 'ending_fire', quest_done_pearls: 'ending_water', quest_done_embers: 'ending_fire'
+  };
+
+  /* =====================================================================================
+     2. STORE: normalization, backward-compatible defaults, de-duplicated recording
+     ===================================================================================== */
+  function freshTl() { return { v: 1, started: false, choices: {}, events: {}, order: [], timelines: [], activeTimeline: null, ending: null }; }
+  function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function knownEvent(id) {
+    if (typeof id !== 'string') return false;
+    if (FIXED_EVENTS.indexOf(id) >= 0) return true;
+    if (id.indexOf('quest_done_') === 0 && QUEST_IDS.indexOf(id.slice(11)) >= 0) return true;
+    if (id.indexOf('seal_solved_') === 0 && SEAL_IDS.indexOf(id.slice(12)) >= 0) return true;
+    return false;
+  }
+  function normChoiceEntry(id, e) {
+    const def = CHOICE_DEFS[id]; if (!def) return null;
+    let v, meta = {};
+    if (typeof e === 'string') v = e;
+    else if (isObj(e)) { v = e.v; meta = e; } else return null;
+    if (def.options.indexOf(v) < 0) return null;
+    const out = { v: v, t: (meta.t && isFinite(+meta.t)) ? +meta.t : 0, area: (typeof meta.area === 'string') ? meta.area : null };
+    if (meta.late) out.late = true;
+    if (meta.legacy) out.legacy = true;
+    if (meta.was && def.upgrade && meta.was === def.upgrade[0] && v === def.upgrade[1]) out.was = meta.was;
+    return out;
+  }
+  function normalizeTl(raw) {
+    const out = freshTl(); let changed = false;
+    if (!isObj(raw)) return { tl: out, changed: true };
+    const rch = raw.choices;
+    if (rch !== undefined && !isObj(rch)) changed = true;
+    if (isObj(rch)) {
+      Object.keys(rch).forEach(id => {
+        const e = normChoiceEntry(id, rch[id]);
+        if (!e) { changed = true; return; }
+        if (typeof rch[id] !== 'object' || rch[id].v !== e.v) changed = true;
+        out.choices[id] = e;
+      });
+    }
+    const ordIn = Array.isArray(raw.order) ? raw.order : [];
+    if (!Array.isArray(raw.order) && raw.order !== undefined) changed = true;
+    ordIn.forEach(id => { if (out.choices[id] && out.order.indexOf(id) < 0) out.order.push(id); });
+    Object.keys(out.choices).forEach(id => { if (out.order.indexOf(id) < 0) out.order.push(id); });
+    if (ordIn.length !== out.order.length) changed = true;
+    const rev = raw.events;
+    if (rev !== undefined && !isObj(rev)) changed = true;
+    if (isObj(rev)) {
+      Object.keys(rev).forEach(id => {
+        const e = rev[id]; const n = isObj(e) ? (isFinite(+e.n) ? +e.n : 0) : (e ? 1 : 0);
+        if (!knownEvent(id) || n <= 0) { changed = true; return; }
+        out.events[id] = { n: 1, t: (isObj(e) && e.t && isFinite(+e.t)) ? +e.t : 0 };
+        if (isObj(e) && e.legacy) out.events[id].legacy = true;
+      });
+    }
+    const rt = raw.timelines;
+    if (rt !== undefined && !Array.isArray(rt)) changed = true;
+    if (Array.isArray(rt)) {
+      rt.forEach(r => {
+        if (!isObj(r) || !ENDINGS[r.ending] || typeof r.timelineId !== 'string') { changed = true; return; }
+        if (out.timelines.some(x => x.timelineId === r.timelineId || x.ending === r.ending)) { changed = true; return; }
+        out.timelines.push(JSON.parse(JSON.stringify(r)));
+      });
+    }
+    if (typeof raw.activeTimeline === 'string' && out.timelines.some(r => r.timelineId === raw.activeTimeline)) {
+      out.activeTimeline = raw.activeTimeline;
+      const ar = out.timelines.find(r => r.timelineId === raw.activeTimeline); out.ending = ar ? ar.ending : null;
+    } else {
+      if (raw.activeTimeline) changed = true;
+      if (out.timelines.length) { out.activeTimeline = out.timelines[0].timelineId; out.ending = out.timelines[0].ending; changed = true; }
+      else if (raw.ending) changed = true;
+    }
+    out.started = !!raw.started;
+    if (raw.started === undefined) changed = true;
+    if (raw.v !== 1) changed = true;
+    return { tl: out, changed: changed };
+  }
+  function store() {
+    const tl = G.tl;
+    if (!isObj(tl) || tl.v !== 1 || !isObj(tl.choices) || !isObj(tl.events) || !Array.isArray(tl.order) || !Array.isArray(tl.timelines)) {
+      G.tl = normalizeTl(tl).tl;
+    }
+    return G.tl;
+  }
+  // boot: create or repair the timeline store without touching existing progress
+  (function boot() {
+    const norm = normalizeTl(G.tl); G.tl = norm.tl;
+    if (norm.changed) { try { commit(); } catch (e) {} }
+  })();
+
+  function getChoice(id) { const c = store().choices[id]; return c ? c.v : null; }
+  function getChoiceRecord(id) { const c = store().choices[id]; return c ? Object.assign({}, c) : null; }
+  function getEvent(id) { const e = store().events[id]; return e ? Object.assign({}, e) : null; }
+
+  // Record one meaningful choice. First committed value wins. Only the registered
+  // deferred -> accepted upgrade may change a record, and it never duplicates the entry.
+  function recordChoice(id, value, opts) {
+    if (!CHOICE_DEFS[id] || CHOICE_DEFS[id].options.indexOf(value) < 0) return false;
+    const tl = store(), ex = tl.choices[id], def = CHOICE_DEFS[id];
+    const area = (opts && typeof opts.area === 'string') ? opts.area : (G.area || 'village');
+    if (ex) {
+      if (ex.v === value) return true; // idempotent, no duplicate record
+      if (def.upgrade && ex.v === def.upgrade[0] && value === def.upgrade[1]) {
+        ex.v = value; ex.was = def.upgrade[0]; ex.late = true; ex.t = Date.now(); ex.area = area;
+        commit(); return true;
+      }
+      return false; // conflicting value rejected
+    }
+    tl.choices[id] = { v: value, t: Date.now(), area: area };
+    if (tl.order.indexOf(id) < 0) tl.order.push(id);
+    commit();
+    return true;
+  }
+
+  // Record one significant event. One entry per event id; repeats are ignored.
+  function recordEvent(id, opts) {
+    if (!knownEvent(id)) return false;
+    const tl = store();
+    if (tl.events[id]) return false;
+    tl.events[id] = { n: 1, t: Date.now() };
+    if (opts && opts.legacy) tl.events[id].legacy = true;
+    commit();
+    return true;
+  }
+
+  // Pull already-existing progress (old saves, or anything set outside the hooks) into the
+  // event log and quest choices. Never changes flags, quests, items, gold or counters.
+  function sync() {
+    const tl = store(); let changed = false;
+    const addEv = id => { if (!tl.events[id]) { tl.events[id] = { n: 1, t: Date.now(), legacy: true }; changed = true; } };
+    const addCh = (id, v) => { if (!tl.choices[id]) { tl.choices[id] = { v: v, t: Date.now(), area: 'legacy', legacy: true }; if (tl.order.indexOf(id) < 0) tl.order.push(id); changed = true; } };
+    if (G.flags.boss1) addEv('guardian_gloomroot_cleansed');
+    if (G.flags.boss2) addEv('guardian_ashenwarden_quelled');
+    if (G.flags.grotto) addEv('grotto_opened');
+    if (G.flags.wellBlessing) addEv('well_blessing');
+    QUEST_IDS.forEach(q => {
+      const st = G.quests && G.quests[q];
+      if (st && (st.s === 'active' || st.s === 'done')) addCh('quest_' + q, 'accepted');
+      if (st && st.s === 'done') addEv('quest_done_' + q);
+    });
+    SEAL_IDS.forEach(s => { if (G.flags['s18_seal_' + s]) addEv('seal_solved_' + s); });
+    if (!tl.started) { tl.started = true; changed = true; }
+    if (changed) { try { commit(); } catch (e) {} }
+    return changed;
+  }
+
+  /* =====================================================================================
+     3. WORLD STATE: derived from choices, events, flags and quests
+     ===================================================================================== */
+  function questState(id) {
+    if (G.quests && G.quests[id] && G.quests[id].s === 'done') return 'done';
+    if (G.quests && G.quests[id] && G.quests[id].s === 'active') return 'active';
+    const c = getChoice('quest_' + id);
+    if (c) return c === 'deferred' ? 'deferred' : 'accepted';
+    return 'none';
+  }
+
+  // One optional line per NPC that reflects the player's recorded choices.
+  function npcExtraLines(id) {
+    const ch = store().choices, wish = ch.well_wish ? ch.well_wish.v : null, stance = ch.vane_stance ? ch.vane_stance.v : null;
+    const late = q => !!(ch['quest_' + q] && ch['quest_' + q].late);
+    const out = [];
+    if (id === 'maren') {
+      if (stance) out.push(STANCES[stance].maren);
+      else if (wish) out.push(MarenWishLine[wish]);
+    } else if (id === 'tobin') {
+      if (late('glow')) out.push('You took your time with my Glowleaf request, but you came back. That is what counts in business.');
+      else if (wish === 'lanterns') out.push('Odd thing: the old Well\'s glow reaches further down the green now. Good for business.');
+    } else if (id === 'pip') {
+      if (late('secret')) out.push('You said "later" to my secret, but you still found the grotto! I knew you could not resist.');
+      else if (wish === 'wind') out.push('The wind at the old Well spins my pinwheel faster now. Did you do that?');
+    } else if (id === 'hask') {
+      if (stance === 'blade') out.push('Maren says you mean to face Orsolo with steel. Make sure your guard is as steady as your promise.');
+      else if (stance === 'words') out.push('Words before steel? Bold. Keep your blade loose anyway.');
+      else if (stance === 'truth') out.push('Truth for a magister. Hm. Bring a shield as well.');
+      else if (stance === 'unsure') out.push('Not knowing is no shame. Just do not walk into a fight before you decide what you are fighting for.');
+      else if (late('trial')) out.push('You put off my Trial once, then came back and finished it. That is the right order for a soldier.');
+    } else if (id === 'sera') {
+      if (wish === 'tide') out.push('The old Well\'s light fell on the water in a way I have only read about. You wished for the lost, did you not?');
+      else if (late('pearls')) out.push('You hesitated before gathering the pearls. Caution is welcome in these ruins.');
+    } else if (id === 'ashe') {
+      if (wish === 'ember') out.push('The old Well\'s flame-coloured glow reached my forge even from here. I think I know what you asked for.');
+      else if (late('embers')) out.push('You left me waiting once. The embers are here now; that is the important thing.');
+    }
+    return out;
+  }
+
+  function affinity() {
+    const tl = store(), scores = {};
+    ENDING_IDS.forEach(id => { scores[id] = 0; });
+    Object.keys(tl.choices).forEach(id => {
+      const row = AFFINITY[id]; if (!row) return;
+      const target = row[tl.choices[id].v]; if (target) scores[target]++;
+    });
+    Object.keys(tl.events).forEach(id => { if (EVENT_AFFINITY[id]) scores[EVENT_AFFINITY[id]]++; });
+    let max = -1; ENDING_IDS.forEach(id => { if (scores[id] > max) max = scores[id]; });
+    const leading = ENDING_IDS.filter(id => scores[id] === max);
+    return { scores: scores, leading: leading, tied: leading.length > 1, max: max };
+  }
+
+  function worldState() {
+    sync();
+    const tl = store(), ch = tl.choices;
+    const wish = ch.well_wish ? ch.well_wish.v : null, stance = ch.vane_stance ? ch.vane_stance.v : null;
+    const W = wish ? WISHES[wish] : null;
+    const b1 = !!G.flags.boss1, b2 = !!G.flags.boss2, glow = questState('glow') === 'done';
+    const quests = {};
+    QUEST_IDS.forEach(q => { const c = ch['quest_' + q]; quests[q] = { state: questState(q), choice: c ? c.v : null, late: !!(c && c.late) }; });
+    const characters = {};
+    ['maren', 'tobin', 'pip', 'hask', 'sera', 'ashe'].forEach(id => {
+      const qid = { maren: 'flicker', tobin: 'glow', pip: 'secret', hask: 'trial', sera: 'pearls', ashe: 'embers' }[id];
+      characters[id] = {
+        quest: quests[qid].state, late: quests[qid].late,
+        knowsWish: !!W && ((id === 'tobin' && wish === 'lanterns') || (id === 'pip' && wish === 'wind') || (id === 'sera' && wish === 'tide') || (id === 'ashe' && wish === 'ember') || (id === 'maren' && !stance)),
+        knowsStance: (id === 'maren' || id === 'hask') && !!stance,
+        reactions: npcExtraLines(id)
+      };
+    });
+    const sealsSolved = SEAL_IDS.filter(s => !!G.flags['s18_seal_' + s]);
+    const aff = affinity();
+    return {
+      version: 1,
+      choices: JSON.parse(JSON.stringify(ch)),
+      events: JSON.parse(JSON.stringify(tl.events)),
+      village: {
+        moodKey: (b1 ? '1' : '0') + (glow ? '1' : '0'), lanternsLit: glow, lanternPalette: W ? W.palette.slice() : S18_LANTERN_PALETTE.slice(),
+        blossoms: b1, banners: b1 ? 'bright' : 'faded', gardens: b1 ? 'grown' : 'young',
+        wellBlessed: !!G.flags.wellBlessing, wish: wish, wishAccent: W ? W.accent : null
+      },
+      wells: { earth: b1 ? 'cleansed' : 'dimmed', fire: b2 ? 'quiet' : 'cold', water: 'sealed', wind: 'far above' },
+      guardians: { gloomroot: b1 ? 'cleansed' : 'restless', ashenwarden: b2 ? 'quelled' : 'roaring' },
+      grottoOpened: !!(G.flags.grotto || tl.events.grotto_opened),
+      quests: quests,
+      characters: characters,
+      locations: { shrineRests: G.flags.s18_rests || 0, sealsSolved: sealsSolved.length, sealsTotal: SEAL_IDS.length, finds: Object.keys(G.flags || {}).filter(k => k.indexOf('s18_f_') === 0).length },
+      affinity: aff
+    };
+  }
+
+  /* =====================================================================================
+     4. TIMELINE ARCHITECTURE: four equal endings, independent snapshots, sequel export
+     ===================================================================================== */
+  function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+  function nextTimelineId(tl, endingId) {
+    let n = tl.timelines.length + 1;
+    const tag = ENDINGS[endingId].sequelTag;
+    while (tl.timelines.some(r => r.timelineId === 'tl_' + String(n).padStart(2, '0') + '_' + tag)) n++;
+    return 'tl_' + String(n).padStart(2, '0') + '_' + tag;
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  // Begin (or fetch) the timeline record for one of the four endings.
+  // Each ending gets its own independent, frozen snapshot; duplicate calls return the same record.
+  function beginTimeline(endingId) {
+    if (!ENDINGS[endingId]) return null;
+    sync();
+    const tl = store();
+    const existing = tl.timelines.find(r => r.ending === endingId);
+    if (existing) return clone(existing);
+    const W = worldState(), E = ENDINGS[endingId];
+    const rec = {
+      timelineId: nextTimelineId(tl, endingId),
+      ending: E.id, endingTitle: E.title, endingIndex: E.index, well: E.well, element: E.element, sequelTag: E.sequelTag,
+      status: 'begun', isBeginning: true, independent: true,
+      schema: 'aetherfall-timeline-v1', saveVersion: 19,
+      createdAt: new Date().toISOString(),
+      choices: clone(tl.choices), choiceOrder: tl.order.slice(), events: clone(tl.events),
+      worldState: clone(W), characters: clone(W.characters),
+      summary: {
+        choiceCount: Object.keys(tl.choices).length, eventCount: Object.keys(tl.events).length,
+        questsDone: QUEST_IDS.filter(q => questState(q) === 'done'), sealsSolved: W.locations.sealsSolved,
+        affinity: W.affinity.scores
+      }
+    };
+    rec.signature = hashStr(E.id + '|' + rec.choiceOrder.join(',') + '|' + rec.choiceOrder.map(k => k + '=' + rec.choices[k].v).join(',') + '|' + Object.keys(rec.events).sort().join(','));
+    tl.timelines.push(rec);
+    if (!tl.activeTimeline) { tl.activeTimeline = rec.timelineId; tl.ending = rec.ending; }
+    commit();
+    return clone(rec);
+  }
+  function timelineFor(endingId) { const r = store().timelines.find(x => x.ending === endingId); return r ? clone(r) : null; }
+
+  // Stable hand-off for a future Aetherfall 2. Every timeline stays separate here.
+  function exportForSequel() {
+    sync();
+    const tl = store();
+    return {
+      schema: 'aetherfall-timeline-v1', game: 'Aetherfall', version: '1.9', stage: 19,
+      exportedAt: new Date().toISOString(),
+      endingReached: tl.ending || null, activeTimeline: tl.activeTimeline || null,
+      endings: ENDING_IDS.slice(), endingsEqual: true,
+      timelines: clone(tl.timelines),
+      choices: clone(tl.choices), choiceOrder: tl.order.slice(), events: clone(tl.events),
+      worldState: worldState()
+    };
+  }
+
+  /* =====================================================================================
+     5. GAMEPLAY HOOKS: well wish, Maren's question, quest responses, events
+     ===================================================================================== */
+  // Wrapping UI.choose lets the base quest offers stay untouched: only the two-button
+  // Accept / Later card for a SCRIPT quest is observed.
+  const prevChoose = UI.choose;
+  UI.choose = function (name, text, opts) {
+    try {
+      if (Array.isArray(opts) && opts.length === 2 && opts[0] && opts[1] && opts[0][0] === 'Accept' && opts[1][0] === 'Later' && typeof SCRIPT !== 'undefined') {
+        const sdef = Object.keys(SCRIPT).map(k => SCRIPT[k]).find(s => s.who === name && s.ask === text);
+        const qid = sdef && sdef.q;
+        if (qid && CHOICE_DEFS['quest_' + qid]) {
+          const a = opts[0][1], l = opts[1][1];
+          opts = [
+            ['Accept', function () { recordChoice('quest_' + qid, 'accepted', { area: G.area }); if (typeof a === 'function') a(); }],
+            ['Later', function () { recordChoice('quest_' + qid, 'deferred', { area: G.area }); if (typeof l === 'function') l(); }]
+          ];
+        }
+      }
+    } catch (e) { /* never block a dialogue because of recording */ }
+    return prevChoose.call(this, name, text, opts);
+  };
+
+  // Stage 19 well wish: shown once, before the existing first blessing flow runs.
+  function openWellWish(scene, o) {
+    UI.choose('The Aether Well', 'The old stones hum as you lean over the bucket. A wish rises in you before you can stop it. What do you ask of the Well?',
+      Object.keys(WISHES).map(k => [WISHES[k].label, () => {
+        recordChoice('well_wish', k, { area: scene.areaId });
+        UI.say('The Aether Well', [WISHES[k].reply], () => { const before = snapProgress(); prevInteract.call(scene, o); afterInteract(scene, before); });
+      }]));
+  }
+
+  // Maren's question about Orsolo Vane: one small story beat after "The First Flicker".
+  const prevTalk = P.talk;
+  function openVaneTalk(scene) {
+    scene.s19Vane = true;
+    UI.say('Elder Maren', ['The spiral eye on the Gloomroot was no accident. Orsolo Vane means to drain every Well to open the Veil Gate.', 'When the Order comes for the Water and the Fire, he may come himself. Ayla... when you face him, what will you hold to?'], () => {
+      UI.choose('Elder Maren', 'What will you hold to when you face Orsolo Vane?', Object.keys(STANCES).map(k => [STANCES[k].label, () => {
+        recordChoice('vane_stance', k, { area: scene.areaId });
+        UI.say('Elder Maren', [STANCES[k].reply], () => { scene.s19Vane = false; prevTalk.call(scene, 'maren'); });
+      }]));
+    });
+  }
+  P.talk = function (id) {
+    if (id === 'maren' && !this.s19Vane && questDone('flicker') && !getChoice('vane_stance')) return openVaneTalk(this);
+    return prevTalk.call(this, id);
+  };
+
+  const prevTurnIn = P.turnIn;
+  P.turnIn = function (id) {
+    const had = !!(G.quests && G.quests[id]);
+    const wasDone = questDone(id);
+    if (had && CHOICE_DEFS['quest_' + id] && !getChoice('quest_' + id)) recordChoice('quest_' + id, 'accepted', { area: this.areaId });
+    const r = prevTurnIn.call(this, id);
+    if (!wasDone && questDone(id)) recordEvent('quest_done_' + id);
+    return r;
+  };
+
+  const prevBossDown = P.bossDown;
+  P.bossDown = function (type) {
+    const r = prevBossDown.call(this, type);
+    recordEvent(type === 'ashenwarden' ? 'guardian_ashenwarden_quelled' : 'guardian_gloomroot_cleansed');
+    return r;
+  };
+
+  function snapProgress() {
+    const seals = {}; SEAL_IDS.forEach(s => { seals[s] = !!G.flags['s18_seal_' + s]; });
+    return { well: !!G.flags.wellBlessing, grotto: !!G.flags.grotto, boss1: !!G.flags.boss1, boss2: !!G.flags.boss2, seals: seals };
+  }
+  function afterInteract(scene, before) {
+    if (!before.well && G.flags.wellBlessing) recordEvent('well_blessing');
+    if (!before.grotto && G.flags.grotto) recordEvent('grotto_opened');
+    if (!before.boss1 && G.flags.boss1) recordEvent('guardian_gloomroot_cleansed');
+    if (!before.boss2 && G.flags.boss2) recordEvent('guardian_ashenwarden_quelled');
+    SEAL_IDS.forEach(s => { const f = 's18_seal_' + s; if (!before.seals[s] && G.flags[f]) recordEvent('seal_solved_' + s); });
+  }
+
+  function tabletLine() {
+    const ch = store().choices, wish = ch.well_wish ? ch.well_wish.v : null, st = ch.vane_stance ? ch.vane_stance.v : null;
+    if (!wish && !st) return null;
+    const bits = [];
+    if (wish) bits.push('a ring of ' + WISHES[wish].tablet + ' light circles the old rim on the Well green');
+    if (st) bits.push('a fresh mark beside it reads "' + STANCES[st].short + '"');
+    return 'Someone has kept the tablet current: ' + bits.join('; ') + '.';
+  }
+
+  const prevInteract = P.interact;
+  P.interact = function (o) {
+    if (!o) return;
+    if (o.kind === 'aetherwell' && !getChoice('well_wish')) return openWellWish(this, o);
+    if (o.kind === 's18plaque') {
+      const lines = (typeof o.lines === 'function' ? o.lines() : o.lines).slice();
+      if (this.areaId === 'village') { const ex = tabletLine(); if (ex) lines.push(ex); }
+      UI.say(o.title, lines);
+      return;
+    }
+    const before = snapProgress();
+    const r = prevInteract.call(this, o);
+    afterInteract(this, before);
+    return r;
+  };
+
+  /* =====================================================================================
+     6. WORLD APPLICATION: dialogue, Well glow, lantern colours, tablet
+     ===================================================================================== */
+  function installLore() {
+    if (typeof LORE === 'undefined') return;
+    Object.keys(LORE).forEach(id => {
+      const L = LORE[id]; if (!L || L.__s19) return;
+      const orig = L.lines;
+      L.lines = function () {
+        const base = orig ? orig.call(L) : [];
+        const ex = npcExtraLines(id);
+        return ex.length ? base.concat([ex[0]]) : base.slice();
+      };
+      L.__s19 = true;
+    });
+  }
+  installLore();
+
+  function applyVillage(scene, force) {
+    if (!scene || scene.areaId !== 'village') return;
+    const ch = store().choices, wish = ch.well_wish ? ch.well_wish.v : null, st = ch.vane_stance ? ch.vane_stance.v : null;
+    const key = (wish || '-') + '|' + (st || '-');
+    let fx = scene.s19Fx;
+    if (!fx || !fx.glow || !fx.glow.active) {
+      fx = scene.s19Fx = { glow: null, motes: [] };
+      fx.glow = scene.add.image(62, 274, 'lf_glow').setBlendMode(ADD).setScale(2.3).setAlpha(0.26).setDepth(263).setVisible(false);
+      for (let i = 0; i < 3; i++) fx.motes.push(scene.add.image(62, 262, 'spark').setBlendMode(ADD).setScale(1.15).setAlpha(0.8).setDepth(264).setVisible(false));
+    }
+    if (!force && scene.s19MoodKey === key) return;
+    scene.s19MoodKey = key;
+    const W = wish ? WISHES[wish] : null;
+    fx.glow.setVisible(!!W); if (W) fx.glow.setTint(W.accent);
+    fx.motes.forEach((m, i) => { m.setVisible(!!W); if (W) m.setTint(i === 1 ? 0xffffff : W.palette[i % W.palette.length]); });
+    const M = scene.s18Mood;
+    if (M && M.lanterns) {
+      const pal = W ? W.palette : S18_LANTERN_PALETTE;
+      M.lanterns.forEach((im, i) => { if (im && im.active) im.setTint(pal[i % pal.length]); });
+    }
+  }
+
+  function updateVillage(scene, time) {
+    if (!scene || scene.areaId !== 'village') return;
+    const fx = scene.s19Fx; if (!fx || !fx.glow || !fx.glow.active || !fx.glow.visible) return;
+    fx.glow.setAlpha(0.2 + 0.08 * Math.sin(time / 700));
+    fx.motes.forEach((m, i) => {
+      if (!m.active) return;
+      const a = time / 1100 + i * 2.094;
+      m.setPosition(62 + Math.cos(a) * (14 + i * 3), 262 + Math.sin(a * 1.3 + i) * 5 - 8).setAlpha(0.55 + 0.35 * Math.sin(time / 300 + i * 2));
+    });
+  }
+
+  const prevCreate = P.create;
+  P.create = function () {
+    this.s19Fx = null; this.s19MoodKey = ''; this.s19Vane = false;
+    prevCreate.call(this);
+    sync();
+    applyVillage(this, true);
+  };
+
+  const prevMood = P.s18ApplyMood;
+  P.s18ApplyMood = function (force) {
+    const r = prevMood.call(this, force);
+    applyVillage(this, force);
+    return r;
+  };
+
+  const prevUpdate = P.update;
+  P.update = function (time, delta) {
+    prevUpdate.call(this, time, delta);
+    updateVillage(this, time);
+  };
+
+  /* =====================================================================================
+     7. INTROSPECTION + PUBLIC API
+     ===================================================================================== */
+  const flow = window.AetherfallFlow;
+  if (flow) {
+    const desc = Object.getOwnPropertyDescriptor(flow, 'state');
+    if (desc && desc.get) {
+      Object.defineProperty(flow, 'state', { configurable: true, get() {
+        const s = desc.get.call(flow), sc = GAME && GAME.scene ? GAME.scene.getScene('Game') : null, tl = store();
+        if (s) {
+          s.stage19 = {
+            choices: Object.keys(tl.choices).length,
+            choiceIds: Object.keys(tl.choices),
+            events: Object.keys(tl.events).length,
+            timelines: tl.timelines.length,
+            activeTimeline: tl.activeTimeline || null,
+            ending: tl.ending || null,
+            villageMoodKey: (sc && sc.s19MoodKey) || '',
+            wellGlow: !!(sc && sc.s19Fx && sc.s19Fx.glow && sc.s19Fx.glow.active && sc.s19Fx.glow.visible),
+            sequence: tl.order.slice()
+          };
+        }
+        return s;
+      } }); }
+    flow.version = '1.9';
+  }
+
+  // Public API. All state is plain data and survives save/load in G.tl.
+  window.AetherfallTimeline = {
+    version: '1.9',
+    schema: 'aetherfall-timeline-v1',
+    choices: CHOICE_DEFS, endings: ENDINGS, endingIds: ENDING_IDS, wishes: WISHES, stances: STANCES,
+    questIds: QUEST_IDS.slice(), sealIds: SEAL_IDS.slice(),
+    getChoice: getChoice, getChoiceRecord: getChoiceRecord, getEvent: getEvent,
+    choicesMap: () => clone(store().choices), eventsMap: () => clone(store().events),
+    recordChoice: recordChoice, recordEvent: recordEvent, sync: sync,
+    worldState: worldState, affinity: affinity, npcExtraLines: npcExtraLines,
+    beginTimeline: beginTimeline, timelineFor: timelineFor, timelines: () => clone(store().timelines),
+    exportForSequel: exportForSequel, normalize: normalizeTl
+  };
+  window.AetherfallStage19 = { version: '1.9', choices: CHOICE_DEFS, endings: ENDING_IDS, wishes: WISHES, stances: STANCES };
+})();
+
+</script>
+<script>
+/* =====================================================================================
+   AETHERFALL - STAGE 20: WORLD CONSEQUENCES & IMMERSION
+   Loaded after Stage 19. Additive only:
+     1. NPC dialogue that reacts to completed quests, defeated guardians and recorded
+        choices, with progress-aware quest epilogues and state barks. Base lines,
+        Stage 18/19 lines and all quest menus/rewards stay untouched.
+     2. Village evolution: hearth smoke, porch light, Well-green flowers, pond lilies
+        and lantern reflections, a festival garland after both guardians, shrine
+        offerings after all quests.
+     3. Location reactions: the cleansed Gloomroot clearing, Sera's reading lamp and
+        tide lilies, Ashe's rekindled forge and warm arch, yard champion pennants.
+     4. Progression-aware signposts (Notice Board, Old Waystone, Sealed Gate, Cold Forge).
+     5. Entrance cleanup: random trees are cleared from doors, paths and cottage fronts.
+   No new region, boss, quest, map, save key, POI, ending trigger or Convergence logic.
+   ===================================================================================== */
+(function () {
+  'use strict';
+  if (window.__aetherfallStage20) return; window.__aetherfallStage20 = true;
+  const P = Game.prototype, ADD = Phaser.BlendModes.ADD, TAU = Math.PI * 2;
+  const questDone = id => !!(G.quests && G.quests[id] && G.quests[id].s === 'done');
+  const QUEST_IDS = ['flicker', 'glow', 'secret', 'trial', 'pearls', 'embers'];
+  const both = () => !!(G.flags && G.flags.boss1 && G.flags.boss2);
+  const allQuests = () => QUEST_IDS.every(questDone);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+  /* ---------- small art helper ---------- */
+  function mkTex(scene, key, w, h, draw) {
+    const T = scene.textures; if (T.exists(key)) return;
+    const c = T.createCanvas(key, w, h), x = c.getContext();
+    x.lineCap = 'round'; x.lineJoin = 'round'; draw(x, w, h); c.refresh();
+  }
+
+  /* =====================================================================================
+     1. NPC WORLD REACTIONS
+     ===================================================================================== */
+  // Progress-aware quest epilogues ("after" lines shown after a quest is finished).
+  const AFTER_REF = {};
+  if (typeof SCRIPT !== 'undefined') Object.keys(SCRIPT).forEach(id => { AFTER_REF[SCRIPT[id].after] = id; });
+
+  function s20After(id) {
+    if (!both()) return null; // below both guardians the base epilogues are still accurate
+    const b2 = !!(G.flags && G.flags.boss2);
+    if (!b2) return null;
+    if (id === 'maren') return ['The forest is calm, the forge is warm, and the lanterns burn steady over the Hollow.', 'Whatever comes next, you will not face it as an apprentice. Rest tonight, Ayla.'];
+    if (id === 'tobin') return ['Bright as noon, thanks to you!', 'With the roads safe, I might even open a second stall by the ruins.'];
+    if (id === 'pip') return ['Tell me every detail someday!', 'And you settled the Ashen Warden too! I am telling everyone at the signpost.'];
+    if (id === 'hask') return ['You swing like a Wellkeeper.', 'I rang the yard bell when word came from the caverns. First time in years.'];
+    if (id === 'sera') return ['The gate still hums. One day, Ayla.', 'Since you quieted the caverns, the water has not been this still. I am writing all of it down.'];
+    if (id === 'ashe') return ['The forge roars warm again. Sit by the coals whenever the road tires you.'];
+    return null;
+  }
+
+  // Replace the displayed quest epilogue when the whole journey has moved on.
+  const prevSay = UI.say;
+  UI.say = function (name, lines, done) {
+    try {
+      const id = AFTER_REF[lines];
+      if (id) { const alt = s20After(id); if (alt) lines = alt; }
+    } catch (e) { /* never block a dialogue */ }
+    return prevSay.call(this, name, lines, done);
+  };
+
+  // One extra contextual line per NPC for the "both guardians / all quests" milestones.
+  function s20LoreLine(id) {
+    const b1 = !!(G.flags && G.flags.boss1), b2 = !!(G.flags && G.flags.boss2), bothB = b1 && b2;
+    if (id === 'maren') {
+      if (allQuests()) return 'You have done a kindness for every soul in the Hollow. That, more than any blade, is what keeps a Well lit.';
+      if (bothB) return 'Gloomroot, then the Ashen Warden. The old stories only ever needed one Wellkeeper for one of them. You have done both.';
+    } else if (id === 'tobin') {
+      if (bothB) return 'Two wells quiet and the roads safe! I have been saving my best stock for customers who come back alive.';
+    } else if (id === 'pip') {
+      if (bothB) return 'I drew a map of everywhere you have been! It goes from the Hollow to the caverns... the paper ran out at the caverns.';
+    } else if (id === 'hask') {
+      if (bothB && questDone('trial')) return 'I rang the yard bell when word came from the caverns. First time in years. The road has never been this quiet.';
+      if (bothB) return 'Two guardians down. I will be honest, Ayla: I did not think the roads would ever be quiet again.';
+    } else if (id === 'sera') {
+      if (questDone('pearls') && b2) return 'The gate still will not open, but the water has not been this still since you quieted the caverns. I am writing all of it down.';
+    } else if (id === 'ashe') {
+      if (questDone('embers') && b2) return 'The forge is hot enough to mend the old bell chain. When you are next in the Training Yard, listen for it.';
+      if (questDone('embers')) return 'The coals catch faster now. There is a small fire in the pit again.';
+    }
+    return null;
+  }
+
+  // Wrap the existing (Stage 18 + Stage 19) lore lines: add one fresh line, never repeat one.
+  if (typeof LORE !== 'undefined') Object.keys(LORE).forEach(id => {
+    const L = LORE[id]; if (!L || L.__s20) return;
+    const prev = L.lines;
+    L.lines = function () {
+      const base = prev ? prev.call(L) : [];
+      const extra = s20LoreLine(id);
+      if (extra) {
+        const key = norm(extra);
+        if (!base.some(l => norm(l) === key)) return base.concat([extra]);
+      }
+      return base.slice();
+    };
+    L.__s20 = true;
+  });
+
+  // State barks that Stage 18 has no rule for (Tobin/Pip after the Warden; Maren after every quest).
+  const BASE_BARKS = new Set([
+    'Ah, Ayla… the lanterns, the lanterns.', 'Mind the thorns out east, dear.', 'Hollow has weathered worse. I think.',
+    'Best prices in the Hollow! Only prices!', 'Potions, tonics, dubious rumours!', 'Psst… oil is short. Prices are not.',
+    'Catch me if you can!', 'Found any secrets yet?', 'Race you to the signpost!',
+    'Halt! …Oh. It’s you.', 'I saw nothing. Nothing at all.', 'Keep to the path, Ayla.',
+    'Fascinating… truly.', 'Mind the water. It remembers.', 'Another pearl? Marvellous.',
+    'Cold… so very cold.', 'The anvil’s been silent too long.', 'Bring me embers, spark.'
+  ]);
+  const S20_BARKS = {
+    maren: [[allQuests, ['Every lantern in the Hollow burns a little steadier tonight.', 'You have given this village more than you know.']]],
+    tobin: [[both, ['Two quiet wells and open roads! Best trade in years!', 'I am saving my finest wares for the Wellkeeper.']]],
+    pip: [[both, ['I am drawing a map of all your adventures! The paper keeps running out!', 'The Warden fell and the caverns are warm! I knew you could do it!']]]
+  };
+  let s20BarkIx = 0;
+  function s20Bark(n, txt, time) {
+    if (!n || !BASE_BARKS.has(txt)) return null;
+    const rules = S20_BARKS[n.id]; if (!rules) return null;
+    for (let i = 0; i < rules.length; i++) {
+      if (rules[i][0]()) { const arr = rules[i][1]; return arr[s20BarkIx++ % arr.length]; }
+    }
+    return null;
+  }
+  const prevNpcSay = P.npcSay;
+  P.npcSay = function (n, txt, time, ms) {
+    const rep = s20Bark(n, txt, time);
+    if (rep) txt = rep;
+    return prevNpcSay.call(this, n, txt, time, ms);
+  };
+
+  /* =====================================================================================
+     2. PROGRESSION-AWARE SIGNS
+     ===================================================================================== */
+  function s20SignLines(title, base) {
+    const b1 = !!(G.flags && G.flags.boss1), b2 = !!(G.flags && G.flags.boss2), glow = questDone('glow');
+    const pearls = questDone('pearls'), embers = questDone('embers');
+    const B = Array.isArray(base) ? base : [];
+    if (title === 'Notice Board') {
+      const l2 = B[1] || 'FOUND: one very large slime-print behind the Warden’s post. Hask denies everything.';
+      if (b2) return ['WELLS QUIET: the Ashen Warden has fallen and the roads are safe. Lumen Hollow thanks its Wellkeeper.',
+        glow ? 'LANTERN WATCH: oil restored. Please trim wicks before midnight.' : l2];
+      if (b1) return ['EAST ROAD OPEN: the thorns have withered. Travelers may now reach the Sunken Ruins and Cinder Caverns.',
+        glow ? 'LANTERN WATCH: oil restored. The square burns bright again.' : 'LANTERN WATCH: oil is short. See Tobin.'];
+      if (glow) return ['LANTERN WATCH: oil restored! Tobin’s lanterns burn through the night. Please trim wicks before midnight.', l2];
+      return null;
+    }
+    if (title === 'Old Waystone') {
+      if (b1) return (b2
+        ? ['East: the Sunken Ruins. South: the Cinder Caverns. The thorns have withered and both ways are open.', 'The forest is quiet now. Even the old roots rest.']
+        : ['East: the Sunken Ruins. South: the Cinder Caverns. The thorns have withered and both ways are open.']);
+      return null;
+    }
+    if (title === 'The Sealed Gate') {
+      const out = B.slice();
+      if (pearls) out.push('Fresh notes in the margin read: "The pearls remembered Water. The gate is listening."');
+      if (b2) out.push('The air here is calm. Whatever the Order wanted, it did not find it in the caverns either.');
+      return out.length > B.length ? out : null;
+    }
+    if (title === 'Cold Forge') {
+      if (embers && b2) return ['The forge burns bright again. Coals crack and pop, and sparks drift toward the Emberglass Arch.'];
+      if (embers) return ['The anvil glows with a small steady fire. Coals crack and pop, and the chamber feels warmer.'];
+      if (b2) return ['The anvil is warm again, though the pit of coals still waits for a forgekeeper’s hand.'];
+      return null;
+    }
+    return null;
+  }
+
+  /* =====================================================================================
+     3. WORLD ART + SCENE EVOLUTION
+     ===================================================================================== */
+  function buildArt(scene) {
+    mkTex(scene, 's20_bloom', 10, 12, (x) => { // tiny ground flower, near-white petals so a tint carries the colour
+      x.strokeStyle = '#3f7f4a'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(5, 11); x.quadraticCurveTo(4.4, 8, 5, 6); x.stroke();
+      x.fillStyle = '#4f9a56'; x.beginPath(); x.ellipse(3.2, 8.4, 2.1, 1.1, -0.5, 0, TAU); x.fill(); x.beginPath(); x.ellipse(6.9, 9.2, 2, 1, 0.45, 0, TAU); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.96)'; [[5, 2.4], [7.4, 4], [5, 5.6], [2.6, 4]].forEach(([px, py]) => { x.beginPath(); x.arc(px, py, 2, 0, TAU); x.fill(); });
+      x.fillStyle = '#ffe6a0'; x.beginPath(); x.arc(5, 4, 1.3, 0, TAU); x.fill();
+    });
+    mkTex(scene, 's20_bunting', 12, 12, (x) => { // small triangular festival pennant (tinted per flag)
+      x.fillStyle = 'rgba(255,255,255,.97)'; x.beginPath(); x.moveTo(1, 0); x.lineTo(11, 0); x.lineTo(6, 10.5); x.closePath(); x.fill();
+      x.fillStyle = 'rgba(120,90,60,.22)'; x.beginPath(); x.moveTo(1, 0); x.lineTo(6, 10.5); x.lineTo(6, 0); x.closePath(); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(0.5, 0, 11, 1.4);
+    });
+    mkTex(scene, 's20_lily', 18, 12, (x) => { // floating lily pad with a pale blossom
+      x.fillStyle = '#3e8650'; x.beginPath(); x.ellipse(9, 8, 8, 3.2, 0, 0.25, TAU - 0.2); x.lineTo(9, 8); x.closePath(); x.fill();
+      x.fillStyle = '#6fb56e'; x.beginPath(); x.ellipse(7.4, 6.8, 4.4, 1.5, 0, 0, TAU); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.97)'; [[9, 4.6, 2.4], [6.6, 5.8, 2], [11.4, 5.8, 2], [9, 7, 2]].forEach(([px, py, r]) => { x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill(); });
+      x.fillStyle = '#ffe08a'; x.beginPath(); x.arc(9, 5.7, 1.5, 0, TAU); x.fill();
+    });
+    mkTex(scene, 's20_flame', 14, 20, (x) => { // small forge flame
+      x.fillStyle = '#ff7a2a'; x.beginPath(); x.moveTo(7, 1); x.quadraticCurveTo(13, 8, 11.4, 14); x.quadraticCurveTo(10.4, 18.6, 7, 19); x.quadraticCurveTo(3.6, 18.6, 2.6, 14); x.quadraticCurveTo(1.4, 9.4, 5.2, 6.2); x.quadraticCurveTo(5.4, 3.8, 7, 1); x.closePath(); x.fill();
+      x.fillStyle = '#ffb347'; x.beginPath(); x.moveTo(7.2, 6); x.quadraticCurveTo(10.8, 11, 9.4, 15); x.quadraticCurveTo(8.6, 18, 7, 18.4); x.quadraticCurveTo(5, 17.6, 4.8, 14.4); x.quadraticCurveTo(4.8, 10.6, 7.2, 6); x.closePath(); x.fill();
+      x.fillStyle = '#ffe6a0'; x.beginPath(); x.ellipse(7, 14.6, 2, 3.2, 0, 0, TAU); x.fill();
+    });
+    mkTex(scene, 's20_lamp', 18, 34, (x) => { // small scholarly lamp post with a warm hanging lantern
+      x.fillStyle = 'rgba(10,16,20,.3)'; x.beginPath(); x.ellipse(9, 32, 7, 2.2, 0, 0, TAU); x.fill();
+      x.fillStyle = '#3a3a44'; x.fillRect(8, 11, 2.4, 21); x.fillStyle = '#666a78'; x.fillRect(8.6, 12, 0.9, 19);
+      x.fillStyle = '#40414f'; x.fillRect(5, 30, 8, 2.4);
+      x.strokeStyle = '#40414f'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(9, 11); x.lineTo(13, 8); x.stroke();
+      x.fillStyle = '#ffd77b'; x.beginPath(); x.roundRect ? x.roundRect(10.2, 8.4, 6.4, 8, 1.6) : x.rect(10.2, 8.4, 6.4, 8); x.fill();
+      x.fillStyle = '#fff3c4'; x.fillRect(11.6, 9.8, 2.4, 4.6);
+      x.fillStyle = '#40414f'; x.fillRect(9.6, 6.4, 7.6, 2); x.fillRect(9.6, 16.4, 7.6, 1.6);
+    });
+  }
+
+  function addImg(scene, x, y, key, o) {
+    o = o || {};
+    const im = scene.add.image(x, y, key).setOrigin(o.ox === undefined ? 0.5 : o.ox, o.oy === undefined ? 0.9 : o.oy).setDepth(o.depth === undefined ? y : o.depth);
+    if (o.tint !== undefined) im.setTint(o.tint);
+    if (o.scale !== undefined) im.setScale(o.scale);
+    if (o.alpha !== undefined) im.setAlpha(o.alpha);
+    if (o.add) im.setBlendMode(ADD);
+    if (o.hidden) im.setVisible(false);
+    return im;
+  }
+
+  // Clear random trees from doors, walks, cottage fronts and key village spaces.
+  function clearEntrances(scene) {
+    const a = scene.area; if (!a || !scene.treeL || !scene.trees) return 0;
+    const rects = [];
+    (a.doors || []).forEach(d => rects.push([d.x - d.w / 2 - 30, d.y - d.h / 2 - 30, d.w + 60, d.h + 60]));
+    if (scene.areaId === 'village') {
+      rects.push([0, 243, 800, 38]);            // central east-west path
+      rects.push([381, 262, 38, 276]);          // path to the south gate
+      rects.push([185, 184, 30, 84]);           // spur to the first cottage
+      rects.push([605, 158, 30, 108]);          // spur to the second cottage
+      rects.push([166, 403, 236, 34]);          // spur to the third cottage
+      [[200, 150], [620, 130], [170, 380]].forEach(h => rects.push([h[0] - 44, h[1] - 12, 88, 104])); // cottage fronts
+      rects.push([16, 246, 92, 68]);            // Aether Well green
+      rects.push([504, 392, 166, 84]);          // pond and its bank
+      rects.push([292, 290, 216, 50]);          // shrine square
+    } else if (scene.areaId === 'yard') {
+      // keep the arena entrance standards clear of random trees
+      [[352, 150], [448, 150], [322, 150], [478, 150]].forEach(p => rects.push([p[0] - 22, p[1] - 34, 44, 46]));
+    }
+    let removed = 0;
+    (scene.treeL || []).forEach(tr => {
+      if (!tr || !tr.t) return;
+      const x = tr.t.x, y = tr.t.y;
+      if (rects.some(r => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3])) {
+        scene.trees.remove(tr.t, true, true); tr.dead = true; removed++;
+      }
+    });
+    scene.treeL = (scene.treeL || []).filter(tr => tr && !tr.dead);
+    scene.s20TreesCleared = removed;
+    return removed;
+  }
+
+  /* ---------- build per-area evolution objects ---------- */
+  function buildScene(scene) {
+    buildArt(scene);
+    const id = scene.areaId;
+    const S = scene.s20 = { area: id, key: '', count: { smoke: 0, forestMotes: 0, embers: 0 } };
+    const top = scene.add.image ? scene : null; // (keeps the reference tidy for minifiers)
+    if (id === 'village') {
+      const V = S.v = { wellFlowers: [], pondLilies: [], pondGlints: [], garland: [], rope: null, shrineFlowers: [], doorGlow: [] };
+      // flowers around the Aether Well green (after the Gloomroot falls)
+      [[92, 287, 0xffd27a], [86, 297, 0xffe6a8], [72, 303, 0xffb8d1], [52, 303, 0xffffff], [38, 297, 0xffe6a8], [32, 287, 0xffd27a]].forEach(([x, y, tint]) => {
+        V.wellFlowers.push(addImg(scene, x, y, 's20_bloom', { tint, hidden: true }));
+      });
+      // pond blossoms after the forest is cleansed, warm lantern reflections after the Warden falls
+      [[558, 428, 0xdff4ff], [604, 420, 0xffffff], [616, 444, 0xffe6f0]].forEach(([x, y, tint]) => {
+        V.pondLilies.push(addImg(scene, x, y, 's20_lily', { oy: 0.8, depth: 2.08, tint, hidden: true }));
+      });
+      [[552, 436], [590, 416], [626, 438], [576, 446], [606, 450]].forEach(([x, y], i) => {
+        const im = addImg(scene, x, y, 'spark', { ox: 0.5, oy: 0.5, depth: 2.12, scale: 0.9, alpha: 0.7, tint: 0xffe6a8, add: true, hidden: true });
+        scene.tweens.add({ targets: im, alpha: 0.25, scale: 1.25, duration: 1100 + i * 160, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        V.pondGlints.push(im);
+      });
+      // festival garland between the two central lamp posts (after both guardians)
+      const rope = scene.add.graphics().setDepth(289);
+      V.rope = rope;
+      const pal = [0xffd27a, 0xb84a3e, 0x4f7fb0, 0xa8f0c0, 0xffb8d1, 0xffe6a8, 0x4f7fb0, 0xb84a3e, 0xffd27a];
+      for (let i = 0; i < 9; i++) {
+        const t = (i + 0.5) / 9, x = 332 + t * 138, y = 252 + Math.sin(t * Math.PI) * 10;
+        const im = addImg(scene, x, y, 's20_bunting', { oy: 0, depth: 289.2, tint: pal[i], hidden: true });
+        scene.tweens.add({ targets: im, angle: 4, duration: 900 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        V.garland.push(im);
+      }
+      // thank-offering flowers at the village shrine once every request in the Hollow is answered
+      [[384, 297, 0xffd27a], [400, 301, 0xffb8d1], [416, 297, 0xffffff]].forEach(([x, y, tint]) => {
+        V.shrineFlowers.push(addImg(scene, x, y, 's20_bloom', { tint, hidden: true }));
+      });
+      // warm porch light on each cottage once oil is restored (stronger after the Warden)
+      (scene.area.houses || []).forEach(h => {
+        const gl = addImg(scene, h[0], h[1] + 16, 'lf_glow', { ox: 0.5, oy: 0.5, depth: h[1] + 2, scale: 2.0, alpha: 0.11, tint: 0xffc46a, add: true, hidden: true });
+        V.doorGlow.push(gl);
+      });
+      // hearth smoke from the cottage chimneys
+      scene.time.addEvent({ delay: 280, loop: true, callback: () => {
+        if (!scene.sys.isActive || !scene.sys.isActive() || scene.areaId !== 'village') return;
+        const lit = questDone('glow') || !!G.flags.boss2; if (!lit) return;
+        if ((scene.fxp || []).length > 110) return;
+        const v = scene.cameras.main.worldView, heavy = !!G.flags.boss2;
+        (scene.area.houses || []).forEach(h => {
+          const cx = h[0] + 24, cy = h[1] - 38;
+          if (cx < v.x - 30 || cx > v.right + 30 || cy < v.y - 20 || cy > v.bottom + 30) return;
+          if (Math.random() > (heavy ? 0.34 : 0.2)) return;
+          scene.addFx({ x: cx + rnd(-3, 3), y: cy + rnd(-2, 2), tex: 'lf_soft', tint: heavy ? 0xded6cb : 0xc4c4c4, vx: rnd(5, 11), vy: -rnd(10, 18), sway: 6, swf: 0.002, life: rnd(2600, 4200), s0: 0.26, s1: heavy ? 1.05 : 0.85, a0: heavy ? 0.25 : 0.17, a1: 0, d: h[1] + 2 });
+          S.count.smoke++;
+        });
+      } });
+    } else if (id === 'forest') {
+      const F = S.f = { flowers: [], halo: null };
+      // flowers and soft green air return to the old Gloomroot clearing
+      [[930, 480, 0xffffff], [962, 580, 0xffd0e0], [1020, 452, 0xfff0a8], [1070, 565, 0xffffff], [1046, 485, 0xdff8ff], [982, 596, 0xfff0a8]].forEach(([x, y, tint]) => {
+        F.flowers.push(addImg(scene, x, y, 's20_bloom', { tint, hidden: true }));
+      });
+      F.halo = addImg(scene, 1000, 508, 'lf_glow', { ox: 0.5, oy: 0.5, depth: 2.2, scale: 4.2, alpha: 0.1, tint: 0xa8f0c0, add: true, hidden: true });
+      scene.tweens.add({ targets: F.halo, alpha: 0.045, scale: 5.0, duration: 3600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      scene.time.addEvent({ delay: 950, loop: true, callback: () => {
+        if (!scene.sys.isActive || !scene.sys.isActive() || scene.areaId !== 'forest' || !G.flags.boss1) return;
+        if ((scene.fxp || []).length > 110) return;
+        const v = scene.cameras.main.worldView;
+        if (1000 < v.x - 80 || 1000 > v.right + 80) return;
+        scene.addFx({ x: 1000 + rnd(-78, 78), y: 520 + rnd(-52, 46), tex: 'lf_petal', tint: Phaser.Utils.Array.GetRandom([0xc8ffd8, 0xffffff, 0xfff0b0]), vy: rnd(6, 14), vx: rnd(4, 12), sway: 8, swf: 0.003, life: rnd(2200, 3600), a0: 0.85, a1: 0, rot: rnd(-1.6, 1.6), d: 897 });
+        S.count.forestMotes++;
+      } });
+    } else if (id === 'ruins') {
+      const R = S.r = { lamp: [], lilies: [] };
+      // Sera's reading lamp after the Tide Pearls are delivered
+      R.lamp.push(addImg(scene, 156, 348, 's20_lamp', { tint: 0xffffff, alpha: 0.98, hidden: true }));
+      const lg = addImg(scene, 167, 338, 'lf_glow', { ox: 0.5, oy: 0.5, depth: 349, scale: 1.5, alpha: 0.26, tint: 0xffd27a, add: true, hidden: true });
+      scene.tweens.add({ targets: lg, alpha: 0.17, scale: 1.3, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      R.lamp.push(lg);
+      // pale tide lilies open on the still pools after the Warden is quelled
+      [[716, 130, 0xbfe8ff], [752, 124, 0xffffff], [764, 140, 0xbfe8ff], [264, 558, 0xffffff], [296, 552, 0xbfe8ff], [310, 566, 0xffffff]].forEach(([x, y, tint]) => {
+        R.lilies.push(addImg(scene, x, y, 's20_lily', { oy: 0.8, depth: 2.62, tint, hidden: true }));
+      });
+    } else if (id === 'caves') {
+      const C = S.c = { forge: [], archHalo: null };
+      const fl = addImg(scene, 458, 238, 's20_flame', { alpha: 0.96, hidden: true });
+      scene.tweens.add({ targets: fl, scaleY: 1.07, alpha: 0.82, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const fg = addImg(scene, 458, 230, 'lf_glow', { ox: 0.5, oy: 0.5, depth: 238.1, scale: 1.6, alpha: 0.32, tint: 0xff9a3a, add: true, hidden: true });
+      scene.tweens.add({ targets: fg, alpha: 0.22, scale: 1.4, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      C.forge.push(fl, fg);
+      C.archHalo = addImg(scene, 880, 258, 'lf_glow', { ox: 0.5, oy: 0.5, depth: 284, scale: 2.4, alpha: 0.16, tint: 0xffb36a, add: true, hidden: true });
+      scene.tweens.add({ targets: C.archHalo, alpha: 0.08, scale: 2.8, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      scene.time.addEvent({ delay: 620, loop: true, callback: () => {
+        if (!scene.sys.isActive || !scene.sys.isActive() || scene.areaId !== 'caves' || !questDone('embers')) return;
+        if ((scene.fxp || []).length > 110) return;
+        const v = scene.cameras.main.worldView;
+        const forgeNear = 458 > v.x - 30 && 458 < v.right + 30, archNear = G.flags.boss2 && 880 > v.x - 60 && 880 < v.right + 60;
+        if (!forgeNear && !archNear) return;
+        const useArch = archNear && (!forgeNear || Math.random() < 0.4);
+        const x = useArch ? 880 + rnd(-14, 14) : 458 + rnd(-7, 7), y = useArch ? rnd(268, 292) : rnd(226, 236);
+        scene.addFx({ x, y, tex: 'spark', tint: Phaser.Utils.Array.GetRandom([0xffb347, 0xffd27a, 0xff8a3a]), vx: rnd(-4, 6), vy: -rnd(10, 22), sway: 5, swf: 0.003, life: rnd(900, 1600), s0: 1.1, s1: 0.25, a0: 0.9, a1: 0, d: 897 });
+        S.count.embers++;
+      } });
+    } else if (id === 'yard') {
+      const Y = S.y = { trial: [], boss2: [] };
+      // champion pennants after Hask's Trial, and two more once the Warden falls.
+      // They stand in the visible arena entrance below the top HUD row, flanking the central path.
+      [[352, 0xffd27a], [448, 0xffd27a]].forEach(([x, col], i) => {
+        const y = 150, im = addImg(scene, x, y, 's18_banner', { oy: 1, depth: y + 0.3 + i * 0.01, tint: col, hidden: true });
+        scene.tweens.add({ targets: im, angle: 5, duration: 860 + i * 140, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        Y.trial.push(im);
+      });
+      [[322, 0xb84a3e], [478, 0xb84a3e]].forEach(([x, col], i) => {
+        const y = 150, im = addImg(scene, x, y, 's18_banner', { oy: 1, depth: y + 0.3 + i * 0.01, tint: col, hidden: true });
+        scene.tweens.add({ targets: im, angle: 5, duration: 980 + i * 130, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        Y.boss2.push(im);
+      });
+    }
+    clearEntrances(scene);
+  }
+
+  /* ---------- key + live application ---------- */
+  function areaKey(scene) {
+    const b1 = !!G.flags.boss1, b2 = !!G.flags.boss2;
+    switch (scene.areaId) {
+      case 'village': return (b1 ? '1' : '0') + (b2 ? '1' : '0') + (questDone('glow') ? '1' : '0') + (allQuests() ? '1' : '0');
+      case 'forest': return b1 ? '1' : '0';
+      case 'ruins': return (questDone('pearls') ? '1' : '0') + (b2 ? '1' : '0');
+      case 'caves': return (questDone('embers') ? '1' : '0') + (b2 ? '1' : '0');
+      case 'yard': return (questDone('trial') ? '1' : '0') + (b2 ? '1' : '0');
+    }
+    return '';
+  }
+
+  function applyScene(scene, force) {
+    const S = scene && scene.s20; if (!S) return;
+    const key = areaKey(scene); if (!force && key === S.key) return;
+    S.key = key;
+    const b1 = !!G.flags.boss1, b2 = !!G.flags.boss2, glow = questDone('glow');
+    if (scene.areaId === 'village' && S.v) {
+      const V = S.v, show = (arr, on) => arr.forEach(im => { if (im && im.active) im.setVisible(!!on); });
+      show(V.wellFlowers, b1);
+      show(V.pondLilies, b1);
+      show(V.pondGlints, b2);
+      show(V.garland, b1 && b2);
+      show(V.shrineFlowers, allQuests());
+      const mid = 252 + Math.sin(0.5 * Math.PI) * 10;
+      if (V.rope) {
+        V.rope.clear();
+        if (b1 && b2) {
+          V.rope.lineStyle(1.3, 0x5a4632, 0.85);
+          V.rope.beginPath();
+          for (let i = 0; i <= 12; i++) { const t = i / 12, x = 332 + t * 138, y = 252 + Math.sin(t * Math.PI) * 10; if (i === 0) V.rope.moveTo(x, y); else V.rope.lineTo(x, y); }
+          V.rope.strokePath();
+        }
+      }
+      V.doorGlow.forEach(im => { if (!im || !im.active) return; im.setVisible(glow || b2); im.setAlpha(b2 ? 0.17 : 0.11); });
+    } else if (scene.areaId === 'forest' && S.f) {
+      S.f.flowers.forEach(im => { if (im && im.active) im.setVisible(b1); });
+      if (S.f.halo && S.f.halo.active) S.f.halo.setVisible(b1);
+    } else if (scene.areaId === 'ruins' && S.r) {
+      S.r.lamp.forEach(im => { if (im && im.active) im.setVisible(questDone('pearls')); });
+      S.r.lilies.forEach(im => { if (im && im.active) im.setVisible(b2); });
+    } else if (scene.areaId === 'caves' && S.c) {
+      S.c.forge.forEach(im => { if (im && im.active) im.setVisible(questDone('embers')); });
+      if (S.c.archHalo && S.c.archHalo.active) S.c.archHalo.setVisible(b2);
+    } else if (scene.areaId === 'yard' && S.y) {
+      S.y.trial.forEach(im => { if (im && im.active) im.setVisible(questDone('trial')); });
+      S.y.boss2.forEach(im => { if (im && im.active) im.setVisible(b2); });
+    }
+  }
+
+  /* ---------- hooks ---------- */
+  const prevCreate = P.create;
+  P.create = function () {
+    this.s20 = null; this.s20Next = 0;
+    prevCreate.call(this);
+    buildScene(this);
+    applyScene(this, true);
+  };
+
+  const prevMood = P.s18ApplyMood;
+  P.s18ApplyMood = function (force) {
+    const r = prevMood.call(this, force);
+    if (this.s20) applyScene(this, force);
+    return r;
+  };
+
+  const prevUpdate = P.update;
+  P.update = function (time, delta) {
+    prevUpdate.call(this, time, delta);
+    if (this.s20 && time > (this.s20Next || 0)) { this.s20Next = time + 350; applyScene(this, false); }
+  };
+
+  const prevInteract = P.interact;
+  P.interact = function (o) {
+    if (o && o.kind === 'sign') {
+      const lines = s20SignLines(o.title, o.lines);
+      if (lines) { UI.say(o.title, lines); return; }
+    }
+    return prevInteract.call(this, o);
+  };
+
+  /* =====================================================================================
+     4. INTROSPECTION + PUBLIC INFO
+     ===================================================================================== */
+  function visibleCount(arr) { return (arr || []).filter(im => im && im.active && im.visible).length; }
+  function describe(scene) {
+    const S = scene && scene.s20; if (!S) return null;
+    const out = { area: S.area, key: S.key, treesCleared: scene.s20TreesCleared || 0, counters: Object.assign({}, S.count) };
+    if (S.v) out.village = { wellFlowers: visibleCount(S.v.wellFlowers), pondLilies: visibleCount(S.v.pondLilies), pondGlints: visibleCount(S.v.pondGlints), garland: visibleCount(S.v.garland), garlandRope: !!(S.v.rope && S.v.rope.commandBuffer && S.v.rope.commandBuffer.length), shrineFlowers: visibleCount(S.v.shrineFlowers), doorGlow: visibleCount(S.v.doorGlow), doorGlowAlpha: S.v.doorGlow[0] ? S.v.doorGlow[0].alpha : 0 };
+    if (S.f) out.forest = { flowers: visibleCount(S.f.flowers), halo: !!(S.f.halo && S.f.halo.visible) };
+    if (S.r) out.ruins = { lamp: visibleCount(S.r.lamp), lilies: visibleCount(S.r.lilies) };
+    if (S.c) out.caves = { forge: visibleCount(S.c.forge), archHalo: !!(S.c.archHalo && S.c.archHalo.visible) };
+    if (S.y) out.yard = { trial: visibleCount(S.y.trial), boss2: visibleCount(S.y.boss2) };
+    return out;
+  }
+
+  const flow = window.AetherfallFlow;
+  if (flow) {
+    const desc = Object.getOwnPropertyDescriptor(flow, 'state');
+    if (desc && desc.get) {
+      Object.defineProperty(flow, 'state', { configurable: true, get() {
+        const s = desc.get.call(flow), sc = GAME && GAME.scene ? GAME.scene.getScene('Game') : null;
+        if (s && sc) {
+          s.stage20 = describe(sc);
+          s.stage20.timelineIntact = !!(window.AetherfallTimeline && window.AetherfallTimeline.exportForSequel && window.AetherfallTimeline.endingIds && window.AetherfallTimeline.endingIds.length === 4);
+        }
+        return s;
+      } }); }
+    flow.version = '2.0';
+  }
+
+  window.AetherfallStage20 = {
+    version: '2.0',
+    signs: ['Notice Board', 'Old Waystone', 'The Sealed Gate', 'Cold Forge'],
+    describe: describe, signLines: s20SignLines, loreLine: s20LoreLine, afterLines: s20After,
+    areaKey: areaKey,
+    features: ['village evolution', 'location reactions', 'progress-aware signs', 'dynamic quest epilogues', 'state barks', 'entrance tree cleanup']
+  };
+})();
+
+</script>
 </body>
 </html>

@@ -1,0 +1,111 @@
+{
+ "maren": {
+  "q": "flicker",
+  "who": "Elder Maren",
+  "ask": "Will you go to Whisperwood, Ayla?",
+  "offer": [
+   "Ayla. The Earth Well beneath Whisperwood has gone dark, and the forest is rotting around it.",
+   "Its guardian, the Gloomroot, once sheltered travelers. Something has twisted it. Wind cuts rot - strip its bark and the sickness may let go.",
+   "Take the east gate. Rest at the shrines, and learn which element your foes fear."
+  ],
+  "active": [
+   "The east gate leads to Whisperwood. Shrines heal you and remember your journey."
+  ],
+  "done": [
+   "You carry the Earthheart Shard! The rot is gone... but look at the bark, Ayla. That spiral eye is the mark of the Veil Order.",
+   "Magister Orsolo Vane drains the wells. They say he lost a daughter to the Drowning Tide and means to open the Veil Gate to bring her back. His grief is real - his cure would end the world.",
+   "This was only the first flicker. The Sunken Ruins call next."
+  ],
+  "after": [
+   "The wells still dim. When you are ready, the Sunken Ruins lie beyond the forest. (A later chapter.)"
+  ]
+ },
+ "tobin": {
+  "q": "glow",
+  "who": "Tobin",
+  "ask": "Fetch three Glowleaves?",
+  "offer": [
+   "My lantern oil ran dry, and Glowleaves from Whisperwood burn bright enough to replace it. Fetch me three?"
+  ],
+  "active": [
+   "Three Glowleaves, friend. They glimmer green among the trees."
+  ],
+  "done": [
+   "Marvelous! Light for the whole market. Here, a little something."
+  ],
+  "after": [
+   "Bright as noon, thanks to you!"
+  ]
+ },
+ "pip": {
+  "q": "secret",
+  "who": "Pip",
+  "ask": "Will you look?",
+  "offer": [
+   "Shh! I saw sparks near the cliff in Whisperwood - a cave behind thick vines! I'm too scared to go."
+  ],
+  "active": [
+   "Vines hate fire. Switch to Fire and use the vines."
+  ],
+  "done": [
+   "You found it?! You're the bravest! Take this for the story."
+  ],
+  "after": [
+   "Tell me every detail someday!"
+  ]
+ },
+ "sera": {
+  "q": "pearls",
+  "who": "Archivist Sera",
+  "ask": "Will you gather three Tide Pearls?",
+  "offer": [
+   "The Water Well sleeps beneath these ruins, and its gate will not open. But the pearls scattered by the pools still remember its song.",
+   "Bring me three Tide Pearls and I can learn what the Veil Order did here."
+  ],
+  "active": [
+   "Pearls glimmer near the pools. Water-spawn hate stone: Earth will serve you well here."
+  ],
+  "done": [
+   "Three pearls... and fresh scrapes on the gate. The Order was here before you.",
+   "Take this charm. The Deep will not take what I own."
+  ],
+  "after": [
+   "The gate still hums. One day, Ayla."
+  ]
+ },
+ "ashe": {
+  "q": "embers",
+  "who": "Ashe the Forgekeeper",
+  "ask": "Will you bring three Emberstones?",
+  "offer": [
+   "The Cinder Well went cold on the longest night, and my forge went with it.",
+   "Three Emberstones from the glowing cracks would let me light one small fire. Fire-spawn fear Water, so bring a Tidal Wave."
+  ],
+  "active": [
+   "Emberstones lie in the cracks near the lava pools. Mind the Brute."
+  ],
+  "done": [
+   "Warm again! Take this helm. I forged it for the next Wellkeeper. I always hoped there would be one."
+  ],
+  "after": [
+   "The forge burns small, but it burns. Thank you."
+  ]
+ },
+ "hask": {
+  "q": "trial",
+  "who": "Warden Hask",
+  "ask": "Take the Trial?",
+  "offer": [
+   "Hmph. Whisperwood is no stroll. Prove you can fight: defeat six foes, anywhere. The yard south of here has plenty."
+  ],
+  "active": [
+   "Six foes. The Training Yard's gate is south of the village. Wave after wave."
+  ],
+  "done": [
+   "Six down. Not bad. Take my coin."
+  ],
+  "after": [
+   "You swing like a Wellkeeper. Almost."
+  ]
+ }
+}
