@@ -236,8 +236,9 @@ func tex(key: String) -> Texture2D:
 		return _tex_cache[key]
 	var path := TEX_DIR + key + ".png"
 	var t: Texture2D = null
-	if ResourceLoader.exists(path):
-		t = load(path)
+	# ResourceLoader.exists can be unreliable on some platforms (e.g. Android exports),
+	# so attempt a direct load even when exists() returns false.
+	t = load(path)
 	_tex_cache[key] = t
 	return t
 
@@ -249,8 +250,7 @@ func skin_tex(armor: String, key: String) -> Texture2D:
 		return _tex_cache[ck]
 	var path := TEX_DIR + "skins/" + armor + "/" + key + ".png"
 	var t: Texture2D = null
-	if ResourceLoader.exists(path):
-		t = load(path)
+	t = load(path)
 	_tex_cache[ck] = t
 	return t
 

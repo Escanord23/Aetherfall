@@ -143,6 +143,8 @@ func _setup_nodes() -> void:
 	add_child(shadow)
 	sprite = Sprite2D.new()
 	sprite.scale = Vector2(base_scale, base_scale) if not boss else Vector2(base_scale, base_scale)
+	if boss:
+		sprite.z_index = 10
 	add_child(sprite)
 	_play("idle", true)
 
@@ -204,6 +206,12 @@ func _apply_frame() -> void:
 		var frs: Dictionary = Data.gl_fr if type == "gloomroot" else Data.wd_fr
 		if frs.has(k):
 			arr = Data.boss_frame_list(type, _mood(), k)
+		if arr.is_empty():
+			# Fallback for platforms where boss frames failed to load.
+			var fallback := "gl_m1_idle_0" if type == "gloomroot" else "wd_m1_idle_0"
+			var tf := Data.tex(fallback)
+			if tf != null:
+				arr = [tf]
 	else:
 		if frames.has(anim_kind):
 			arr = frames[anim_kind]
