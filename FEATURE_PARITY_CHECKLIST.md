@@ -119,7 +119,7 @@ Status legend: DONE = implemented and exercised; PARTIAL = implemented but unexe
 - Boss animated frames: DONE
 - Environmental effects (blossoms, petals, lamps): DONE
 - Lighting/shadows: PARTIAL (basic)
-- Weapon attachment/equipment positioning: PARTIAL (sprites swap by armor, weapon not visually attached)
+- Weapon attachment/equipment positioning: PARTIAL (sprites swap by armor; held weapon now attaches per direction in Stage 21)
 
 ## Summary of remaining work
 1. Exercise untested features in desktop window: Ashen Warden fight, quest turn-ins (glow/secret/trial/pearls/embers), locked-chest element checks, grotto vines, shrine rest.

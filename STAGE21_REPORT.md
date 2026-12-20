@@ -21,6 +21,12 @@ Stage 21 applied targeted code-level polish to the existing Godot 4.3 project wi
 - Godot headless --quit-after 10: exit 0, no errors.
 - APK signed and verified.
 
+## Repository cleanup
+- Removed godot/.godot/ cache files from Git tracking and added godot/.godot/ to .gitignore.
+- Removed duplicate APK files; kept godot/build/Aetherfall.apk as the testing APK.
+- Updated FEATURE_PARITY_CHECKLIST.md weapon attachment status.
+- Verified Godot project imports and runs (exit 0).
+
 ## Deliverables
 - Updated Godot project: godot/
 - Updated APK: godot/build/Aetherfall.apk (also Aetherfall.apk, apk-site/assets/Aetherfall.apk)

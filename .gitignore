@@ -23,3 +23,6 @@ Aetherfall.apk.idsig
 
 # Test screenshots
 build/apk/*.png
+
+# Godot editor cache and imported assets
+godot/.godot/
