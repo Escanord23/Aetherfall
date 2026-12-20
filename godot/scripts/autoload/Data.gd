@@ -257,7 +257,7 @@ func skin_tex(armor: String, key: String) -> Texture2D:
 func frame_list(prefix: String, count: int) -> Array:
 	var out: Array = []
 	for i in count:
-		var key := prefix if i == 0 else prefix + "_" + str(i)
+		var key := prefix + str(i)
 		var t := tex(key)
 		if t != null:
 			out.append(t)

@@ -472,7 +472,7 @@ func _build_s18_pois() -> void:
 	for fd in Data.finds.get(area_id, []):
 		if State.data["flags"].get("s18_f_" + str(fd["id"]), false):
 			continue
-		var fs := _add_sprite(ents, "s18_glint", float(fd["x"]), float(fd["y"]))
+		var fs := _add_sprite(ents, "s16_glint", float(fd["x"]), float(fd["y"]))
 		if fs != null:
 			fs.modulate.a = 0.25
 		pois.append({"kind": "find", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "shown": false, "label": str(fd["label"])})
@@ -621,8 +621,8 @@ func _build_dressing() -> void:
 				_add_sprite(deco_layer, "s20_lily", float(lp[0]), float(lp[1]))
 	elif area_id == "caves":
 		for rp in [[250, 180], [760, 200], [300, 470], [700, 460], [520, 560], [880, 380]]:
-			_add_sprite(deco_layer, "s16_rock", float(rp[0]), float(rp[1]) - 10.0)
-		_add_sprite(deco_layer, "s16_vent", 640, 240)
+			_add_sprite(deco_layer, "rock", float(rp[0]), float(rp[1]) - 10.0)
+		_add_sprite(deco_layer, "s18_vent", 640, 240)
 		if State.data.get("quests", {}).get("embers", {}).get("s", "") == "done":
 			_add_sprite(fx_layer, "s20_flame", 385, 236)
 		if fl.get("boss2", false):

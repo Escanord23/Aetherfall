@@ -1718,7 +1718,7 @@ ayla_up_4.png::CompressedTexture2D::2501760313689446983::1797707241::1797765268:
 ayla_up_5.png::CompressedTexture2D::1976562747330791375::1797707241::1797765268::1::::<><>::
 ayla_up_6.png::CompressedTexture2D::4482555711250875070::1797707241::1797765268::1::::<><>::
 ayla_up_7.png::CompressedTexture2D::5040062916462345094::1797707241::1797765268::1::::<><>::
-::res://build/::1797777187
+::res://build/::1797780183
 ::res://data/::1797762501
 areas.json::JSON::-1::1797707242::0::1::::<><>::
 config.json::JSON::-1::1797707242::0::1::::<><>::
@@ -1732,8 +1732,8 @@ Main.tscn::PackedScene::-1::1797723816::0::1::::<><>::res://scripts/Main.gd
 ::res://scenes/world/::1797762501
 ::res://scripts/::1797762501
 Main.gd::GDScript::-1::1797724292::0::1::::<>Node<>::
-::res://scripts/autoload/::1797777697
-Data.gd::GDScript::-1::1797777697::0::1::::<>Node<>::
+::res://scripts/autoload/::1797780130
+Data.gd::GDScript::-1::1797780130::0::1::::<>Node<>::
 Sfx.gd::GDScript::-1::1797724292::0::1::::<>Node<>::
 State.gd::GDScript::-1::1797777155::0::1::::<>Node<>::
 Timeline.gd::GDScript::-1::1797724292::0::1::::<>Node<>::
@@ -1741,10 +1741,10 @@ Timeline.gd::GDScript::-1::1797724292::0::1::::<>Node<>::
 HUD.gd::GDScript::-1::1797766803::0::1::::<>CanvasLayer<>::
 Menu.gd::GDScript::-1::1797777160::0::1::::<>CanvasLayer<>::
 TouchControls.gd::GDScript::-1::1797766805::0::1::::<>CanvasLayer<>::
-::res://scripts/world/::1797777756
-Enemy.gd::GDScript::-1::1797724457::0::1::::<>CharacterBody2D<>::
+::res://scripts/world/::1797780169
+Enemy.gd::GDScript::-1::1797780169::0::1::::<>CharacterBody2D<>::
 HazardLayer.gd::GDScript::-1::1797724391::0::1::::<>Node2D<>::
 Npc.gd::GDScript::-1::1797724391::0::1::::<>CharacterBody2D<>::
 Player.gd::GDScript::-1::1797768258::0::1::::<>CharacterBody2D<>::
-World.gd::GDScript::-1::1797777756::0::1::::<>Node2D<>::
+World.gd::GDScript::-1::1797780125::0::1::::<>Node2D<>::
 ::res://tests/::1797762503
