@@ -37,23 +37,28 @@ func _build() -> void:
 
 	var top := HBoxContainer.new()
 	top.position = Vector2(8, 6)
-	top.size = Vector2(400, 24)
+	top.size = Vector2(420, 28)
+	top.add_theme_constant_override("separation", 6)
 	root.add_child(top)
 	hp_bar = ProgressBar.new()
-	hp_bar.custom_minimum_size = Vector2(120, 18)
+	hp_bar.custom_minimum_size = Vector2(150, 22)
 	hp_bar.max_value = 100
 	hp_bar.value = 100
+	hp_bar.modulate = Color(1.0, 0.35, 0.35)
 	top.add_child(hp_bar)
 	en_bar = ProgressBar.new()
-	en_bar.custom_minimum_size = Vector2(120, 18)
+	en_bar.custom_minimum_size = Vector2(150, 22)
 	en_bar.max_value = 100
 	en_bar.value = 100
+	en_bar.modulate = Color(0.35, 0.75, 1.0)
 	top.add_child(en_bar)
 	el_label = Label.new()
 	el_label.text = "Fire"
+	el_label.add_theme_font_size_override("font_size", 12)
 	top.add_child(el_label)
 	gold_label = Label.new()
 	gold_label.text = "0g"
+	gold_label.add_theme_font_size_override("font_size", 12)
 	top.add_child(gold_label)
 
 	# Top navigation buttons (also available on touch screens).
@@ -61,10 +66,10 @@ func _build() -> void:
 	for i in nav.size():
 		var b := Button.new()
 		b.text = str(nav[i][0])
-		b.position = Vector2(342.0 + i * 54.0, 4.0)
-		b.size = Vector2(50, 24)
+		b.position = Vector2(320.0 + i * 62.0, 4.0)
+		b.size = Vector2(56, 28)
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 9)
+		b.add_theme_font_size_override("font_size", 10)
 		var panel_name: String = str(nav[i][1])
 		b.pressed.connect(func(): _open_panel(panel_name))
 		root.add_child(b)
@@ -104,9 +109,10 @@ func _build() -> void:
 	boss_label.visible = false
 	root.add_child(boss_label)
 	boss_bar = ProgressBar.new()
-	boss_bar.position = Vector2(160, 48)
-	boss_bar.size = Vector2(320, 12)
+	boss_bar.position = Vector2(120, 52)
+	boss_bar.size = Vector2(400, 16)
 	boss_bar.visible = false
+	boss_bar.modulate = Color(0.9, 0.4, 0.9)
 	root.add_child(boss_bar)
 
 	cast_label = Label.new()
