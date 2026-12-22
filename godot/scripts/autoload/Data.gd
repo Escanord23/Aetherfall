@@ -29,6 +29,7 @@ var en_rate: Dictionary = {}
 var en_suf: Dictionary = {}
 var en_boss_base: Dictionary = {}
 var poses: Dictionary = {}
+var gear: Dictionary = {}
 var areas: Dictionary = {}
 var dialogue: Dictionary = {}
 var map_nodes: Array = []
@@ -130,6 +131,7 @@ func _load_json() -> void:
 	en_boss_base = enj.get("EN_BOSS_BASE", {})
 	areas = _read("res://data/areas.json").get("AREAS", {})
 	poses = _read("res://data/poses.json")
+	gear = _read("res://data/gear.json")
 	dialogue = _read("res://data/script.json")
 	var mj := _read("res://data/map.json")
 	map_nodes = mj.get("MAP_NODES", [])
@@ -288,6 +290,90 @@ func hero_frame_list(armor: String, dir: String, anim: String, nosword: bool = f
 		if t != null:
 			out.append(t)
 	return out
+
+# ------------------------------------------------------------------ worn gear overlays (Stage 23)
+# Helmet and accessory art is baked per armor from the reference hero frame
+# generator (tools/gear_bake.js) into one atlas PNG per item and armor, so it
+# uses the same pose, facing and layering data as Ayla's body frames. Each atlas
+# holds 168 cropped frames (4 facings x 7 actions, in GEAR_ACTIONS order) and
+# data/gear.json stores the crop size, source offset in the 128x160 hero frame
+# and grid layout. Warden Heart has no reference art, so it lives under "common".
+const GEAR_DIRS := ["down", "up", "left", "right"]
+const GEAR_ACTIONS := [["walk", 8], ["idle", 12], ["run", 8], ["attack", 4], ["dodge", 4], ["jump", 4], ["hurt", 2]]
+var _gear_index: Dictionary = {}
+
+func hero_frame_key(anim_name: String, dir: String, idx: int) -> String:
+	match anim_name:
+		"walk": return "ayla_%s_%d" % [dir, idx]
+		"idle": return "ayla_idle_%s_%d" % [dir, idx]
+		"run": return "ayla_run_%s_%d" % [dir, idx]
+		"attack": return "ayla_attack_%s_%d" % [dir, idx]
+		"dodge": return "ayla_dodge_%s_%d" % [dir, idx]
+		"jump": return "ayla_jump_%s_%d" % [dir, idx]
+		"hurt": return "ayla_hurt_%s_%d" % [dir, idx]
+	return ""
+
+func gear_frame_keys() -> Array:
+	if _gear_index.is_empty():
+		var i := 0
+		for d in GEAR_DIRS:
+			for act in GEAR_ACTIONS:
+				for f in int(act[1]):
+					_gear_index[hero_frame_key(str(act[0]), str(d), f)] = i
+					i += 1
+	return _gear_index.keys()
+
+func gear_frame_index(key: String) -> int:
+	if _gear_index.is_empty():
+		gear_frame_keys()
+	return int(_gear_index.get(key, -1))
+
+func gear_frame_count() -> int:
+	if _gear_index.is_empty():
+		gear_frame_keys()
+	return _gear_index.size()
+
+func gear_meta(armor: String, item: String) -> Dictionary:
+	var by_armor: Dictionary = gear.get(armor, {})
+	if by_armor.has(item):
+		return by_armor[item]
+	return gear.get("common", {}).get(item, {})
+
+func gear_has(item: String) -> bool:
+	for a in ["tunic", "leather", "barkmail", "tidal_mail", "common"]:
+		if gear.get(a, {}).has(item):
+			return true
+	return false
+
+func gear_atlas_tex(armor: String, item: String) -> Texture2D:
+	var meta := gear_meta(armor, item)
+	if meta.is_empty():
+		return null
+	return tex("gear/" + str(meta.get("atlas", "")))
+
+func gear_frame(armor: String, item: String, key: String) -> Texture2D:
+	var idx := gear_frame_index(key)
+	if idx < 0:
+		return null
+	var ck := "gearframe:%s:%s:%s" % [armor, item, key]
+	if _tex_cache.has(ck):
+		return _tex_cache[ck]
+	var meta := gear_meta(armor, item)
+	if meta.is_empty():
+		return null
+	var atlas := gear_atlas_tex(armor, item)
+	if atlas == null:
+		return null
+	var fw := int(meta.get("fw", 0))
+	var fh := int(meta.get("fh", 0))
+	var cols: int = max(1, int(meta.get("cols", 1)))
+	var pad := int(meta.get("pad", 0))
+	var at := AtlasTexture.new()
+	at.atlas = atlas
+	at.region = Rect2(float((idx % cols) * (fw + pad)), float(int(idx / cols) * (fh + pad)), float(fw), float(fh))
+	at.filter_clip = true
+	_tex_cache[ck] = at
+	return at
 
 func enemy_frames(type: String, elm: String) -> Dictionary:
 	# returns anim -> Array[Texture2D]; keys follow the reference naming.

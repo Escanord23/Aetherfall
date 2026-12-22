@@ -124,6 +124,8 @@ Status legend: DONE = implemented and exercised; PARTIAL = implemented but unexe
 - Environmental effects (blossoms, petals, lamps): DONE (Stage 22: ambient particles and light pools in all 5 areas)
 - Lighting/shadows: PARTIAL (basic)
 - Weapon attachment/equipment positioning: DONE (Stage 22.1: grip pixel anchored to sprite origin with centered=false; per-weapon grip table; per-frame hand grip from HERO_POSE data for all actions/facings; jump lift; z-order behind body when facing away; weaponless hero frames for spear/scythe across all armors)
+- Helmet and accessory art (Stage 23): DONE (9 items: 4 helmets, 5 accessories including the custom Warden Heart; reference art baked into per-armor overlay atlases, 168 frames each, 4 facings x 7 actions; attached per frame, lifted during jumps, kept on the fallen pose and restored after retry; 49-check Stage 23 suite + labelled 4-facing screenshot sheet)
+- Cinder Edge unique sword art: MISSING (shares the baked Wellkeeper sword, same as the reference)
 
 ## Summary of remaining work
 1. Real device QA on an Android phone: install `godot/build/Aetherfall.apk`, check touch feel, safe areas, performance (main open item).

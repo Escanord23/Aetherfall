@@ -79,6 +79,12 @@ var move_dir := "down"
 var held_weapon: Sprite2D
 var helmet_node: Sprite2D
 var accessory_node: Sprite2D
+var helmet_item := ""
+var accessory_item := ""
+var _helmet_meta: Dictionary = {}
+var _accessory_meta: Dictionary = {}
+var _helmet_base := Vector2.ZERO
+var _accessory_base := Vector2.ZERO
 var _tex_cache_local: Dictionary = {}
 
 func _ready() -> void:
@@ -105,15 +111,21 @@ func _ready() -> void:
 	sprite = Sprite2D.new()
 	sprite.scale = Vector2(0.25, 0.25)
 	add_child(sprite)
+	# Helmet and accessory art (Stage 23): per-frame overlay sprites drawn from
+	# baked atlases (see Data.gear_frame). Same 128x160 frame space and 0.25
+	# scale as the body sprite; the node position places the cropped overlay
+	# back on its source pixel of the hero frame (no global offset).
 	helmet_node = Sprite2D.new()
 	helmet_node.visible = false
 	helmet_node.z_index = 2
-	helmet_node.scale = Vector2(0.5, 0.5)
+	helmet_node.centered = false
+	helmet_node.scale = Vector2(0.25, 0.25)
 	add_child(helmet_node)
 	accessory_node = Sprite2D.new()
 	accessory_node.visible = false
 	accessory_node.z_index = 1
-	accessory_node.scale = Vector2(0.35, 0.35)
+	accessory_node.centered = false
+	accessory_node.scale = Vector2(0.25, 0.25)
 	add_child(accessory_node)
 	refresh_gear()
 	hp = min(float(max_hp), float(State.data.get("carry", 0)) if int(State.data.get("carry", 0)) > 0 else float(max_hp))
@@ -146,25 +158,47 @@ func refresh_gear() -> void:
 			held_weapon.visible = true
 		else:
 			held_weapon.visible = false
-	# helmet overlay
-	var hid := str(State.data["eq"].get("helmet", ""))
-	if hid == "" or not Data.items.has(hid):
-		helmet_node.visible = false
-	else:
-		var it: Dictionary = Data.items[hid]
-		var col := Data.color_of(int(it.get("col", 0x888888)))
-		helmet_node.texture = _make_circle_tex(col, 10, true)
-		helmet_node.visible = true
-	# accessory overlay
-	var aid := str(State.data["eq"].get("accessory", ""))
-	if aid == "" or not Data.items.has(aid):
-		accessory_node.visible = false
-	else:
-		var it2: Dictionary = Data.items[aid]
-		var col2 := Color(Data.color_of(int(it2.get("col", 0xffaa55))))
-		accessory_node.texture = _make_circle_tex(col2, 6, false)
-		accessory_node.visible = true
+	# helmet and accessory overlays (baked frames, per armor)
+	_setup_gear_slot("helmet", str(State.data["eq"].get("helmet", "")))
+	_setup_gear_slot("accessory", str(State.data["eq"].get("accessory", "")))
 	_apply_frame()
+
+func _setup_gear_slot(slot: String, item: String) -> void:
+	var node: Sprite2D = helmet_node if slot == "helmet" else accessory_node
+	var valid: bool = item != "" and Data.items.has(item)
+	var meta: Dictionary = Data.gear_meta(_skin_key, item) if valid else {}
+	# cropped overlay pixel (0,0) sits at source pixel (ox, oy) of the 128x160 hero
+	# frame; the hero frame centre (64, 80) is the player origin.
+	var base := Vector2(float(meta.get("ox", 0)) - 64.0, float(meta.get("oy", 0)) - 80.0) * 0.25
+	if slot == "helmet":
+		helmet_item = item if valid else ""
+		_helmet_meta = meta
+		_helmet_base = base
+	else:
+		accessory_item = item if valid else ""
+		_accessory_meta = meta
+		_accessory_base = base
+	if not valid:
+		node.visible = false
+		node.texture = null
+		return
+	if not meta.is_empty():
+		node.centered = false
+		node.offset = Vector2.ZERO
+		node.scale = Vector2(0.25, 0.25)
+		node.position = base
+		node.visible = true
+	else:
+		# Fallback for an item without baked art: a small coloured marker keeps it
+		# visible instead of silently vanishing.
+		var it: Dictionary = Data.items[item]
+		var col := Data.color_of(int(it.get("col", 0x888888)))
+		node.centered = true
+		node.offset = Vector2.ZERO
+		node.scale = Vector2(0.5, 0.5) if slot == "helmet" else Vector2(0.35, 0.35)
+		node.texture = _make_circle_tex(col, 10 if slot == "helmet" else 6, slot == "helmet")
+		node.visible = true
+	_update_gear_frames()
 
 func weapon_kind() -> String:
 	var it: Dictionary = Data.items.get(str(State.data["eq"].get("weapon", "blade")), {})
@@ -202,6 +236,21 @@ func _apply_frame() -> void:
 	if arr.is_empty():
 		return
 	sprite.texture = arr[clampi(anim_frame, 0, arr.size() - 1)]
+	_update_gear_frames()
+
+func _gear_frame_key() -> String:
+	var arr := frames_for(anim, anim_dir)
+	var idx := clampi(anim_frame, 0, max(0, arr.size() - 1))
+	return Data.hero_frame_key(anim, anim_dir, idx)
+
+# Keeps the helmet/accessory overlay textures on the same animation frame as the
+# body. Called from _apply_frame() for every frame change (including death).
+func _update_gear_frames() -> void:
+	var key := _gear_frame_key()
+	if helmet_node.visible and not _helmet_meta.is_empty():
+		helmet_node.texture = Data.gear_frame(_skin_key, helmet_item, key)
+	if accessory_node.visible and not _accessory_meta.is_empty():
+		accessory_node.texture = Data.gear_frame(_skin_key, accessory_item, key)
 
 func _advance_anim(delta_ms: float, speed: float = 1.0) -> void:
 	var arr := frames_for(anim, anim_dir)
@@ -481,6 +530,17 @@ func hurt(raw_dmg: float, from_pos: Vector2) -> void:
 	if hp <= 0.0:
 		dead = true
 		velocity = Vector2.ZERO
+		jump_until = 0.0
+		jump_lift = 0.0
+		air_atk = false
+		hit_stun = 0.0
+		# fall to the last hurt frame and keep weapon and gear attached to it
+		set_anim("hurt", Data.dir_name(face), true)
+		anim_frame = 1
+		sprite.position = Vector2.ZERO
+		_apply_frame()
+		_update_held_weapon()
+		_update_gear()
 		Sfx.play("die")
 		world.on_player_died()
 
@@ -497,6 +557,11 @@ func step(delta_ms: float) -> void:
 	if dead:
 		velocity = Vector2.ZERO
 		_advance_anim(delta_ms)
+		# keep gear attached to the fallen pose
+		sprite.position = Vector2(0, -jump_lift)
+		_update_held_weapon()
+		_update_gear()
+		_sync_depth()
 		return
 	var t := _now()
 	# energy regeneration
@@ -575,8 +640,7 @@ func step(delta_ms: float) -> void:
 	# jump render
 	sprite.position = Vector2(0, -jump_lift)
 	_update_held_weapon()
-	_update_helmet()
-	_update_accessory()
+	_update_gear()
 	# depth and shadow
 	_sync_depth()
 	shadow.position = Vector2(0, 15)
@@ -609,33 +673,27 @@ func _make_circle_tex(col: Color, r: int, helmet: bool) -> Texture2D:
 						img.set_pixel(x, y, Color(col.r * 0.4, col.g * 0.4, col.b * 0.4, 1.0))
 	return ImageTexture.create_from_image(img)
 
+# Helmet and accessory layers are positioned per frame by _update_gear_frames()
+# (texture) and _update_gear() (offset + jump lift). Layering: body (0) <
+# accessory (1) < helmet (2) < held weapon (3, or -1 behind the body when facing
+# up), which matches the reference draw order.
+func _update_gear() -> void:
+	if helmet_node.visible:
+		if not _helmet_meta.is_empty():
+			helmet_node.position = _helmet_base + Vector2(0, -jump_lift)
+		else:
+			helmet_node.position = Vector2(0, -jump_lift - 10)
+	if accessory_node.visible:
+		if not _accessory_meta.is_empty():
+			accessory_node.position = _accessory_base + Vector2(0, -jump_lift)
+		else:
+			accessory_node.position = Vector2(0, -jump_lift + 3)
+
 func _update_helmet() -> void:
-	if not helmet_node.visible:
-		return
-	helmet_node.position = Vector2(0, -jump_lift - 10)
-	match anim_dir:
-		"right":
-			helmet_node.position.x = 1
-		"left":
-			helmet_node.position.x = -1
-		"up":
-			helmet_node.position.x = 0
-		"down":
-			helmet_node.position.x = 0
+	_update_gear()
 
 func _update_accessory() -> void:
-	if not accessory_node.visible:
-		return
-	accessory_node.position = Vector2(0, -jump_lift + 3)
-	match anim_dir:
-		"right":
-			accessory_node.position.x = 2
-		"left":
-			accessory_node.position.x = -2
-		"up":
-			accessory_node.position.x = 0
-		"down":
-			accessory_node.position.x = 0
+	_update_gear()
 
 func _update_held_weapon() -> void:
 	var wk := weapon_kind()
