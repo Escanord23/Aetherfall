@@ -1,5 +1,9 @@
 extends CanvasLayer
 ## Menu: modal dialogue, choices, shop, inventory, quest log, map.
+## Stage 22: bag shows level / XP / stats and lets the player use consumables;
+## log lists quest type, description, progress and rewards; map is a drawn map.
+
+const MapViewScript := preload("res://scripts/ui/MapView.gd")
 
 var world = null
 var hud = null
@@ -8,21 +12,33 @@ var scroll: ScrollContainer
 var vbox: VBoxContainer
 var open := false
 var _done: Callable
+var _root: Control
 
 func _ready() -> void:
 	layer = 20
 	_build()
+	_layout()
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_layout):
+		vp.size_changed.connect(_layout)
 
 func _build() -> void:
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
+	_root = Control.new()
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
 	panel = PanelContainer.new()
 	panel.visible = false
-	root.add_child(panel)
-	panel.position = Vector2(80, 22)
-	panel.size = Vector2(480, 316)
+	var pstyle := StyleBoxFlat.new()
+	pstyle.bg_color = Color(0.07, 0.08, 0.15, 0.97)
+	pstyle.border_color = Color(0.62, 0.58, 0.9, 0.85)
+	pstyle.set_border_width_all(2)
+	pstyle.set_corner_radius_all(6)
+	pstyle.content_margin_left = 12
+	pstyle.content_margin_right = 12
+	pstyle.content_margin_top = 10
+	pstyle.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", pstyle)
+	_root.add_child(panel)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -31,16 +47,33 @@ func _build() -> void:
 	vbox = VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 4)
 	scroll.add_child(vbox)
+
+func _layout() -> void:
+	if panel == null:
+		return
+	var W := 640.0
+	var H := 360.0
+	var vp := get_viewport()
+	if vp != null:
+		var vs := vp.get_visible_rect().size
+		if vs.x > 1.0 and vs.y > 1.0:
+			W = vs.x
+			H = vs.y
+	_root.size = Vector2(W, H)
+	var pw: float = min(W - 32.0, 500.0)
+	var ph: float = H - 28.0
+	panel.position = Vector2(W * 0.5 - pw * 0.5, 14.0)
+	panel.size = Vector2(pw, ph)
 
 func is_open() -> bool:
 	return open
 
 func _show() -> void:
 	open = true
+	_layout()
 	panel.visible = true
-	panel.position = Vector2(80, 22)
-	panel.size = Vector2(480, 316)
 	if scroll != null:
 		scroll.scroll_vertical = 0
 	if world != null:
@@ -58,21 +91,24 @@ func _clear() -> void:
 		vbox.remove_child(c)
 		c.queue_free()
 
-func _add_label(text: String, size: int = 14) -> void:
+func _add_label(text: String, size: int = 14) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", size)
 	vbox.add_child(l)
+	return l
 
-func _add_button(text: String, cb: Callable) -> void:
+func _add_button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(func():
 		close()
 		if cb.is_valid():
 			cb.call())
 	vbox.add_child(b)
+	return b
 
 func say(title: String, lines: Array, done: Callable = Callable()) -> void:
 	_clear()
@@ -98,13 +134,15 @@ func choose(title: String, text: String, opts: Array) -> void:
 func show_shop() -> void:
 	_clear()
 	_add_label("Tobin's Wares", 18)
+	_add_label("Gold: %dg" % int(State.data.get("gold", 0)), 12)
 	for id in Data.items.keys():
 		var it: Dictionary = Data.items[id]
 		if it.has("price"):
 			var price := int(it["price"])
-			_add_button(str(it["n"]) + " - " + str(price) + "g", func():
+			_add_button(str(it["n"]) + " - " + str(price) + "g   (" + str(Data.rar[it.get("r", "common")]["n"]) + ")", func():
 				if int(State.data.get("gold", 0)) < price:
 					if world != null: world.toast("Not enough gold.")
+					show_shop()
 					return
 				State.data["gold"] = int(State.data["gold"]) - price
 				State.give_item(id)
@@ -113,29 +151,71 @@ func show_shop() -> void:
 	_add_button("Close", Callable())
 	_show()
 
+func _stat_line(it: Dictionary) -> String:
+	var parts: Array = []
+	if it.has("atk"): parts.append("ATK +%d" % int(it["atk"]))
+	if it.has("def"): parts.append("DEF +%d" % int(it["def"]))
+	if it.has("hp"): parts.append("Max HP +%d" % int(it["hp"]))
+	if it.has("dm"): parts.append("Damage +%d%%" % int(round(float(it["dm"]) * 100.0)))
+	if it.has("regen"): parts.append("Energy regen +%d%%" % int(round(float(it["regen"]) * 100.0)))
+	return ", ".join(parts)
+
 func show_inventory(tab: int = 0) -> void:
 	_clear()
 	_add_label("Bag", 18)
-	_add_label("Equipped:")
+	var pr := State.xp_progress()
+	if bool(pr["max"]):
+		_add_label("Level %d (max)   XP %d" % [int(pr["lvl"]), int(State.data.get("xp", 0))], 12)
+	else:
+		_add_label("Level %d   XP %d/%d" % [int(pr["lvl"]), int(pr["into"]), int(pr["need"])], 12)
+	var st: Dictionary = State.stats()
+	_add_label("ATK +%d (damage x%.2f)   DEF %d   Max HP %d   Regen x%.2f   Gold %d" % [int(st.get("atk", 0)), float(st.get("mul", 1.0)), int(st.get("def", 0)), State.max_hp(), float(st.get("regen", 1.0)), int(State.data.get("gold", 0))], 11)
+	_add_label("Each level gives +8 max HP and +4% damage.", 9)
+	_add_label("Equipped:", 13)
 	for sl in Data.slots:
 		var eqid := str(State.data["eq"].get(sl, ""))
-		var nm := str(Data.items.get(eqid, {}).get("n", "(none)"))
-		_add_label("  " + sl + ": " + nm)
-	_add_label("Inventory:")
+		var it: Dictionary = Data.items.get(eqid, {})
+		var nm := str(it.get("n", "(none)"))
+		var sl_line := "  " + str(sl).capitalize() + ": " + nm
+		if eqid != "" and _stat_line(it) != "":
+			sl_line += "  (" + _stat_line(it) + ")"
+		_add_label(sl_line, 11)
+	_add_label("Inventory:", 13)
+	var any_inv := false
 	for id in State.data["inv"].keys():
-		var it: Dictionary = Data.items.get(id, {})
+		var it2: Dictionary = Data.items.get(id, {})
+		if not (str(it2.get("t", "")) in ["weapon", "armor", "helmet", "accessory"]):
+			continue
+		any_inv = true
 		var cnt := int(State.data["inv"][id])
-		var b := Button.new()
-		b.text = str(it.get("n", id)) + " x" + str(cnt) + "  (equip)"
+		var txt := str(it2.get("n", id)) + " x" + str(cnt) + "  [" + str(Data.rar[it2.get("r", "common")]["n"]) + "]"
+		if _stat_line(it2) != "":
+			txt += "  " + _stat_line(it2)
 		var iid: String = str(id)
-		b.pressed.connect(func():
-			close()
-			_equip(iid))
-		vbox.add_child(b)
-	_add_label("Consumables:")
+		var b := _add_button(txt + "   (equip)", func():
+			_equip(iid)
+			show_inventory())
+		b.add_theme_font_size_override("font_size", 11)
+	if not any_inv:
+		_add_label("  (empty)", 11)
+	_add_label("Consumables:", 13)
+	var any_cons := false
 	for id in State.data["items"].keys():
-		var it: Dictionary = Data.items.get(id, {})
-		_add_label("  " + str(it.get("n", id)) + " x" + str(int(State.data["items"][id])))
+		var it3: Dictionary = Data.items.get(id, {})
+		var t3 := str(it3.get("t", ""))
+		var cnt3 := int(State.data["items"][id])
+		if t3 == "consumable":
+			any_cons = true
+			var cid: String = str(id)
+			var b2 := _add_button("Use " + str(it3.get("n", id)) + " x" + str(cnt3) + "  - " + str(it3.get("d", "")), func():
+				_use_consumable(cid)
+				show_inventory())
+			b2.add_theme_font_size_override("font_size", 11)
+		else:
+			_add_label("  " + str(it3.get("n", id)) + " x" + str(cnt3), 11)
+	if not any_cons:
+		_add_label("  (none)", 11)
+	_add_label("Tools:", 13)
 	_add_button("Reset game (keep backup)", func():
 		State.reset_keep_backup()
 		if world != null:
@@ -147,59 +227,79 @@ func show_inventory(tab: int = 0) -> void:
 	_add_button("Close", Callable())
 	_show()
 
+func _use_consumable(id: String) -> void:
+	if world == null or world.player == null:
+		return
+	match id:
+		"potion": world.player.use_potion()
+		"tonic": world.player.use_tonic()
+
 func _equip(id: String) -> void:
 	var it: Dictionary = Data.items.get(id, {})
-	var t := str(it.get("t", ""))
-	var sl := ""
-	match t:
-		"weapon": sl = "weapon"
-		"armor": sl = "armor"
-		"helmet": sl = "helmet"
-		"accessory": sl = "accessory"
-	if sl == "":
+	if not State.equip(id):
 		return
-	if int(State.data["inv"].get(id, 0)) <= 0:
-		return
-	State.data["inv"][id] = int(State.data["inv"][id]) - 1
-	if int(State.data["inv"][id]) <= 0:
-		State.data["inv"].erase(id)
-	var old := str(State.data["eq"].get(sl, ""))
-	if old != "":
-		State.data["inv"][old] = int(State.data["inv"].get(old, 0)) + 1
-	State.data["eq"][sl] = id
-	State.commit()
 	if world != null and world.player != null:
 		world.player.refresh_gear()
 	if world != null:
 		world.toast("Equipped " + str(it.get("n", id)))
 
+func _reward_text(rew: Dictionary) -> String:
+	var parts: Array = []
+	if rew.has("gold"): parts.append(str(int(rew["gold"])) + "g")
+	if rew.has("eq"):
+		var eqit: Dictionary = Data.items.get(str(rew["eq"]), {})
+		parts.append(str(eqit.get("n", rew["eq"])))
+	if rew.has("item"):
+		var iit: Dictionary = Data.items.get(str(rew["item"]), {})
+		parts.append(str(int(rew.get("cnt", 1))) + "x " + str(iit.get("n", rew["item"])))
+	return ", ".join(parts)
+
 func show_log() -> void:
 	_clear()
 	_add_label("Quest Log", 18)
+	var pr := State.xp_progress()
+	_add_label("Level %d   XP %d/%d   Quests done: %d/%d" % [int(pr["lvl"]), int(pr["into"]), int(pr["need"]), _quests_done(), Data.quest_ids().size()], 11)
 	for qid in Data.quest_ids():
 		var qm: Dictionary = Data.quest_meta(qid)
 		var g := Data.quest_goal(qid)
 		var done := Data.quest_done(qid)
-		var status := "DONE" if done else str(g.get("text", ""))
-		_add_label(str(qm.get("n", qid)) + " - " + status)
+		var qs = State.data["quests"].get(qid, null)
+		var state := "not accepted"
+		if done:
+			state = "DONE"
+		elif qs is Dictionary and qs.get("s", "") == "active":
+			state = str(g.get("text", ""))
+		var head := str(qm.get("n", qid)) + "  [" + str(qm.get("t", "")) + "]  -  " + state
+		_add_label(head, 13)
+		if not done:
+			_add_label("  " + str(qm.get("d", "")), 10)
+			var rw := _reward_text(qm.get("rew", {}))
+			if rw != "":
+				_add_label("  Reward: " + rw + ", 60 XP", 10)
 	_add_button("Close", Callable())
 	_show()
+
+func _quests_done() -> int:
+	var n := 0
+	for qid in Data.quest_ids():
+		if Data.quest_done(qid):
+			n += 1
+	return n
 
 func show_map() -> void:
 	_clear()
 	_add_label("Map", 18)
-	for node in Data.map_nodes:
-		var nm := str(node[1])
-		var id := str(node[0])
-		var unlocked := bool(State.data.get("disc", {}).get(id, false))
-		var b := Button.new()
-		b.text = nm + (" (locked)" if not unlocked else "")
-		b.disabled = not unlocked
-		var target := id
-		b.pressed.connect(func():
+	var mv: Control = MapViewScript.new()
+	mv.custom_minimum_size = Vector2(440, 196)
+	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mv.setup(Data.map_nodes, Data.map_links, State.data.get("disc", {}), str(world.area_id) if world != null else "")
+	if world != null:
+		var w = world
+		mv.node_chosen.connect(func(target: String):
 			close()
-			if world != null:
-				world.begin_travel(target, Data.areas[target]["spawn"]))
-		vbox.add_child(b)
+			if Data.areas.has(target):
+				w.begin_travel(target, Data.areas[target]["spawn"]))
+	vbox.add_child(mv)
+	_add_label("Tap a discovered area to travel there. Locked areas open as you explore.", 10)
 	_add_button("Close", Callable())
 	_show()

@@ -28,6 +28,7 @@ var en_fr: Dictionary = {}
 var en_rate: Dictionary = {}
 var en_suf: Dictionary = {}
 var en_boss_base: Dictionary = {}
+var poses: Dictionary = {}
 var areas: Dictionary = {}
 var dialogue: Dictionary = {}
 var map_nodes: Array = []
@@ -128,6 +129,7 @@ func _load_json() -> void:
 	en_suf = enj.get("EN_SUF", {})
 	en_boss_base = enj.get("EN_BOSS_BASE", {})
 	areas = _read("res://data/areas.json").get("AREAS", {})
+	poses = _read("res://data/poses.json")
 	dialogue = _read("res://data/script.json")
 	var mj := _read("res://data/map.json")
 	map_nodes = mj.get("MAP_NODES", [])
@@ -244,13 +246,15 @@ func tex(key: String) -> Texture2D:
 	_tex_cache[key] = t
 	return t
 
-func skin_tex(armor: String, key: String) -> Texture2D:
+func skin_tex(armor: String, key: String, nosword: bool = false) -> Texture2D:
 	if not ["tunic", "leather", "barkmail", "tidal_mail"].has(armor):
 		armor = "tunic"
-	var ck := "skin:" + armor + ":" + key
+	# Held spear/scythe use the reference frames drawn without the baked sword.
+	var sub := "noweapon/" if nosword else ""
+	var ck := "skin:" + armor + ":" + sub + key
 	if _tex_cache.has(ck):
 		return _tex_cache[ck]
-	var path := TEX_DIR + "skins/" + armor + "/" + key + ".png"
+	var path := TEX_DIR + "skins/" + armor + "/" + sub + key + ".png"
 	var t: Texture2D = null
 	t = load(path)
 	if t == null:
@@ -267,7 +271,7 @@ func frame_list(prefix: String, count: int) -> Array:
 			out.append(t)
 	return out
 
-func hero_frame_list(armor: String, dir: String, anim: String) -> Array:
+func hero_frame_list(armor: String, dir: String, anim: String, nosword: bool = false) -> Array:
 	var prefix := ""
 	var count := 8
 	match anim:
@@ -280,7 +284,7 @@ func hero_frame_list(armor: String, dir: String, anim: String) -> Array:
 		"hurt": prefix = "ayla_hurt_" + dir + "_"; count = 2
 	var out: Array = []
 	for i in count:
-		var t := skin_tex(armor, prefix + str(i))
+		var t := skin_tex(armor, prefix + str(i), nosword)
 		if t != null:
 			out.append(t)
 	return out
@@ -553,6 +557,9 @@ func calc_stats(g: Dictionary) -> Dictionary:
 		for k in s.keys():
 			s[k] += float(it.get(k, 0))
 	var base_atk := float(cfg.get("attackDamage", 10))
-	s["mul"] = (base_atk + s["atk"]) / base_atk * (1.0 + s["dm"])
+	# Stage 22 progression: each level adds +4% damage (and +8 max HP in State.max_hp).
+	var lvl: int = max(1, int(g.get("lvl", 1)))
+	s["lvl"] = lvl
+	s["mul"] = (base_atk + s["atk"]) / base_atk * (1.0 + s["dm"]) * (1.0 + 0.04 * float(lvl - 1))
 	s["regen"] = 1.0 + s["regen"]
 	return s

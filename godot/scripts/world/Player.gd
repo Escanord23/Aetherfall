@@ -5,6 +5,12 @@ extends CharacterBody2D
 const CFG_MOVE_SPEED := 150.0
 const JUMP_DUR := 410.0
 const JUMP_H := 28.0
+# Held weapon art, ported from the reference WEAPON_ART table.
+# grip = the point of the weapon texture (in texture pixels) that sits in Ayla's hand.
+const WEAPON_ART := {
+	"spear": {"key": "wp_spear", "grip": Vector2(16, 5)},
+	"scythe": {"key": "wp_scythe", "grip": Vector2(15, 18)},
+}
 
 var world = null
 var sprite: Sprite2D
@@ -93,6 +99,7 @@ func _ready() -> void:
 	add_child(shadow)
 	held_weapon = Sprite2D.new()
 	held_weapon.visible = false
+	held_weapon.centered = false
 	held_weapon.z_index = 3
 	add_child(held_weapon)
 	sprite = Sprite2D.new()
@@ -101,12 +108,12 @@ func _ready() -> void:
 	helmet_node = Sprite2D.new()
 	helmet_node.visible = false
 	helmet_node.z_index = 2
-	helmet_node.scale = Vector2(0.45, 0.45)
+	helmet_node.scale = Vector2(0.5, 0.5)
 	add_child(helmet_node)
 	accessory_node = Sprite2D.new()
 	accessory_node.visible = false
 	accessory_node.z_index = 1
-	accessory_node.scale = Vector2(0.3, 0.3)
+	accessory_node.scale = Vector2(0.35, 0.35)
 	add_child(accessory_node)
 	refresh_gear()
 	hp = min(float(max_hp), float(State.data.get("carry", 0)) if int(State.data.get("carry", 0)) > 0 else float(max_hp))
@@ -126,10 +133,15 @@ func refresh_gear() -> void:
 	if wk == "sword":
 		held_weapon.visible = false
 	else:
-		var t := Data.tex("wp_" + wk)
+		var art: Dictionary = WEAPON_ART.get(wk, {})
+		var t := Data.tex(str(art.get("key", "wp_" + wk)))
 		if t != null:
 			held_weapon.texture = t
-			held_weapon.offset = Vector2(0, -t.get_height() * 0.5)
+			var grip: Vector2 = art.get("grip", Vector2(t.get_width() * 0.33, t.get_height() * 0.5))
+			# Draw from the top-left corner so the grip pixel lands exactly on the
+			# sprite origin. Rotation and scale then pivot around the hand grip.
+			held_weapon.centered = false
+			held_weapon.offset = -grip
 			held_weapon.scale = Vector2(0.8, 0.8)
 			held_weapon.visible = true
 		else:
@@ -159,9 +171,10 @@ func weapon_kind() -> String:
 	return str(it.get("k", "sword"))
 
 func frames_for(anim_name: String, dir: String) -> Array:
-	var key := anim_name + "|" + dir
+	var nosword := weapon_kind() != "sword"
+	var key := anim_name + "|" + dir + ("|held" if nosword else "")
 	if not _frames.has(key):
-		_frames[key] = Data.hero_frame_list(_skin_key, dir, anim_name)
+		_frames[key] = Data.hero_frame_list(_skin_key, dir, anim_name, nosword)
 	return _frames[key]
 
 func set_anim(anim_name: String, dir: String, restart: bool = false) -> void:
@@ -398,6 +411,27 @@ func check_surge() -> void:
 	world.popup(position.x, position.y - 34, "AETHER SURGE!", "#bff4ff", 14)
 	Sfx.play("surge")
 
+func use_tonic() -> bool:
+	if dead:
+		return false
+	if int(State.data["items"].get("tonic", 0)) <= 0:
+		world.toast("No Aether Tonics.")
+		return false
+	var max_en := float(Data.cfg.get("energyMax", 100))
+	if energy >= max_en - 0.5:
+		world.toast("Energy is already full.")
+		return false
+	State.data["items"]["tonic"] = int(State.data["items"]["tonic"]) - 1
+	if int(State.data["items"]["tonic"]) <= 0:
+		State.data["items"].erase("tonic")
+	energy = max_en
+	energy_at = 0.0
+	world.popup(position.x, position.y - 34, "ENERGY FULL", "#8fd8ff", 14)
+	world.ring_fx(position.x, position.y + 4, 0x6ec6ff, 30, true)
+	Sfx.play("swap")
+	State.commit()
+	return true
+
 func use_potion() -> bool:
 	if dead:
 		return false
@@ -498,6 +532,8 @@ func step(delta_ms: float) -> void:
 			trail_at = t + 35.0
 			world.spawn_afterimage(position, sprite.texture, trail_col, 0.55)
 		sprite.modulate.a = 0.55
+		# Stage 22 fix: the dodge-through Aether Surge check was never called.
+		check_surge()
 	else:
 		var m := move_input.length()
 		if m > 0.05:
@@ -538,8 +574,7 @@ func step(delta_ms: float) -> void:
 	_update_anim(delta_ms, dodging)
 	# jump render
 	sprite.position = Vector2(0, -jump_lift)
-	if held_weapon.visible:
-		_update_held_weapon()
+	_update_held_weapon()
 	_update_helmet()
 	_update_accessory()
 	# depth and shadow
@@ -603,26 +638,48 @@ func _update_accessory() -> void:
 			accessory_node.position.x = 0
 
 func _update_held_weapon() -> void:
-	held_weapon.position = Vector2(0, -jump_lift - 6)
-	if attack_anim_until > _now() and anim == "attack":
-		var k: float = 1.0 - clamp((attack_anim_until - _now()) / 235.0, 0.0, 1.0)
-		var ang: float = face - 1.9 + 3.0 * k
-		held_weapon.rotation = ang - PI * 0.5
-		held_weapon.position += Vector2(cos(ang), sin(ang)) * 12.0
+	var wk := weapon_kind()
+	if wk == "sword":
+		held_weapon.visible = false
+		return
+	held_weapon.visible = true
+	# keep weapon attached during jump (it lifts with the hero art)
+	# z: behind body when facing away
+	if anim_dir == "up":
+		held_weapon.z_index = -1
 	else:
-		match anim_dir:
-			"right":
-				held_weapon.position += Vector2(6, -2)
-				held_weapon.rotation = -0.6
-			"left":
-				held_weapon.position += Vector2(-6, -2)
-				held_weapon.rotation = 0.6
-			"up":
-				held_weapon.position += Vector2(0, -8)
-				held_weapon.rotation = 0.0
-			"down":
-				held_weapon.position += Vector2(0, 2)
-				held_weapon.rotation = PI
+		held_weapon.z_index = 3
+	# pose lookup
+	var action := anim
+	if action == "walk" or action == "run" or action == "idle" or action == "attack" or action == "dodge" or action == "hurt" or action == "jump":
+		pass
+	else:
+		action = "idle"
+	if not Data.poses.has(action):
+		held_weapon.visible = false
+		return
+	var dir_poses: Dictionary = Data.poses[action]
+	if not dir_poses.has(anim_dir):
+		held_weapon.visible = false
+		return
+	var arr: Array = dir_poses[anim_dir]
+	if arr.is_empty():
+		held_weapon.visible = false
+		return
+	var step := clampi(anim_frame, 0, arr.size() - 1)
+	var p: Dictionary = arr[step]
+	var gripX: float = float(p.get("x", 16.0))
+	var gripY: float = float(p.get("y", 20.0))
+	var wAng: float = float(p.get("a", 0.0))
+	# convert logical 32x40 grip to world offset, matching sprite squash
+	var sx_scale: float = sprite.scale.x
+	var sy_scale: float = sprite.scale.y
+	var base_scale: float = 0.25
+	var local_x: float = (gripX - 16.0) * (sx_scale / base_scale)
+	var local_y: float = (gripY - 20.0) * (sy_scale / base_scale) - jump_lift
+	# attach to the per-frame hand grip; lift with the hero art during a jump
+	held_weapon.position = Vector2(local_x, local_y)
+	held_weapon.rotation = wAng
 
 func _update_anim(delta_ms: float, dodging: bool) -> void:
 	var t := _now()

@@ -16,7 +16,8 @@ func _ready() -> void:
 
 func default_data() -> Dictionary:
 	return {"area": "village", "sa": "village", "sx": 400, "sy": 330, "gold": 0, "items": {}, "taken": [],
-		"flags": {}, "quests": {}, "kills": 0, "inv": {}, "eq": {}, "opened": {}, "disc": {}, "carry": 0}
+		"flags": {}, "quests": {}, "kills": 0, "inv": {}, "eq": {}, "opened": {}, "disc": {}, "carry": 0,
+		"xp": 0, "lvl": 1}
 
 func load_game() -> void:
 	var raw = null
@@ -61,6 +62,7 @@ func _migrate() -> void:
 		data["eq"]["armor"] = data["eq"].get("armor", "tunic")
 		if data["flags"].get("boss1", false):
 			data["inv"]["rootscythe"] = data["inv"].get("rootscythe", 1)
+			data["items"]["shard"] = data["items"].get("shard", 1)
 		if data["flags"].get("grotto", false):
 			data["inv"]["circlet"] = data["inv"].get("circlet", 1)
 		for pair in [["flicker", "barkmail"], ["glow", "ember_charm"], ["secret", "signet"], ["trial", "warden_helm"]]:
@@ -76,6 +78,21 @@ func _migrate() -> void:
 		if int(data.get("kills", 0)) > 0:
 			data["disc"]["yard"] = true
 		data["s8"] = true
+	# Stage 22: XP / level progression (old saves start at level 1 with 0 XP)
+	if not (data.get("xp", null) is float or data.get("xp", null) is int) or int(data.get("xp", 0)) < 0:
+		data["xp"] = 0
+	data["xp"] = int(data["xp"])
+	data["lvl"] = level_for_xp(data["xp"])
+	# Stage 22: the Ashen Warden reward was granted without item data before; repair old saves.
+	if data["items"].has("warden_heart"):
+		data["items"].erase("warden_heart")
+	if data["flags"].get("boss2", false) and Data.items.has("warden_heart"):
+		var owned: bool = str(data["eq"].get("accessory", "")) == "warden_heart" or int(data["inv"].get("warden_heart", 0)) > 0
+		if not owned:
+			if str(data["eq"].get("accessory", "")) == "":
+				data["eq"]["accessory"] = "warden_heart"
+			else:
+				data["inv"]["warden_heart"] = 1
 
 func commit() -> void:
 	if use_memory:
@@ -152,6 +169,9 @@ func set_flag(name: String, v: bool = true) -> void:
 
 func give_item(id: String) -> bool:
 	# equipment goes to the bag; materials/consumables stack in items
+	if not Data.items.has(id):
+		push_warning("State.give_item: unknown item id '%s'" % id)
+		return false
 	var it: Dictionary = Data.items.get(id, {})
 	var t := str(it.get("t", ""))
 	if t in ["weapon", "armor", "helmet", "accessory"]:
@@ -170,4 +190,67 @@ func stats() -> Dictionary:
 	return Data.calc_stats(data)
 
 func max_hp() -> int:
-	return int(Data.cfg.get("playerHP", 100)) + int(stats().get("hp", 0)) + (15 if flag("wellBlessing") else 0)
+	return int(Data.cfg.get("playerHP", 100)) + int(stats().get("hp", 0)) + (15 if flag("wellBlessing") else 0) + 8 * (level_for_xp(int(data.get("xp", 0))) - 1)
+
+# ------------------------------------------------------------------ progression
+const MAX_LEVEL := 50
+
+func xp_need(level: int) -> int:
+	return 60 + 40 * (level - 1)
+
+func level_for_xp(xp: int) -> int:
+	var lvl := 1
+	var rem: int = max(0, xp)
+	while lvl < MAX_LEVEL:
+		var need := xp_need(lvl)
+		if rem < need:
+			break
+		rem -= need
+		lvl += 1
+	return lvl
+
+func xp_progress() -> Dictionary:
+	var xp := int(data.get("xp", 0))
+	var lvl := 1
+	var rem: int = max(0, xp)
+	while lvl < MAX_LEVEL:
+		var need := xp_need(lvl)
+		if rem < need:
+			break
+		rem -= need
+		lvl += 1
+	return {"lvl": lvl, "into": rem, "need": xp_need(lvl), "max": lvl >= MAX_LEVEL}
+
+func add_xp(n: int) -> int:
+	if n <= 0:
+		return 0
+	var before := level_for_xp(int(data.get("xp", 0)))
+	data["xp"] = int(data.get("xp", 0)) + n
+	var after := level_for_xp(int(data["xp"]))
+	data["lvl"] = after
+	commit()
+	return after - before
+
+func equip(id: String) -> bool:
+	# Equip one owned copy of an equipment item; the replaced item returns to the bag.
+	var it: Dictionary = Data.items.get(id, {})
+	var t := str(it.get("t", ""))
+	var sl := ""
+	match t:
+		"weapon": sl = "weapon"
+		"armor": sl = "armor"
+		"helmet": sl = "helmet"
+		"accessory": sl = "accessory"
+	if sl == "" or int(data["inv"].get(id, 0)) <= 0:
+		return false
+	data["inv"][id] = int(data["inv"][id]) - 1
+	if int(data["inv"][id]) <= 0:
+		data["inv"].erase(id)
+	var old := str(data["eq"].get(sl, ""))
+	if old != "" and old != id:
+		data["inv"][old] = int(data["inv"].get(old, 0)) + 1
+	elif old == id:
+		data["inv"][id] = int(data["inv"].get(id, 0)) + 1
+	data["eq"][sl] = id
+	commit()
+	return true

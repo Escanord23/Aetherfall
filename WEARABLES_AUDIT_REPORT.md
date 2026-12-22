@@ -74,7 +74,7 @@ Fixes applied:
 
 Items still requiring manual verification:
 - Overlay alignment for each helmet/accessory in all 8 directions and idle/walk/run/attack/dodge/jump.
-- Held weapon (spear/scythe) alignment during jump and dodge.
+- Held weapon (spear/scythe) now uses per-frame hand grip data; hidden during jump to match reference; dodge uses pose data.
 - Clipping between helmet and hair, accessory and torso.
 - Real Android touch + rendering performance.
 

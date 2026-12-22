@@ -18,6 +18,7 @@ var path_layer: Node2D
 var deco_layer: Node2D
 var statics: Node2D
 var ents: Node2D
+var ambient_layer: Node2D
 var shot_layer: Node2D
 var fx_layer: Node2D
 var hazard_layer: Node2D
@@ -79,6 +80,7 @@ func _ensure_layers() -> void:
 	ents.name = "Ents"
 	ents.y_sort_enabled = true
 	add_child(ents)
+	ambient_layer = _layer("Ambient", 40)
 	shot_layer = _layer("Shots", 50)
 	hazard_layer = Node2D.new()
 	hazard_layer.name = "Hazards"
@@ -121,7 +123,7 @@ func load_area(id: String, spawn_override = null) -> void:
 	area_h = float(area["size"][1])
 	State.data["area"] = id
 	State.mark_disc(id)
-	for l in [ground_layer, path_layer, deco_layer, statics, ents, shot_layer, fx_layer]:
+	for l in [ground_layer, path_layer, deco_layer, statics, ents, ambient_layer, shot_layer, fx_layer]:
 		_clear_layer(l)
 	for c in hazard_layer.get_children():
 		hazard_layer.remove_child(c)
@@ -163,6 +165,7 @@ func load_area(id: String, spawn_override = null) -> void:
 	_spawn_player()
 	_spawn_foes_and_boss()
 	_build_dressing()
+	_build_ambient()
 	area_loaded.emit(area_id)
 	_fade_in()
 	# fresh-game prologue (same as reference: shown until first quest progress exists)
@@ -1051,15 +1054,22 @@ func on_enemy_killed(e) -> void:
 	if rng.randf() < (0.25 if e.elite else 0.05):
 		drop_item()
 	var gold_gain := 3
+	var xp_gain := 6
 	if e.type == "gloomroot":
 		gold_gain = 100
+		xp_gain = 90
 	elif e.type == "ashenwarden":
 		gold_gain = 180
+		xp_gain = 140
+	elif e.type == "brute":
+		xp_gain = 14
 	elif e.elite:
 		gold_gain = 8
+		xp_gain = 10
 	State.data["kills"] = int(State.data["kills"]) + 1
 	State.data["gold"] = int(State.data["gold"]) + gold_gain
 	State.commit()
+	_award_xp(xp_gain, e.position)
 	var col := int(Data.el[e.elm]["col"])
 	sparks(e.position.x, e.position.y, col, 34 if boss_kind else (24 if e.type == "brute" else 14), 45.0)
 	Sfx.play("die")
@@ -1074,6 +1084,10 @@ func boss_down(kind: String) -> void:
 			return
 		State.data["flags"]["boss2"] = true
 		State.give_item("warden_heart")
+		# Stage 22: the Warden Heart is real equipment now (+10% damage, +15 HP, +2 DEF) and is worn at once.
+		if State.equip("warden_heart") and player != null:
+			player.refresh_gear()
+			player.hp = min(float(player.max_hp), player.hp + 15.0)
 		Timeline.record_event("guardian_ashenwarden_quelled")
 		State.commit()
 		schedule(900.0, func():
@@ -1112,6 +1126,22 @@ func e_pos_or_player(e) -> float:
 
 func on_player_died() -> void:
 	game_over.emit()
+	if hud != null:
+		hud.show_death()
+
+func _award_xp(n: int, pos: Vector2) -> void:
+	if n <= 0:
+		return
+	var before := State.level_for_xp(int(State.data.get("xp", 0)))
+	var levels := State.add_xp(n)
+	if levels > 0 and player != null:
+		player.refresh_gear()
+		player.hp = min(float(player.max_hp), player.hp + float(player.max_hp) * 0.25)
+		popup(pos.x, pos.y - 30.0, "LEVEL UP!  Lv " + str(before + levels), "#ffe27a", 18)
+		ring_fx(player.position.x, player.position.y, 0xffe27a, 70, true)
+		sparks(player.position.x, player.position.y, 0xffe27a, 16, 44)
+		toast("Level " + str(before + levels) + "! Max HP and damage increased.")
+		Sfx.play("surge")
 
 func schedule(delay_ms: float, fn: Callable) -> void:
 	timers.append({"at": now_ms + delay_ms, "fn": fn})
@@ -1222,6 +1252,8 @@ func interact_near() -> void:
 		interact(near)
 
 func interact(o: Dictionary) -> void:
+	if not o.has("kind"):
+		return
 	match str(o["kind"]):
 		"npc": talk(str(o["id"]))
 		"sign":
@@ -1272,6 +1304,7 @@ func interact(o: Dictionary) -> void:
 			State.give_item("circlet")
 			Timeline.record_event("grotto_opened")
 			State.commit()
+			_award_xp(30, Vector2(float(o["x"]), float(o["y"])))
 			if menu != null:
 				menu.say("Hidden Grotto", ["Behind the vines: a dry nook and a chest left by an earlier Wellkeeper. +120 gold, and the legendary Dawnglass Circlet!", "A note inside: \"The wells drink what the heart gives. Take care what you give them.\""])
 		"aetherwell": _interact_well(o)
@@ -1366,6 +1399,7 @@ func _interact_find(o: Dictionary) -> void:
 	for k in d["rew"].get("items", {}).keys():
 		State.data["items"][k] = int(State.data["items"].get(k, 0)) + int(d["rew"]["items"][k])
 	State.commit()
+	_award_xp(12, Vector2(float(o["x"]), float(o["y"])))
 	sparks(float(o["x"]), float(o["y"]), 0xffd54a, 12, 30.0)
 	Sfx.play("swap")
 	if menu != null:
@@ -1382,6 +1416,7 @@ func _interact_find16(o: Dictionary) -> void:
 	for k in d["rew"].get("items", {}).keys():
 		State.data["items"][k] = int(State.data["items"].get(k, 0)) + int(d["rew"]["items"][k])
 	State.commit()
+	_award_xp(10, Vector2(float(o["x"]), float(o["y"])))
 	sparks(float(o["x"]), float(o["y"]), 0xffd54a, 14, 34.0)
 	Sfx.play("swap")
 	if menu != null:
@@ -1405,6 +1440,7 @@ func _interact_seal(o: Dictionary) -> void:
 		State.data["items"][k] = int(State.data["items"].get(k, 0)) + int(d["rew"]["items"][k])
 	State.commit()
 	Timeline.record_event("seal_solved_" + str(d["id"]))
+	_award_xp(20, Vector2(float(o["x"]), float(o["y"])))
 	if o.get("sprite") != null and is_instance_valid(o["sprite"]):
 		o["sprite"].modulate = Color(1, 1, 1, 0.35)
 	o["label"] = str(d["title"]) + " (opened)"
@@ -1594,6 +1630,7 @@ func _turn_in(id: String) -> void:
 		State.data["quests"][id] = {"s": "done", "base": 0}
 	State.commit()
 	Timeline.record_event("quest_done_" + id)
+	_award_xp(60, player.position if player != null else Vector2.ZERO)
 	toast("Quest complete: " + str(Q["n"]) + "  +" + str(int(rew.get("gold", 0))) + " gold")
 	Sfx.play("surge")
 	if id == "flicker":
@@ -1755,6 +1792,12 @@ func _apply_keyboard_input() -> void:
 		player.queued["heal_held"] = true
 	else:
 		player.queued["heal_held"] = false
+	if Input.is_key_pressed(KEY_T):
+		if not player.queued.get("tonic_held", false):
+			player.use_tonic()
+		player.queued["tonic_held"] = true
+	else:
+		player.queued["tonic_held"] = false
 	if Input.is_key_pressed(KEY_F):
 		if not player.queued.get("use_held", false):
 			use_pressed = true
@@ -1771,3 +1814,65 @@ func retry() -> void:
 func _update_fx() -> void:
 	# reserved for future pooled effects; tweens handle current FX lifetimes
 	pass
+
+# ================================================================== ambience (Stage 22)
+func _build_ambient() -> void:
+	# Lightweight drifting particles built from existing art: fireflies, motes, embers, leaves.
+	match area_id:
+		"village":
+			_add_particles("lf_glow", 14, 6.0, Color(1.0, 0.85, 0.5, 0.5), Vector2(0.0, -10.0), 0.07, 0.15, 16.0)
+			_add_particles("lf_leaf", 6, 8.0, Color(0.85, 0.9, 0.6, 0.55), Vector2(14.0, 10.0), 0.16, 0.24, 10.0)
+			for lp in [[332, 232], [726, 232], [280, 360], [560, 360]]:
+				var gl := _add_sprite(deco_layer, "lf_glow", float(lp[0]), float(lp[1]) - 18.0)
+				if gl != null:
+					gl.modulate = Color(1.0, 0.8, 0.45, 0.22)
+					gl.scale = Vector2(0.8, 0.8)
+		"forest":
+			_add_particles("spark", 20, 4.5, Color(0.72, 1.0, 0.55, 0.8), Vector2(0.0, -6.0), 0.12, 0.22, 18.0)
+			_add_particles("lf_leaf", 10, 7.5, Color(0.55, 0.85, 0.5, 0.6), Vector2(18.0, 12.0), 0.2, 0.3, 10.0)
+			for mp in [[360, 455], [880, 610]]:
+				var mg := _add_sprite(deco_layer, "lf_glow", float(mp[0]), float(mp[1]) - 6.0)
+				if mg != null:
+					mg.modulate = Color(0.55, 0.95, 0.6, 0.22)
+					mg.scale = Vector2(0.9, 0.6)
+		"ruins":
+			_add_particles("lf_glow", 18, 7.0, Color(0.55, 0.8, 1.0, 0.42), Vector2(8.0, -3.0), 0.1, 0.22, 12.0)
+			for pp in [[740, 125], [290, 555]]:
+				var pg := _add_sprite(deco_layer, "lf_glow", float(pp[0]), float(pp[1]))
+				if pg != null:
+					pg.modulate = Color(0.5, 0.8, 1.0, 0.22)
+					pg.scale = Vector2(1.6, 0.7)
+		"caves":
+			_add_particles("spark", 22, 4.0, Color(1.0, 0.55, 0.25, 0.85), Vector2(0.0, -26.0), 0.14, 0.26, 22.0)
+			_add_particles("lf_glow", 8, 6.0, Color(1.0, 0.5, 0.25, 0.25), Vector2(0.0, -12.0), 0.12, 0.22, 10.0)
+		"yard":
+			_add_particles("lf_petal", 8, 7.0, Color(0.95, 0.85, 0.55, 0.6), Vector2(22.0, 8.0), 0.16, 0.26, 9.0)
+			for tp in [[300, 250], [500, 250], [300, 380], [470, 98]]:
+				var tg := _add_sprite(deco_layer, "lf_glow", float(tp[0]), float(tp[1]) - 20.0)
+				if tg != null:
+					tg.modulate = Color(1.0, 0.82, 0.5, 0.18)
+					tg.scale = Vector2(0.7, 0.7)
+
+func _add_particles(key: String, amount: int, lifetime: float, col: Color, drift: Vector2, s_min: float, s_max: float, speed: float) -> void:
+	var t := Data.tex(key)
+	if t == null:
+		return
+	var cp := CPUParticles2D.new()
+	cp.name = "Ambient_" + key
+	cp.texture = t
+	cp.amount = amount
+	cp.lifetime = lifetime
+	cp.preprocess = lifetime
+	cp.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	cp.emission_rect_extents = Vector2(area_w * 0.5, area_h * 0.5)
+	cp.position = Vector2(area_w * 0.5, area_h * 0.5)
+	cp.direction = drift.normalized() if drift.length() > 0.01 else Vector2.UP
+	cp.spread = 140.0
+	cp.gravity = Vector2(drift.x * 0.35, drift.y * 0.35)
+	cp.initial_velocity_min = speed * 0.4
+	cp.initial_velocity_max = speed
+	cp.scale_amount_min = s_min
+	cp.scale_amount_max = s_max
+	cp.color = col
+	cp.local_coords = false
+	ambient_layer.add_child(cp)

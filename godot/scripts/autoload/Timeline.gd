@@ -299,6 +299,10 @@ func begin_timeline(ending_id: String) -> Dictionary:
 		"summary": {"ending": ending_id, "title": e["title"], "motto": e["motto"], "themes": e["themes"], "cast": e["cast"], "worldTone": e["worldTone"]},
 		"signature": "aetherfall-tl:" + ending_id + ":" + ("%d" % tl["order"].size()) + ":" + ("%d" % tl["events"].size()),
 	}
+	# world_state() / choices_map() / events_map() call ensure(), which replaces State.data["tl"]
+	# with a fresh normalized dictionary. Re-fetch the live store right before appending
+	# (Stage 22 fix: begun timelines were appended to a stale dictionary and never saved).
+	tl = ensure()
 	tl["timelines"].append(rec.duplicate(true))
 	if tl["activeTimeline"] == null:
 		tl["activeTimeline"] = rec["timelineId"]

@@ -416,7 +416,7 @@ func _normal_step(delta_ms: float, t: float) -> void:
 		"recover":
 			_stop()
 			if t >= until:
-				if type == "ranged":
+				if T.get("ranged", 0) == 1:
 					cd = max(cd, t + 400.0)
 				if type == "dasher" or (T.get("ranged", 0) == 1 and d < 95.0):
 					state = "retreat"

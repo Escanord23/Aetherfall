@@ -130,6 +130,17 @@
    "regen": 0.05,
    "d": "Scaled with drowned-city glass."
   },
+  "warden_heart": {
+   "n": "Warden Heart",
+   "t": "accessory",
+   "r": "legendary",
+   "ic": "❤️",
+   "col": 16745546,
+   "dm": 0.1,
+   "hp": 15,
+   "def": 2,
+   "d": "The ember-core of the Ashen Warden. +10% damage, +15 max HP and +2 defense."
+  },
   "tidecharm": {
    "n": "Tide Charm",
    "t": "accessory",
