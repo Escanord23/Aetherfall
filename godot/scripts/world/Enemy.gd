@@ -95,14 +95,14 @@ func setup(w, t: String, e: String, px: float, py: float, wave_n: int = 0, is_el
 	var base := 1.0
 	if elite:
 		base = 1.2
-	if type == "ashenwarden":
+	if type == "ashenwarden" or type == "veilwarden":
 		base = 1.35
 	base_scale = base
 	r = float(T.get("tex", 32)) * 0.5 - float(T.get("r", 10)) if false else float(T.get("r", 10)) * (1.35 if type == "ashenwarden" else base)
 	if type == "gloomroot":
 		r = 29.0
 		base_scale = 1.0
-	elif type == "ashenwarden":
+	elif type == "ashenwarden" or type == "veilwarden":
 		r = 36.0
 		base_scale = 1.35
 	if boss:
@@ -288,6 +288,9 @@ func step(delta_ms: float) -> void:
 		mod_tint = Color.WHITE
 	if state == "windup":
 		mod_tint = mod_tint * Color(1.25, 0.72, 0.68)
+	# Stage 25: the Veil Magister wears the Warden's frame in violet veil light.
+	if type == "veilwarden":
+		mod_tint = mod_tint * Color(0.78, 0.66, 1.32)
 	sprite.modulate = Color(mod_tint.r, mod_tint.g, mod_tint.b, sprite.modulate.a)
 	if boss:
 		if type == "gloomroot":

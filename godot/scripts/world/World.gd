@@ -377,7 +377,9 @@ func _build_area() -> void:
 	var prop_cfg := {"pillar": [16.0, 14.0, 4.0, 32.0], "rock": [24.0, 16.0, 4.0, 10.0],
 		# Stage 24 interior furniture
 		"s16_rack": [30.0, 14.0, 4.0, 0.0], "s16_bench": [26.0, 12.0, 4.0, 0.0], "s16_planter": [24.0, 12.0, 4.0, 0.0],
-		"s16_brazier": [14.0, 12.0, 4.0, 0.0], "s18_barrel": [13.0, 13.0, 4.0, 0.0], "s18_crate": [18.0, 16.0, 4.0, 0.0], "s18_basket": [12.0, 10.0, 4.0, 0.0]}
+		"s16_brazier": [14.0, 12.0, 4.0, 0.0], "s18_barrel": [13.0, 13.0, 4.0, 0.0], "s18_crate": [18.0, 16.0, 4.0, 0.0], "s18_basket": [12.0, 10.0, 4.0, 0.0],
+		# Stage 25 Veil Gate and temple props
+		"s16_menhir": [24.0, 16.0, 4.0, 0.0], "s16_gatepost": [12.0, 14.0, 4.0, 0.0]}
 	for q in area.get("props", []):
 		var px := float(q[1])
 		var py := float(q[2])
@@ -539,6 +541,11 @@ func _build_s18_pois() -> void:
 			props = [
 				{"id": "hearth_maren", "x": 366.0, "y": 152.0, "label": "Warm your hands at Maren's lantern"},
 			]
+		"temple":
+			props = [
+				{"id": "altar", "x": 400.0, "y": 104.0, "label": "Approach the Wellheart Altar"},
+			]
+			pois.append({"kind": "tablet", "x": 592.0, "y": 148.0, "label": "Read the shrine tablet", "title": str(Data.plaques.get("temple", {}).get("title", "Shrine Tablet"))})
 		"yard":
 			props = [
 				{"id": "bell", "x": 470.0, "y": 108.0, "label": "Ring the yard bell"},
@@ -668,6 +675,30 @@ func _build_dressing() -> void:
 			if glow != null:
 				glow.modulate = Color(1.0, 0.65, 0.35, 0.45)
 				glow.scale = Vector2(1.4, 1.0)
+	elif area_id == "temple":
+		for pp in [[180, 200], [620, 200], [180, 420], [620, 420]]:
+			var rr := _add_sprite(deco_layer, "s16_rune_ring", float(pp[0]), float(pp[1]) - 18.0)
+			if rr != null:
+				rr.modulate = Color(1, 1, 1, 0.25)
+		for bp in [[250, 112], [550, 112]]:
+			var bg := _add_sprite(fx_layer, "lf_glow", float(bp[0]), float(bp[1]) - 12.0)
+			if bg != null:
+				bg.modulate = Color(0.75, 0.85, 1.0, 0.4)
+				bg.scale = Vector2(0.9, 0.9)
+		var halo2 := _add_sprite(fx_layer, "lf_glow", 400, 110)
+		if halo2 != null:
+			halo2.modulate = Color(0.85, 0.9, 1.0, 0.35)
+			halo2.scale = Vector2(1.8, 1.1)
+	elif area_id == "veilgate":
+		for bp in [[404, 190], [596, 190]]:
+			var vg2 := _add_sprite(fx_layer, "lf_glow", float(bp[0]), float(bp[1]) - 10.0)
+			if vg2 != null:
+				vg2.modulate = Color(0.7, 0.55, 1.0, 0.4)
+				vg2.scale = Vector2(0.9, 0.9)
+		var vh := _add_sprite(fx_layer, "lf_glow", 500, 118)
+		if vh != null:
+			vh.modulate = Color(0.66, 0.52, 1.0, 0.35)
+			vh.scale = Vector2(1.8, 1.1)
 	# Stage 24: visible door markers for enterable buildings
 	for d: Dictionary in area.get("doors", []):
 		if d.has("door_tex"):
@@ -692,6 +723,8 @@ func _build_dressing() -> void:
 		var dy := float(d["y"])
 		var lx := dx + 34.0 if dx < 20.0 else (dx - 34.0 if dx > area_w - 20.0 else dx)
 		var ly := dy - 30.0 if d.has("door_tex") else (dy - 14.0 if dy > area_h - 20.0 else (dy + 14.0 if dy < 20.0 else dy))
+		if d.has("label_y"):
+			ly = float(d["label_y"])
 		_label(deco_layer, lx, ly, ("X " if not ok else "> ") + str(d["label"]), 8, Color(1.0, 0.85, 0.85) if not ok else Color(1.0, 0.96, 0.8))
 
 func _spawn_player() -> void:
@@ -713,6 +746,9 @@ func _spawn_foes_and_boss() -> void:
 		if not fl.get(flag_name, false):
 			var btype := "ashenwarden" if flag_name == "boss2" else "gloomroot"
 			var bel := "fire" if flag_name == "boss2" else "earth"
+			# Stage 25: an area may name its own guardian (the Veil Magister at the Veil Gate)
+			btype = str(area.get("bossType", btype))
+			bel = str(area.get("bossEl", bel))
 			boss = spawn_enemy(bel, btype, float(area["boss"][0]), float(area["boss"][1]), 0, false)
 
 func spawn_enemy(elm: String, type: String, px = null, py = null, wave_n: int = 0, elite: bool = false):
@@ -1110,6 +1146,9 @@ func on_enemy_killed(e) -> void:
 	elif e.type == "ashenwarden":
 		gold_gain = 180
 		xp_gain = 140
+	elif e.type == "veilwarden":
+		gold_gain = 250
+		xp_gain = 210
 	elif e.type == "brute":
 		xp_gain = 14
 	elif e.elite:
@@ -1124,10 +1163,28 @@ func on_enemy_killed(e) -> void:
 	Sfx.play("die")
 	if boss_kind or e.type == "brute" or e.elite:
 		shake(240.0 if boss_kind else 120.0, 0.007 if boss_kind else 0.005)
-	if e.type == "gloomroot" or e.type == "ashenwarden":
+	if e.type == "gloomroot" or e.type == "ashenwarden" or e.type == "veilwarden":
 		boss_down(e.type)
 
 func boss_down(kind: String) -> void:
+	# Stage 25: the Veil Magister (Orsolo Vane) guards the stair to the Skyward Temple
+	if kind == "veilwarden":
+		if State.data["flags"].get("boss3", false):
+			return
+		State.data["flags"]["boss3"] = true
+		Timeline.record_event("guardian_veilwarden_vanquished")
+		State.commit()
+		schedule(900.0, func():
+			toast("The Veil Magister is defeated. The Skyward Temple stair opens. +250 gold")
+			if menu != null:
+				menu.say("Orsolo Vane", Data.VEIL_EPILOGUE))
+		var vp := Vector2(500, 260)
+		if player != null:
+			vp = player.position
+		popup(vp.x, vp.y - 76.0, "VEIL MAGISTER DEFEATED", "#d9c2ff", 18)
+		flash(Color(0.62, 0.5, 0.95), 0.3)
+		Sfx.play("surge")
+		return
 	if kind == "ashenwarden":
 		if State.data["flags"].get("boss2", false):
 			return
@@ -1258,7 +1315,9 @@ func check_world() -> void:
 		queue_prompt()
 	# doors
 	for d: Dictionary in area.get("doors", []):
-		if abs(ppos.x - float(d["x"])) < float(d["w"]) * 0.5 and abs(ppos.y - float(d["y"])) < float(d["h"]) * 0.5:
+		# Stage 25: an optional trigger band ("ty"/"th") lets a door drawn inside a boundary wall
+		# still be reached by walking (used by the Skyward Temple stair arch).
+		if abs(ppos.x - float(d["x"])) < float(d["w"]) * 0.5 and abs(ppos.y - float(d.get("ty", d["y"]))) < float(d.get("th", d["h"])) * 0.5:
 			if d.has("req") and not State.data["flags"].get(str(d["req"]), false):
 				if now_ms > door_msg:
 					door_msg = now_ms + 2500.0
@@ -1306,6 +1365,9 @@ func interact(o: Dictionary) -> void:
 	match str(o["kind"]):
 		"npc": talk(str(o["id"]))
 		"sign":
+			if area_id == "ruins" and str(o["title"]) == "The Sealed Gate":
+				_interact_veilgate_sign(o)
+				return
 			var lines: Array = Data.sign_lines(area_id, str(o["title"]), o["lines"])
 			if menu != null:
 				menu.say(str(o["title"]), lines)
@@ -1499,6 +1561,74 @@ func _interact_seal(o: Dictionary) -> void:
 	if menu != null:
 		menu.say(str(d["title"]), d["lines"])
 
+# ================================================================== Stage 25: Veil Gate and endings
+func _interact_veilgate_sign(o: Dictionary) -> void:
+	if State.data["flags"].get("veilgate_open", false):
+		if menu != null:
+			menu.say("The Sealed Gate", Data.sign_lines("ruins", "The Sealed Gate", o["lines"]))
+		return
+	if not Data.veilgate_ready():
+		if menu != null:
+			menu.say("The Sealed Gate", Data.sign_lines("ruins", "The Sealed Gate", o["lines"]))
+		Sfx.play("deny")
+		return
+	if menu != null:
+		menu.say("The Sealed Gate", [
+			"The three pearls' song settles into the keystone. The spiral scratches of the Veil Order dim, one by one.",
+			"The great gate grinds open. Beyond it: a violet dusk, four standing stones and a stair that climbs into cloud.",
+		], func(): _open_veilgate())
+
+func _open_veilgate() -> void:
+	if State.data["flags"].get("veilgate_open", false):
+		return
+	State.data["flags"]["veilgate_open"] = true
+	Timeline.record_event("veilgate_opened")
+	State.commit()
+	ring_fx(500.0, 40.0, 0x9a8cf0, 90, true)
+	sparks(500.0, 48.0, 0xbfb0ff, 22, 54.0)
+	shake(260.0, 0.006)
+	flash(Color(0.55, 0.45, 0.9), 0.3)
+	Sfx.play("surge")
+	toast("The Veil Gate is open. The sealed arch in the ruins now leads beyond.")
+
+func _interact_altar(o: Dictionary) -> void:
+	if not State.data["flags"].get("boss3", false):
+		if menu != null:
+			menu.say("The Wellheart Altar", ["The altar sleeps. The Veil Magister still bars the stair below."])
+		return
+	var opts: Array = []
+	for pair in Data.ending_options():
+		var eid := str(pair[0])
+		opts.append([str(pair[1]), func(): _reach_ending(eid)])
+	opts.append(["Step back", func(): pass])
+	var intro := "Four rings of light turn around the altar: Earth, Water, Fire and Wind. The Wellheart waits for the answer only Ayla can give."
+	if State.data["flags"].get("ended", false):
+		intro += " You have stood here before (" + str(Data.endings.get(str(State.data["flags"].get("ending", "")), {}).get("title", "")) + "). The altar opens again; every answer is its own timeline."
+	elif not Data.secret_unlocked():
+		intro += " Three rings burn steady. The fourth stays dark; the wind keeps its own counsel."
+	if menu != null:
+		menu.choose("The Wellheart Altar", intro, opts)
+
+func _reach_ending(ending_id: String) -> void:
+	if not Data.endings.has(ending_id):
+		return
+	var e: Dictionary = Data.endings[ending_id]
+	var rec: Dictionary = Timeline.begin_timeline(ending_id)
+	State.data["flags"]["ending"] = ending_id
+	State.data["flags"]["ended"] = true
+	State.commit()
+	Timeline.record_event("ending_" + str(e["well"]))
+	State.commit()
+	var col := int(e.get("accent", 0xffffff))
+	if player != null:
+		ring_fx(player.position.x, player.position.y, col, 110, true)
+		sparks(player.position.x, player.position.y, col, 26, 60.0)
+	flash(Data.color_of(col), 0.35)
+	shake(300.0, 0.006)
+	Sfx.play("surge")
+	if menu != null:
+		menu.show_ending(ending_id, rec)
+
 func _interact_s18prop(o: Dictionary) -> void:
 	var pr: Dictionary = o["prop"]
 	var pid := str(pr["id"])
@@ -1556,6 +1686,8 @@ func _interact_s18prop(o: Dictionary) -> void:
 			else:
 				toast("Warm steam hisses through the grate.")
 			Sfx.play("react")
+		"altar":
+			_interact_altar(o)
 		"shop":
 			if menu != null:
 				menu.show_shop()
@@ -1921,6 +2053,12 @@ func _build_ambient() -> void:
 		"caves":
 			_add_particles("spark", 22, 4.0, Color(1.0, 0.55, 0.25, 0.85), Vector2(0.0, -26.0), 0.14, 0.26, 22.0)
 			_add_particles("lf_glow", 8, 6.0, Color(1.0, 0.5, 0.25, 0.25), Vector2(0.0, -12.0), 0.12, 0.22, 10.0)
+		"temple":
+			_add_particles("lf_glow", 20, 7.0, Color(0.8, 0.88, 1.0, 0.45), Vector2(0.0, -10.0), 0.08, 0.18, 14.0)
+			_add_particles("spark", 10, 5.0, Color(0.9, 0.95, 1.0, 0.7), Vector2(0.0, -8.0), 0.1, 0.2, 12.0)
+		"veilgate":
+			_add_particles("lf_glow", 22, 7.0, Color(0.7, 0.55, 1.0, 0.45), Vector2(6.0, -8.0), 0.1, 0.2, 14.0)
+			_add_particles("spark", 12, 5.0, Color(0.82, 0.7, 1.0, 0.7), Vector2(-4.0, -10.0), 0.1, 0.2, 14.0)
 		"tobin_shop", "lantern_rest", "maren_cottage":
 			_add_particles("lf_glow", 10, 6.0, Color(1.0, 0.82, 0.52, 0.35), Vector2(0.0, -8.0), 0.08, 0.16, 12.0)
 		"yard":

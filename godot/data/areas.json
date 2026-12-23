@@ -64,7 +64,7 @@
      "label": "Notice Board",
      "lines": [
       "LANTERN WATCH: oil is short. See Tobin.",
-      "FOUND: one very large slime-print behind the Warden’s post. Hask denies everything."
+      "FOUND: one very large slime-print behind the Warden\u2019s post. Hask denies everything."
      ]
     }
    ],
@@ -451,7 +451,7 @@
      "label": "The Sealed Gate",
      "lines": [
       "A great arch of drowned stone. The seal pulses with a slow blue light.",
-      "Spiral scratches mar the keystone: the Veil Order’s mark. The gate will not open yet. (A later chapter.)"
+      "Spiral scratches mar the keystone: the Veil Order\u2019s mark. The gate will not open yet. (A later chapter.)"
      ]
     }
    ],
@@ -555,6 +555,21 @@
       262
      ],
      "label": "Whisperwood"
+    },
+    {
+     "x": 500,
+     "y": 26,
+     "w": 96,
+     "h": 22,
+     "to": "veilgate",
+     "sp": [
+      500,
+      560
+     ],
+     "req": "veilgate_open",
+     "deny": "The Veil Gate is sealed. Sera's three Tide Pearls and a quieted Ashen Warden may wake it.",
+     "label": "The Veil Gate",
+     "door_tex": "door_arch"
     }
    ]
   },
@@ -1198,6 +1213,361 @@
       "\"The Veil Gate was never sealed against a monster. It was sealed against a promise - that no one would open it to bargain with grief.\"",
       "\"If the gate ever opens, the old way is this: the heart you carry to the Well decides which well answers.\""
      ]
+    }
+   ]
+  },
+  "veilgate": {
+   "name": "The Veil Gate",
+   "size": [
+    1000,
+    640
+   ],
+   "grass": "grass_r",
+   "trees": 0,
+   "spawn": [
+    500,
+    560
+   ],
+   "tint": [
+    3878490,
+    0.22
+   ],
+   "shrine": [
+    170,
+    330
+   ],
+   "paths": [
+    [
+     500,
+     400,
+     34,
+     360
+    ],
+    [
+     500,
+     300,
+     520,
+     30
+    ]
+   ],
+   "deco": [
+    [
+     "mush",
+     8
+    ],
+    [
+     "puddle",
+     6
+    ]
+   ],
+   "props": [
+    [
+     "s16_menhir",
+     120,
+     180
+    ],
+    [
+     "s16_menhir",
+     880,
+     180
+    ],
+    [
+     "s16_menhir",
+     120,
+     500
+    ],
+    [
+     "s16_menhir",
+     880,
+     500
+    ],
+    [
+     "s16_gatepost",
+     392,
+     150
+    ],
+    [
+     "s16_gatepost",
+     608,
+     150
+    ],
+    [
+     "s16_brazier",
+     404,
+     190
+    ],
+    [
+     "s16_brazier",
+     596,
+     190
+    ]
+   ],
+   "signs": [
+    {
+     "x": 500,
+     "y": 118,
+     "tex": "gate",
+     "label": "The Skyward Temple",
+     "lines": [
+      "Beyond the arch, white steps climb into cloud. The Skyward Temple waits above Veyra.",
+      "The keystone is warm. The stair only opens for the one who quieted the Magister."
+     ]
+    },
+    {
+     "x": 236,
+     "y": 506,
+     "tex": "board",
+     "label": "Veil Order Camp Notes",
+     "lines": [
+      "Grey cloaks left in a hurry. One line is underlined twice: \"He listens only to grief, not to orders.\"",
+      "A second note, half burned: \"The seals of root, tide and ember remember the old road. Wish for the open road, and the wind will hear.\""
+     ]
+    }
+   ],
+   "chests": [
+    {
+     "id": "vg1",
+     "x": 910,
+     "y": 580,
+     "name": "Veil Order Satchel",
+     "rew": {
+      "gold": 120,
+      "items": {
+       "tonic": 1
+      }
+     },
+     "note": "Grey cloth, a spiral eye, and a letter that was never sent."
+    },
+    {
+     "id": "vg2",
+     "x": 64,
+     "y": 96,
+     "hidden": 1,
+     "name": "Keystone Hollow",
+     "rew": {
+      "gold": 70,
+      "items": {
+       "potion": 2
+      }
+     },
+     "note": "Someone hid supplies behind the eastern menhir before the gate woke."
+    }
+   ],
+   "foes": [
+    [
+     "slime",
+     "wind",
+     300,
+     430
+    ],
+    [
+     "spitter",
+     "wind",
+     720,
+     430
+    ],
+    [
+     "dasher",
+     "water",
+     250,
+     240
+    ],
+    [
+     "slime",
+     "earth",
+     720,
+     250
+    ],
+    [
+     "brute",
+     "wind",
+     500,
+     420
+    ]
+   ],
+   "boss": [
+    500,
+    210
+   ],
+   "bossFlag": "boss3",
+   "bossType": "veilwarden",
+   "bossEl": "wind",
+   "doors": [
+    {
+     "x": 500,
+     "y": 40,
+     "w": 96,
+     "h": 22,
+     "to": "temple",
+     "sp": [
+      400,
+      456
+     ],
+     "req": "boss3",
+     "deny": "The Veil Magister bars the stair to the Skyward Temple. Defeat him first.",
+     "label": "Skyward Temple",
+     "door_tex": "door_arch"
+    },
+    {
+     "x": 500,
+     "y": 630,
+     "w": 100,
+     "h": 24,
+     "to": "ruins",
+     "sp": [
+      500,
+      74
+     ],
+     "label": "Sunken Ruins"
+    }
+   ]
+  },
+  "temple": {
+   "name": "Skyward Temple",
+   "size": [
+    800,
+    520
+   ],
+   "grass": "floor_temple",
+   "trees": 0,
+   "spawn": [
+    400,
+    456
+   ],
+   "wall_tex": "wall_stone",
+   "walls": [
+    [
+     400,
+     16,
+     800,
+     32
+    ],
+    [
+     6,
+     260,
+     12,
+     520
+    ],
+    [
+     794,
+     260,
+     12,
+     520
+    ],
+    [
+     400,
+     514,
+     800,
+     12
+    ]
+   ],
+   "path_tex": "floor_rug",
+   "paths": [
+    [
+     400,
+     330,
+     72,
+     330
+    ],
+    [
+     400,
+     170,
+     150,
+     46
+    ]
+   ],
+   "deco": [],
+   "props": [
+    [
+     "pillar",
+     180,
+     200
+    ],
+    [
+     "pillar",
+     620,
+     200
+    ],
+    [
+     "pillar",
+     180,
+     420
+    ],
+    [
+     "pillar",
+     620,
+     420
+    ],
+    [
+     "s16_dais",
+     400,
+     124
+    ],
+    [
+     "s16_rune_ring",
+     400,
+     156
+    ],
+    [
+     "s16_brazier",
+     250,
+     112
+    ],
+    [
+     "s16_brazier",
+     550,
+     112
+    ],
+    [
+     "emb_core_earth",
+     292,
+     300
+    ],
+    [
+     "emb_core_water",
+     508,
+     300
+    ],
+    [
+     "emb_core_fire",
+     292,
+     392
+    ],
+    [
+     "emb_core_wind",
+     508,
+     392
+    ]
+   ],
+   "signs": [
+    {
+     "x": 560,
+     "y": 120,
+     "tex": "s18_plaque",
+     "label": "The Wellheart Tablet",
+     "lines": [
+      "\"Four wells, four answers. None is greater than another.\"",
+      "\"Earth asks for patience. Water asks for memory. Fire asks for courage.\"",
+      "\"And the wind? The wind asks for an open road: a wish carried far, three seals remembered, and every promise in the Hollow kept.\""
+     ]
+    }
+   ],
+   "doors": [
+    {
+     "x": 400,
+     "y": 8,
+     "w": 100,
+     "h": 24,
+     "to": "veilgate",
+     "sp": [
+      500,
+      96
+     ],
+     "label": "The Veil Gate",
+     "door_tex": "door_arch",
+     "ty": 40,
+     "th": 64,
+     "label_y": 60
     }
    ]
   }

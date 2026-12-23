@@ -204,10 +204,10 @@ def main():
     for aid in extra:
         a = god[aid]
         if a.get("grass", "").startswith("floor") or a.get("walls"):
-            has_exit = any(d["to"] == "village" for d in a.get("doors", []))
-            if not has_exit:
-                err("interior '%s' has no exit back to the village" % aid)
-            lines.append("- `%s` (%s): %s, %d props, %d signs, exit to village: %s" % (aid, a["name"], a.get("grass"), len(a.get("props", [])), len(a.get("signs", [])), "yes" if has_exit else "NO"))
+            exits = [str(d["to"]) for d in a.get("doors", [])]
+            if not exits:
+                err("interior '%s' has no exit" % aid)
+            lines.append("- `%s` (%s): %s, %d props, %d signs, exits to: %s" % (aid, a["name"], a.get("grass"), len(a.get("props", [])), len(a.get("signs", [])), ", ".join(exits) or "NONE"))
     lines.append("")
 
     lines.append("## Result")

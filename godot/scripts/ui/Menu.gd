@@ -294,7 +294,30 @@ func show_log() -> void:
 			var rw := _reward_text(qm.get("rew", {}))
 			if rw != "":
 				_add_label("  Reward: " + rw + ", 60 XP", 10)
+	# Stage 25: the ending the player gave at the Wellheart Altar
+	var ended := str(State.data.get("flags", {}).get("ending", ""))
+	if ended != "" and Data.endings.has(ended):
+		_add_label("Ending reached: " + str(Data.endings[ended]["title"]) + "   Timelines recorded: " + str(Timeline.timelines().size()), 12)
+	else:
+		_add_label("Endings: the four answers wait at the Wellheart Altar in the Skyward Temple.", 10)
 	_add_button("Close", Callable())
+	_show()
+
+func show_ending(ending_id: String, rec: Dictionary = {}) -> void:
+	# Stage 25: the ending screen shown when Ayla answers the Wellheart Altar.
+	_clear()
+	var e: Dictionary = Data.endings.get(ending_id, {})
+	var col := Color(str(e.get("color", "#ffffff")))
+	var head := _add_label(str(e.get("title", ending_id)), 22)
+	head.add_theme_color_override("font_color", col)
+	_add_label("Ending %d of 4  -  %s" % [int(e.get("index", 0)), "secret ending" if Data.ending_role(ending_id) == "secret" else "main ending"], 11)
+	var motto := _add_label(str(e.get("motto", "")), 14)
+	motto.add_theme_color_override("font_color", col)
+	for l in Data.ending_epilogue(ending_id):
+		_add_label(str(l))
+	var tid := str(rec.get("timelineId", Timeline.timeline_id(ending_id)))
+	_add_label("Timeline: " + tid + "  -  saved for Myravel II: Convergence. Every ending is its own timeline.", 11)
+	_add_button("Continue exploring", Callable())
 	_show()
 
 func _quests_done() -> int:

@@ -99,6 +99,22 @@
    "wind": 700,
    "rec": 850,
    "boss": 1
+  },
+  "veilwarden": {
+   "hp": 520,
+   "spd": 44,
+   "r": 23,
+   "tex": 64,
+   "dmg": 26,
+   "touch": 10,
+   "detect": 320,
+   "weakMult": 1.8,
+   "armor": 0.8,
+   "kbMul": 0.2,
+   "slam": 105,
+   "wind": 700,
+   "rec": 850,
+   "boss": 1
   }
  },
  "TYPE_KEYS": [
@@ -238,6 +254,7 @@
  },
  "EN_BOSS_BASE": {
   "gloomroot": "gloomroot_earth",
-  "ashenwarden": "ashen_warden"
+  "ashenwarden": "ashen_warden",
+  "veilwarden": "ashen_warden"
  }
 }

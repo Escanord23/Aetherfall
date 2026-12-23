@@ -97,6 +97,9 @@ const PROLOGUE := ["Veyra was lit by four Aether Wells: Fire, Water, Earth and W
 const FAREWELL_EARTH := ["The First Flicker is answered, but the Veil Order has noticed you, and the wells keep dimming. More of Veyra opens in the next chapter."]
 const WARDEN_EPILOGUE := ["The Warden's ember-core dims. The furnace wind settles, and the caverns fall quiet.", "You received the Warden Heart: +10% damage, +15 HP and +2 defense.", "Ashe can now rekindle the forge. The path ahead is yours to choose."]
 
+# Stage 25: the final encounter at the Veil Gate.
+const VEIL_EPILOGUE := ["Orsolo Vane sinks to one knee on the temple stair. The violet light of the veil drains out of his grey cloak like water out of a sieve.", "\"I only wanted her back,\" he says. \"The gate does not give back,\" Ayla answers. \"It only takes what we carry to it.\"", "The stair to the Skyward Temple opens. Above the clouds, four rings of light wait at the Wellheart Altar."]
+
 var _tex_cache: Dictionary = {}
 
 func _ready() -> void:
@@ -226,6 +229,8 @@ func _init_stage_data() -> void:
 		"forest": {"title": "Shrine Tablet of Whisperwood", "base": ["A spiral leaf marks the tablet, older than Lumen Hollow itself.", "The forest keeps its shrines clean. Moss has been brushed from the letters, though no hand is near."]},
 		"ruins": {"title": "Shrine Tablet of the Sunken Ruins", "base": ["The letters are half drowned and ringed with salt.", "They read: \"The Deep remembers every traveller who stops to listen.\""]},
 		"caves": {"title": "Shrine Tablet of the Cinder Caverns", "base": ["The tablet is warm, as if held near a hearth.", "Scratched into the back: \"The first Well was Fire. Keep it burning.\""]},
+		"veilgate": {"title": "Shrine Tablet of the Veil Gate", "base": ["A shrine at the foot of the sky stair, older than the gate itself.", "The letters are cut backward, as if read from the other side: \"Rest here, Wellkeeper. The last road is short.\""]},
+		"temple": {"title": "Shrine Tablet of the Skyward Temple", "base": ["Wind has polished the stone smooth.", "\"Four answers wait at the Wellheart. Carry the one you can live with.\""]},
 	}
 	routines = {
 		"maren": {"spot": [332, 310], "bubble": "The lanterns remember you, Ayla.", "act": "quiet"},
@@ -459,6 +464,10 @@ func after_lines(id: String) -> Array:
 	var fl: Dictionary = State.data.get("flags", {})
 	var b1: bool = fl.get("boss1", false)
 	var b2: bool = fl.get("boss2", false)
+	# Stage 25: after an ending, the villagers speak about it first.
+	var ending := str(fl.get("ending", ""))
+	if ending != "" and endings.has(ending):
+		return [ending_world_line(id, ending)]
 	if b2:
 		match id:
 			"maren": return ["The forest is calm, the forge is warm...", "Whatever comes next, you will not face it as an apprentice."]
@@ -542,6 +551,9 @@ func lore_lines(id: String) -> Array:
 	var add := func(line: String) -> void:
 		if line != "" and not out.any(func(x): return _norm(x) == _norm(line)):
 			out.append(line)
+	var ending := str(State.data.get("flags", {}).get("ending", ""))
+	if ending != "" and endings.has(ending):
+		add.call(ending_world_line(id, ending))
 	for l in base_lore_lines(id): add.call(l)
 	add.call(s18_lore_line(id))
 	add.call(Timeline.npc_extra_line(id))
@@ -611,6 +623,128 @@ func map_lock_note(id: String) -> String:
 			return "Defeat the Veil Magister at the Veil Gate first."
 	return ""
 
+# ------------------------------------------------------------------ Veil Gate and endings (Stage 25)
+const ENDING_SECRET := "ending_wind"
+
+# The Veil Gate sign in the Sunken Ruins opens once the water is quiet, the fire is quelled
+# and Sera's three pearls have woken the keystone.
+func veilgate_ready() -> bool:
+	var fl: Dictionary = State.data.get("flags", {})
+	return bool(fl.get("boss1", false)) and bool(fl.get("boss2", false)) and quest_done("pearls")
+
+func veilgate_missing() -> Array:
+	var fl: Dictionary = State.data.get("flags", {})
+	var out: Array = []
+	if not fl.get("boss2", false):
+		out.append("the Ashen Warden in the Cinder Caverns")
+	if not quest_done("pearls"):
+		out.append("three Tide Pearls for Archivist Sera")
+	return out
+
+func ending_role(id: String) -> String:
+	return "secret" if id == ENDING_SECRET else "main"
+
+func ending_title(id: String) -> String:
+	return str(endings.get(id, {}).get("title", id))
+
+func ending_option_label(id: String) -> String:
+	var e: Dictionary = endings.get(id, {})
+	return str(e.get("title", id))
+
+func seals_solved() -> int:
+	var n := 0
+	for k in Timeline.events_map().keys():
+		if str(k).begins_with("seal_solved_"):
+			n += 1
+	return n
+
+# The secret ending (The Unbound Gale) asks for an open road: the wish for the road,
+# every seal remembered and every promise in the Hollow kept.
+func secret_requirements() -> Dictionary:
+	return {
+		"wish": Timeline.get_choice("well_wish") == "wind",
+		"seals": seals_solved() >= 3,
+		"quests": all_quests_done(),
+	}
+
+func secret_unlocked() -> bool:
+	var r := secret_requirements()
+	return bool(r["wish"]) and bool(r["seals"]) and bool(r["quests"])
+
+# Endings offered at the Wellheart Altar: the three main endings always, the secret
+# ending only when its conditions are met.
+func ending_options() -> Array:
+	var out: Array = []
+	for id in ending_ids:
+		if id == ENDING_SECRET and not secret_unlocked():
+			continue
+		out.append([id, ending_option_label(id)])
+	return out
+
+func ending_epilogue(id: String) -> Array:
+	var e: Dictionary = endings.get(id, {})
+	var wish := Timeline.get_choice("well_wish")
+	var stance := Timeline.get_choice("vane_stance")
+	var lines: Array = []
+	match id:
+		"ending_earth":
+			lines = ["Ayla lays her hand on the Wellheart and thinks of the Hollow. The Earth Well answers: roots climb the temple stair and carry warm green light to the village green.", "Orsolo Vane sets down his grey cloak. \"I wanted to bring her back,\" he says. \"The wells do not bargain with grief, Magister,\" Ayla answers. \"They only ask us to keep what we still have.\"", "In Lumen Hollow the gardens open into full leaf. Elder Maren lights the first lantern of a long, quiet season."]
+		"ending_water":
+			lines = ["Ayla thinks of the drowned city and of every name Sera wrote down. The Water Well answers: a slow, clear tide rises in the temple pools and carries the sound of rain.", "Vane weeps where he stands. \"You speak her name like you knew her,\" he says. \"I never did,\" Ayla says. \"I only know what it is to miss someone.\"", "The Sunken Ruins lie still at last, rain on the old gate. Somewhere, a name is spoken and remembered."]
+		"ending_fire":
+			lines = ["Ayla thinks of every road she walked with her shoulders squared. The Fire Well answers: a bright ember leaps from the altar and burns a clean gold through the temple hall.", "\"Steel or no steel, you came,\" Vane says. \"You did not let your grief do your fighting for you. I could not say the same.\"", "Ashe's forge roars warm again, and the Training Yard hangs new banners that catch the light like sparks."]
+		_: # ending_wind - the secret ending
+			lines = ["Ayla does not ask the Well for anything. She only thinks of the open road and the promise she kept to every soul in the Hollow. The Wind Well answers: the four seals of the temple turn at once, and a green gale lifts the roof of the sky.", "\"There is no bargain here,\" she tells Vane. \"Only the road ahead. You can walk it with us or keep standing where you are.\"", "The Veil Gate opens wide onto the cliffs, petals on the eastern road, every shutter in Lumen Hollow thrown open. The wind asks nothing more."]
+	# choices change the epilogue (Stage 25)
+	if stance == "blade":
+		lines.append("Ayla met the Magister with the blade she promised. She kept her guard as steady as her word.")
+	elif stance == "words":
+		lines.append("She had hoped to reach the father before the magister. On the stair, for one moment, she did.")
+	elif stance == "truth":
+		lines.append("She showed him what the Wells truly hold. He looked away, but he listened.")
+	if wish != "":
+		lines.append("The wish she made at the Aether Well is kept: " + str(wishes[wish]["label"]).to_lower() + ".")
+	if all_quests_done():
+		lines.append("Every promise in the Hollow was kept before the last stair: Maren's call, Tobin's lanterns, Pip's secret, Hask's trial, Sera's pearls and Ashe's embers.")
+	lines.append("Timeline recorded for Myravel II: Convergence - " + str(e.get("worldTone", "")) + ".")
+	return lines
+
+func ending_world_line(id: String, ending: String) -> String:
+	match ending:
+		"ending_earth":
+			match id:
+				"maren": return "The old Well sang again the night the sky opened. The Hollow keeps its lanterns lit - all of them."
+				"tobin": return "Roads are safe, skies are clear, and I hear the Hollow has four quiet wells. Best trade in years."
+				"pip": return "The roads go on past the sky now! I am drawing the new map in green ink."
+				"hask": return "You kept your guard steady, Wellkeeper. I will hold the yard in your name."
+				"sera": return "The gate is open and the water is still. I have so much to write down."
+				"ashe": return "The forge burns bright, and every lantern in the Hollow is lit from it."
+		"ending_water":
+			match id:
+				"maren": return "Water on the old gate, and rain on the roofs. I slept well for the first time in years."
+				"tobin": return "Grey cloak gave up his cloak. His coin still spends, and his story is worth two drinks."
+				"pip": return "You spoke her name like you knew her. That is the bravest thing in your whole story."
+				"hask": return "You reached the man before the magister. I did not think it could be done."
+				"sera": return "Every name is written down now. The Deep remembers, and so do we."
+				"ashe": return "Rain on the forge roof. The fire does not mind, and neither do I."
+		"ending_fire":
+			match id:
+				"maren": return "The lanterns burn so bright the whole green looks like noon. You began again, and so did we."
+				"tobin": return "Banners! Sparks! I sold every ribbon in stock the night the sky opened."
+				"pip": return "The sky was on fire and it was not scary at all! It was like a thousand lanterns."
+				"hask": return "Blade to blade and still standing. That is the only lesson this yard ever needed."
+				"sera": return "The temple hall burns gold in my notes. I keep reading the page twice."
+				"ashe": return "Now the forge sings. A hundred small fires, and every one of them yours."
+		_:
+			match id:
+				"maren": return "The wind came through the Hollow and every shutter opened. You wished for the road, and the road came home."
+				"tobin": return "The wind scattered my price list across the green. Worth it. I have never seen the road so open."
+				"pip": return "You found the wind! I always knew there was one more secret behind the sky."
+				"hask": return "You left the Magister standing with a choice. That is harder than a fight. Well done."
+				"sera": return "The seals turned on their own, all three at once. I watched the wind write the rest."
+				"ashe": return "Roof is gone, and the forge burns better for the sky. The fire does not ask for walls."
+	return ""
+
 func sign_lines(area: String, title: String, base: Array) -> Array:
 	var fl: Dictionary = State.data.get("flags", {})
 	var b1: bool = fl.get("boss1", false)
@@ -618,6 +752,8 @@ func sign_lines(area: String, title: String, base: Array) -> Array:
 	var out: Array = []
 	match area + "|" + title:
 		"village|Notice Board":
+			if fl.get("ended", false):
+				return ["LANTERN WATCH: ALL WELLS QUIET. The sky road is open and the watch is stood down for good. The Hollow thanks its Wellkeeper.", "FOUND: one very large slime-print behind the Warden's post. Hask still denies everything."]
 			if b2 and quest_done("glow"):
 				return ["LANTERN WATCH: WELLS QUIET. Both guardians are fallen and the lantern oil is restored. The watch is stood down.", "FOUND: one very large slime-print behind the Warden's post. Hask still denies everything."]
 			if b1:
@@ -627,9 +763,13 @@ func sign_lines(area: String, title: String, base: Array) -> Array:
 			if b1:
 				return ["East: the Sunken Ruins. South: the Cinder Caverns. Both ways are open now; the old roots rest.", "Where thorns once grew, moss and small white flowers have taken hold."]
 		"ruins|The Sealed Gate":
+			if fl.get("veilgate_open", false):
+				return ["The Veil Gate stands open. Cold air and the smell of rain drift down the stair from the sky.", "Spiral scratches mar the keystone - and below them, fresh marks where a Wellkeeper's own hand woke the gate."]
 			out = base.duplicate()
 			if quest_done("pearls"): out.append("The three pearls' song has woken a little light in the keystone. The Veil Order's scratches look newer up close.")
 			if b2: out.append("The caverns' guardian is quiet. The water across the gate lies still as glass.")
+			if veilgate_ready(): out.append("The keystone glows steady now. Touch the gate to wake it.")
+			elif not veilgate_missing().is_empty(): out.append("The seal still needs " + " and ".join(veilgate_missing()) + ".")
 			return out
 		"caves|Cold Forge":
 			var embers := quest_done("embers")

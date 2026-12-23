@@ -4,7 +4,8 @@ extends Node
 ## nothing in play calls begin_timeline or reveals an ending.
 
 const SCHEMA := "aetherfall-timeline-v1"
-const EVENT_DEFS := ["guardian_gloomroot_cleansed", "guardian_ashenwarden_quelled", "grotto_opened", "well_blessing",
+const EVENT_DEFS := ["guardian_gloomroot_cleansed", "guardian_ashenwarden_quelled", "guardian_veilwarden_vanquished", "grotto_opened", "well_blessing",
+	"veilgate_opened", "ending_earth", "ending_water", "ending_fire", "ending_wind",
 	"quest_done_flicker", "quest_done_glow", "quest_done_secret", "quest_done_trial", "quest_done_pearls", "quest_done_embers",
 	"seal_solved_rootseal", "seal_solved_tideseal", "seal_solved_emberseal"]
 const QUEST_CHOICE := {"flicker": "quest_flicker", "glow": "quest_glow", "secret": "quest_secret", "trial": "quest_trial", "pearls": "quest_pearls", "embers": "quest_embers"}
@@ -158,6 +159,14 @@ func sync() -> void:
 		_record_silent(tl, "guardian_gloomroot_cleansed")
 	if fl.get("boss2", false):
 		_record_silent(tl, "guardian_ashenwarden_quelled")
+	# Stage 25: Veil Gate progress and the ending the player gave at the Wellheart
+	if fl.get("veilgate_open", false):
+		_record_silent(tl, "veilgate_opened")
+	if fl.get("boss3", false):
+		_record_silent(tl, "guardian_veilwarden_vanquished")
+	var end_flag := str(fl.get("ending", ""))
+	if end_flag != "" and Data.endings.has(end_flag):
+		_record_silent(tl, "ending_" + str(Data.endings[end_flag]["well"]))
 	if fl.get("grotto", false):
 		_record_silent(tl, "grotto_opened")
 	if fl.get("wellBlessing", false):
@@ -260,8 +269,10 @@ func world_state() -> Dictionary:
 		chars[npc] = {"quest": str(Data.dialogue.get(npc, {}).get("q", "")), "knowsWish": cwish, "knowsStance": cstance, "line": npc_extra_line(npc)}
 	return {
 		"village": {"lanternsLit": not fl.get("boss1", false) or fl.get("boss2", false), "wellBlessed": fl.get("wellBlessing", false), "wish": wish, "wishAccent": (Data.wishes[wish]["accent"] if wish != "" else null), "stance": stance, "blossoms": fl.get("boss1", false), "gardens": fl.get("boss1", false), "banners": fl.get("boss1", false)},
-		"wells": {"earth": "cleansed" if fl.get("boss1", false) else "dark", "fire": "quelled" if fl.get("boss2", false) else "dark", "water": "sleeping", "wind": "sleeping"},
-		"guardians": {"gloomroot": "cleansed" if fl.get("boss1", false) else "corrupted", "ashenwarden": "quelled" if fl.get("boss2", false) else "burning"},
+		"ending": tl["ending"],
+		"veil": {"gateOpen": bool(fl.get("veilgate_open", false)), "magister": "defeated" if fl.get("boss3", false) else "standing", "templeOpen": bool(fl.get("boss3", false)), "secretUnlocked": Data.secret_unlocked()},
+		"wells": {"earth": "cleansed" if fl.get("boss1", false) else "dark", "fire": "quelled" if fl.get("boss2", false) else "dark", "water": "awake" if str(fl.get("ending", "")) == "ending_water" else ("sleeping" if not fl.get("boss2", false) else "stirring"), "wind": "awake" if str(fl.get("ending", "")) != "" else "sleeping"},
+		"guardians": {"gloomroot": "cleansed" if fl.get("boss1", false) else "corrupted", "ashenwarden": "quelled" if fl.get("boss2", false) else "burning", "veilwarden": "vanquished" if fl.get("boss3", false) else "standing"},
 		"grottoOpened": bool(fl.get("grotto", false) or tl["events"].has("grotto_opened")),
 		"quests": quests, "characters": chars, "affinity": affinity(),
 		"locations": {"rests": int(fl.get("s18_rests", 0)), "seals": tl["events"].keys().filter(func(k): return str(k).begins_with("seal_solved_"))},
@@ -304,9 +315,10 @@ func begin_timeline(ending_id: String) -> Dictionary:
 	# (Stage 22 fix: begun timelines were appended to a stale dictionary and never saved).
 	tl = ensure()
 	tl["timelines"].append(rec.duplicate(true))
-	if tl["activeTimeline"] == null:
-		tl["activeTimeline"] = rec["timelineId"]
-		tl["ending"] = ending_id
+	# Stage 25: the newest timeline is the active one; every reached ending is kept
+	# alongside the others (four independent timelines for Myravel II: Convergence).
+	tl["activeTimeline"] = rec["timelineId"]
+	tl["ending"] = ending_id
 	State.commit()
 	return rec.duplicate(true)
 
