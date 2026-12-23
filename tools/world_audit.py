@@ -126,8 +126,9 @@ def main():
             if not back:
                 err("%s: no way back from %s to %s" % (tag, to, aid))
             else:
-                near = min((abs(sp[0] - td["x"]) + abs(sp[1] - td["y"])) for td in back)
-                if near > 90:
+                near = min((abs(sp[0] - td["x"]) + abs(sp[1] - td.get("ty", td["y"]))) for td in back)
+                # walled interiors are entered at their foot, far from the exit arch at the top
+                if near > 90 and not tgt.get("walls"):
                     warn("%s: spawn is %d px from the way back" % (tag, near))
             door_edges.add((aid, to))
             lines.append("- %s -> area `%s`, return spawn (%s, %s)" % (tag, to, sp[0], sp[1]))

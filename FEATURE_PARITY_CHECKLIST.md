@@ -127,8 +127,33 @@ Status legend: DONE = implemented and exercised; PARTIAL = implemented but unexe
 - Helmet and accessory art (Stage 23): DONE (9 items: 4 helmets, 5 accessories including the custom Warden Heart; reference art baked into per-armor overlay atlases, 168 frames each, 4 facings x 7 actions; attached per frame, lifted during jumps, kept on the fallen pose and restored after retry; 49-check Stage 23 suite + labelled 4-facing screenshot sheet)
 - Cinder Edge unique sword art: MISSING (shares the baked Wellkeeper sword, same as the reference)
 
+## 14. World and map (Stage 24)
+- Reference areas (village, forest, ruins, caves, yard) match `Aetherfall.html`; world audit: DONE (`tools/world_audit.py`, 0 errors, 0 warnings)
+- Enterable Lumen Hollow buildings: DONE (`tobin_shop`, `lantern_rest`, `maren_cottage` with door textures, walls, floors, counter/inn/hearth props)
+- Every door, exit and return spawn: DONE (Stage 24 + Stage 26 live tests walk all 18 doors)
+- World map with unlock rules and lock notes: DONE (MapView rewrite; travel gated by `Data.map_unlocked()`)
+- Shop sells Potion (25g) and Aether Tonic (20g) like the HTML reference: DONE
+
+## 15. Veil Gate, story and endings (Stage 25)
+- Veil Gate region (shrine, camp notes, satchel chest, violet ambience, final encounter): DONE
+- Orsolo Vane, the Veil Magister (boss `veilwarden`, 520 HP, `boss3` flag): DONE
+- Skyward Temple entrance (stair gate after `boss3`) and interior (Wellheart Altar, Wellheart Tablet, shrine tablet, calm sanctuary): DONE
+- Four endings (Earth / Water / Fire main, Wind secret) chosen at the Wellheart Altar from recorded choices and events: DONE
+- Secret ending conditions (wind wish, three seals, all quests kept) discoverable through camp notes and the Wellheart Tablet: DONE
+- Four independent timelines for Myravel II: Convergence, saved and exported: DONE (`Timeline.begin_timeline`, `timelines()`, `export_for_sequel()`)
+- Villagers, signs, notice board and world state react to the ending: DONE
+
+## 16. Audit, polish and QA (Stage 26)
+- Emblem switching sigil FX (emblem core flash + ring + glow + popup): DONE
+- Touch ELEM button works while the joystick is held; cooldown respected: DONE (tested)
+- Menu screens (bag, quest log, map, shop, ending) at 16:9, 21:9, 4:3 and 9:16: DONE (headless layout tests)
+- Automated suites: Stage 22 (270), Stage 23 (51), Stage 24 (46), Stage 25 (111), Stage 26 (42) - all passing
+- Headless import and runtime smoke: clean
+- APK build/sign: DONE (Stage 26: 85,166,549 bytes, v1/v2/v3 verified, arm64-v8a/armeabi-v7a, no tests in APK)
+
 ## Summary of remaining work
 1. Real device QA on an Android phone: install `godot/build/Aetherfall.apk`, check touch feel, safe areas, performance (main open item).
-2. Tune first-pass progression numbers (XP curve, +8 HP / +4% damage per level) and boss damage after play-testing.
-3. Graphical polish still open: boss presentation art, helmet/accessory overlay sprites, 8-way hero frames.
-4. Endings remain API-only (matches reference).
+2. Visual review on hardware of Stages 24-26 additions (interiors, Veil Gate, Skyward Temple, ending screens): the code and headless tests pass, but no emulator/device or rendered frame review was possible in this environment.
+3. Tune first-pass progression numbers (XP curve, +8 HP / +4% damage per level), boss damage and the Veil Magister (520 HP) after play-testing.
+4. Cinder Edge keeps the shared Wellkeeper sword art (same as the reference).
+5. The HTML reference had no Veil Gate or Skyward Temple areas; those two regions are new Godot content built to the Stage 25 brief.

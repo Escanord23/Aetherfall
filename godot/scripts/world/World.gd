@@ -888,6 +888,18 @@ func element_switch_fx(elm: String) -> void:
 		tw.tween_property(glow, "scale", Vector2(1.4, 1.4), 0.4)
 		tw.tween_property(glow, "modulate:a", 0.0, 0.4)
 		tw.chain().tween_callback(glow.queue_free)
+	# Stage 26: the element sigil (emblem core) flashes around Ayla as the emblem turns
+	var sig := _add_sprite(fx_layer, "emb_core_" + elm, player.position.x, player.position.y - 2)
+	if sig != null:
+		sig.modulate = Data.color_of(int(Data.el[elm]["col"]), 0.95)
+		sig.scale = Vector2(0.2, 0.2)
+		sig.rotation = -0.5
+		var tw2 := sig.create_tween()
+		tw2.set_parallel(true)
+		tw2.tween_property(sig, "scale", Vector2(0.95, 0.95), 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw2.tween_property(sig, "rotation", 0.35, 0.42)
+		tw2.tween_property(sig, "modulate:a", 0.0, 0.42).set_delay(0.14)
+		tw2.chain().tween_callback(sig.queue_free)
 
 func slash_fx(elm: String, f: float, rng: float, big: bool, dir: int) -> void:
 	var t := Data.tex("fx_slash" if not big else "fx_slash_thin")
