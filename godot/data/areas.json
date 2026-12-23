@@ -132,6 +132,45 @@
       70
      ],
      "label": "Training Yard"
+    },
+    {
+     "x": 620,
+     "y": 172,
+     "w": 34,
+     "h": 18,
+     "to": "tobin_shop",
+     "sp": [
+      210,
+      252
+     ],
+     "label": "Tobin's Trading Post",
+     "door_tex": "door_wood"
+    },
+    {
+     "x": 170,
+     "y": 422,
+     "w": 34,
+     "h": 18,
+     "to": "lantern_rest",
+     "sp": [
+      210,
+      252
+     ],
+     "label": "The Lantern Rest",
+     "door_tex": "door_wood"
+    },
+    {
+     "x": 200,
+     "y": 192,
+     "w": 34,
+     "h": 18,
+     "to": "maren_cottage",
+     "sp": [
+      210,
+      252
+     ],
+     "label": "Elder Maren's Cottage",
+     "door_tex": "door_wood"
     }
    ]
   },
@@ -743,6 +782,422 @@
       450
      ],
      "label": "Lumen Hollow"
+    }
+   ]
+  },
+  "tobin_shop": {
+   "name": "Tobin's Trading Post",
+   "size": [
+    420,
+    300
+   ],
+   "grass": "floor_wood",
+   "trees": 0,
+   "spawn": [
+    210,
+    252
+   ],
+   "wall_tex": "wall_wood",
+   "walls": [
+    [
+     210,
+     15,
+     420,
+     30
+    ],
+    [
+     5,
+     150,
+     10,
+     300
+    ],
+    [
+     415,
+     150,
+     10,
+     300
+    ],
+    [
+     210,
+     297,
+     420,
+     6
+    ]
+   ],
+   "path_tex": "floor_rug",
+   "tint": [
+    16770208,
+    0.08
+   ],
+   "paths": [
+    [
+     210,
+     230,
+     56,
+     80
+    ],
+    [
+     210,
+     150,
+     150,
+     46
+    ]
+   ],
+   "deco": [],
+   "doors": [
+    {
+     "x": 210,
+     "y": 287,
+     "w": 40,
+     "h": 18,
+     "to": "village",
+     "sp": [
+      620,
+      188
+     ],
+     "label": "Lumen Hollow"
+    }
+   ],
+   "props": [
+    [
+     "s16_rack",
+     86,
+     66
+    ],
+    [
+     "s16_rack",
+     334,
+     66
+    ],
+    [
+     "s16_bench",
+     210,
+     104
+    ],
+    [
+     "s18_barrel",
+     56,
+     120
+    ],
+    [
+     "s18_crate",
+     366,
+     120
+    ],
+    [
+     "s18_crate",
+     332,
+     128
+    ],
+    [
+     "s18_basket",
+     140,
+     92
+    ],
+    [
+     "s18_basket",
+     282,
+     92
+    ],
+    [
+     "s18_barrel",
+     376,
+     196
+    ],
+    [
+     "s18_crate",
+     60,
+     200
+    ]
+   ],
+   "signs": [
+    {
+     "x": 210,
+     "y": 62,
+     "tex": "board",
+     "label": "Tobin's Price Board",
+     "lines": [
+      "\"EVERYTHING MUST GO! (It has not gone yet.)\"",
+      "Potions, tonics and lantern oil. Ask at the counter. No refunds on rumours."
+     ]
+    }
+   ],
+   "chests": [
+    {
+     "id": "ts1",
+     "x": 384,
+     "y": 262,
+     "hidden": 1,
+     "name": "Shop Stash",
+     "rew": {
+      "gold": 35,
+      "items": {
+       "potion": 1
+      }
+     },
+     "note": "Tobin's rainy-day jar. He will not miss it."
+    }
+   ]
+  },
+  "lantern_rest": {
+   "name": "The Lantern Rest",
+   "size": [
+    420,
+    300
+   ],
+   "grass": "floor_wood",
+   "trees": 0,
+   "spawn": [
+    210,
+    252
+   ],
+   "wall_tex": "wall_wood",
+   "walls": [
+    [
+     210,
+     15,
+     420,
+     30
+    ],
+    [
+     5,
+     150,
+     10,
+     300
+    ],
+    [
+     415,
+     150,
+     10,
+     300
+    ],
+    [
+     210,
+     297,
+     420,
+     6
+    ]
+   ],
+   "path_tex": "floor_rug",
+   "tint": [
+    16766640,
+    0.12
+   ],
+   "paths": [
+    [
+     210,
+     220,
+     90,
+     120
+    ],
+    [
+     210,
+     150,
+     150,
+     46
+    ]
+   ],
+   "deco": [],
+   "doors": [
+    {
+     "x": 210,
+     "y": 287,
+     "w": 40,
+     "h": 18,
+     "to": "village",
+     "sp": [
+      170,
+      438
+     ],
+     "label": "Lumen Hollow"
+    }
+   ],
+   "props": [
+    [
+     "s16_brazier",
+     210,
+     64
+    ],
+    [
+     "s18_barrel",
+     330,
+     60
+    ],
+    [
+     "s18_crate",
+     364,
+     66
+    ],
+    [
+     "s16_bench",
+     104,
+     146
+    ],
+    [
+     "s16_bench",
+     316,
+     146
+    ],
+    [
+     "s16_bench",
+     104,
+     206
+    ],
+    [
+     "s16_bench",
+     316,
+     206
+    ],
+    [
+     "s18_barrel",
+     58,
+     74
+    ],
+    [
+     "s18_basket",
+     160,
+     64
+    ],
+    [
+     "s16_rack",
+     84,
+     60
+    ]
+   ],
+   "signs": [
+    {
+     "x": 366,
+     "y": 112,
+     "tex": "board",
+     "label": "Lantern Rest Ledger",
+     "lines": [
+      "Travellers sign in with a thumbprint of soot. Many names, most crossed out and rewritten brighter.",
+      "A note at the top: \"A bed by the hearth for any Wellkeeper who keeps the lanterns lit.\""
+     ]
+    }
+   ]
+  },
+  "maren_cottage": {
+   "name": "Elder Maren's Cottage",
+   "size": [
+    420,
+    300
+   ],
+   "grass": "floor_wood",
+   "trees": 0,
+   "spawn": [
+    210,
+    252
+   ],
+   "wall_tex": "wall_wood",
+   "walls": [
+    [
+     210,
+     15,
+     420,
+     30
+    ],
+    [
+     5,
+     150,
+     10,
+     300
+    ],
+    [
+     415,
+     150,
+     10,
+     300
+    ],
+    [
+     210,
+     297,
+     420,
+     6
+    ]
+   ],
+   "path_tex": "floor_rug",
+   "tint": [
+    16765360,
+    0.08
+   ],
+   "paths": [
+    [
+     210,
+     232,
+     56,
+     84
+    ],
+    [
+     210,
+     120,
+     160,
+     40
+    ]
+   ],
+   "deco": [],
+   "doors": [
+    {
+     "x": 210,
+     "y": 287,
+     "w": 40,
+     "h": 18,
+     "to": "village",
+     "sp": [
+      200,
+      208
+     ],
+     "label": "Lumen Hollow"
+    }
+   ],
+   "props": [
+    [
+     "s16_rack",
+     72,
+     76
+    ],
+    [
+     "s16_planter",
+     342,
+     74
+    ],
+    [
+     "s16_bench",
+     120,
+     118
+    ],
+    [
+     "s16_bench",
+     300,
+     118
+    ],
+    [
+     "s16_mosslamp",
+     366,
+     150
+    ],
+    [
+     "s18_basket",
+     152,
+     74
+    ],
+    [
+     "s18_barrel",
+     372,
+     64
+    ]
+   ],
+   "signs": [
+    {
+     "x": 210,
+     "y": 84,
+     "tex": "board",
+     "label": "Maren's Journal",
+     "lines": [
+      "\"Four Wells, four lights. I was a Wellkeeper once. I tended them with song, not swords.\"",
+      "\"The Veil Gate was never sealed against a monster. It was sealed against a promise - that no one would open it to bargain with grief.\"",
+      "\"If the gate ever opens, the old way is this: the heart you carry to the Well decides which well answers.\""
+     ]
     }
    ]
   }

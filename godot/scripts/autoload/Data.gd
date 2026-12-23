@@ -581,6 +581,36 @@ func npc_bark(id: String, idx: int) -> String:
 		return rep
 	return str(base[idx % max(1, base.size())])
 
+# ------------------------------------------------------------------ world map (Stage 24)
+# Map nodes are [id, label, x, y, starts_locked, hidden_interior]. Interior nodes
+# exist so every door target has a map entry, but the map does not draw them.
+func map_hidden(id: String) -> bool:
+	for n in map_nodes:
+		if str(n[0]) == id:
+			return n.size() > 5 and int(n[5]) == 1
+	return false
+
+func map_unlocked(id: String) -> bool:
+	var fl: Dictionary = State.data.get("flags", {})
+	match id:
+		"ruins", "caves":
+			return bool(fl.get("boss1", false))
+		"veilgate":
+			return bool(fl.get("veilgate_open", false))
+		"temple":
+			return bool(fl.get("boss3", false))
+	return true
+
+func map_lock_note(id: String) -> String:
+	match id:
+		"ruins", "caves":
+			return "Cleanse the Gloomroot in Whisperwood first."
+		"veilgate":
+			return "The Sealed Gate in the Sunken Ruins must open first."
+		"temple":
+			return "Defeat the Veil Magister at the Veil Gate first."
+	return ""
+
 func sign_lines(area: String, title: String, base: Array) -> Array:
 	var fl: Dictionary = State.data.get("flags", {})
 	var b1: bool = fl.get("boss1", false)

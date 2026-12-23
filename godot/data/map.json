@@ -34,6 +34,30 @@
    240,
    125,
    1
+  ],
+  [
+   "tobin_shop",
+   "Tobin's Trading Post",
+   64,
+   104,
+   0,
+   1
+  ],
+  [
+   "lantern_rest",
+   "The Lantern Rest",
+   56,
+   100,
+   0,
+   1
+  ],
+  [
+   "maren_cottage",
+   "Elder Maren's Cottage",
+   60,
+   104,
+   0,
+   1
   ]
  ],
  "MAP_LINKS": [
@@ -52,6 +76,18 @@
   [
    1,
    4
+  ],
+  [
+   0,
+   5
+  ],
+  [
+   0,
+   6
+  ],
+  [
+   0,
+   7
   ]
  ]
 }

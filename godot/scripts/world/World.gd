@@ -214,7 +214,7 @@ func _build_ground() -> void:
 		g.position = Vector2.ZERO
 		ground_layer.add_child(g)
 	for q in area.get("paths", []):
-		var ptex := Data.tex("grass_y")
+		var ptex := Data.tex(str(area.get("path_tex", "grass_y")))
 		if ptex == null:
 			continue
 		var p := Sprite2D.new()
@@ -234,6 +234,24 @@ func _build_ground() -> void:
 		tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tint.z_index = 0
 		ground_layer.add_child(tint)
+	# Stage 24: interior wall bands (tiled texture + solid collider)
+	if area.has("walls"):
+		var wtex := Data.tex(str(area.get("wall_tex", "wall_wood")))
+		for r in area["walls"]:
+			var wx := float(r[0])
+			var wy := float(r[1])
+			var ww := float(r[2])
+			var wh := float(r[3])
+			if wtex != null:
+				var ws := Sprite2D.new()
+				ws.texture = wtex
+				ws.centered = false
+				ws.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+				ws.region_enabled = true
+				ws.region_rect = Rect2(0, 0, ww, wh)
+				ws.position = Vector2(wx - ww * 0.5, wy - wh * 0.5)
+				deco_layer.add_child(ws)
+			_add_static_rect(wx, wy, ww, wh)
 
 func _keep_points() -> Array:
 	var keep: Array = [spawn]
@@ -271,7 +289,8 @@ func _blocked_tree_rects() -> Array:
 			[400, 262, 120, 52], [400, 400, 52, 200],                        # paths
 			[200, 150, 110, 96], [620, 130, 110, 96], [170, 380, 110, 96],   # cottage fronts
 			[62, 262, 150, 110], [640, 410, 170, 100], [400, 278, 130, 90],  # well green, pond bank, shrine
-			[72, 238, 80, 70], [500, 190, 100, 80]
+			[72, 238, 80, 70], [500, 190, 100, 80],
+			[620, 174, 80, 44], [170, 424, 80, 44], [200, 194, 80, 44]  # Stage 24 house doors
 		]
 	elif area_id == "yard":
 		rects = [[352, 150, 50, 44], [448, 150, 50, 44], [322, 150, 50, 44], [478, 150, 50, 44], [400, 0, 130, 70]]
@@ -355,7 +374,10 @@ func _build_area() -> void:
 		hi += 1
 		_add_static_rect(hx, hy + 22.0, 66.0, 25.0)
 	# props
-	var prop_cfg := {"pillar": [16.0, 14.0, 4.0, 32.0], "rock": [24.0, 16.0, 4.0, 10.0]}
+	var prop_cfg := {"pillar": [16.0, 14.0, 4.0, 32.0], "rock": [24.0, 16.0, 4.0, 10.0],
+		# Stage 24 interior furniture
+		"s16_rack": [30.0, 14.0, 4.0, 0.0], "s16_bench": [26.0, 12.0, 4.0, 0.0], "s16_planter": [24.0, 12.0, 4.0, 0.0],
+		"s16_brazier": [14.0, 12.0, 4.0, 0.0], "s18_barrel": [13.0, 13.0, 4.0, 0.0], "s18_crate": [18.0, 16.0, 4.0, 0.0], "s18_basket": [12.0, 10.0, 4.0, 0.0]}
 	for q in area.get("props", []):
 		var px := float(q[1])
 		var py := float(q[2])
@@ -504,6 +526,19 @@ func _build_s18_pois() -> void:
 			props = [
 				{"id": "vent", "x": 640.0, "y": 246.0, "label": "Approach the steam vent"},
 			]
+		"tobin_shop":
+			props = [
+				{"id": "shop", "x": 210.0, "y": 122.0, "label": "Browse Tobin's wares"},
+				{"id": "board_shop", "x": 242.0, "y": 104.0, "label": "Inspect Tobin's ledger"},
+			]
+		"lantern_rest":
+			props = [
+				{"id": "inn", "x": 210.0, "y": 100.0, "label": "Rest by the hearth (5 gold)"},
+			]
+		"maren_cottage":
+			props = [
+				{"id": "hearth_maren", "x": 366.0, "y": 152.0, "label": "Warm your hands at Maren's lantern"},
+			]
 		"yard":
 			props = [
 				{"id": "bell", "x": 470.0, "y": 108.0, "label": "Ring the yard bell"},
@@ -633,6 +668,20 @@ func _build_dressing() -> void:
 			if glow != null:
 				glow.modulate = Color(1.0, 0.65, 0.35, 0.45)
 				glow.scale = Vector2(1.4, 1.0)
+	# Stage 24: visible door markers for enterable buildings
+	for d: Dictionary in area.get("doors", []):
+		if d.has("door_tex"):
+			_add_sprite(ents, str(d["door_tex"]), float(d["x"]), float(d["y"]) - 6.0)
+	if area_id == "lantern_rest":
+		var hg := _add_sprite(fx_layer, "lf_glow", 210, 62)
+		if hg != null:
+			hg.modulate = Color(1.0, 0.72, 0.4, 0.4)
+			hg.scale = Vector2(1.2, 0.9)
+	if area_id == "maren_cottage":
+		var mg2 := _add_sprite(fx_layer, "lf_glow", 366, 140)
+		if mg2 != null:
+			mg2.modulate = Color(1.0, 0.82, 0.5, 0.32)
+			mg2.scale = Vector2(0.9, 0.9)
 	# stage 16 mark (training post inspection)
 	if area_id == "yard":
 		pois.append({"kind": "sign", "x": 120.0, "y": 188.0, "title": "Training Yard", "lines": ["Hask's training posts are patched and re-patched.", "The straw still smells of last season's harvest."], "label": "Inspect the training post"})
@@ -642,7 +691,7 @@ func _build_dressing() -> void:
 		var dx := float(d["x"])
 		var dy := float(d["y"])
 		var lx := dx + 34.0 if dx < 20.0 else (dx - 34.0 if dx > area_w - 20.0 else dx)
-		var ly := dy - 14.0 if dy > area_h - 20.0 else (dy + 14.0 if dy < 20.0 else dy)
+		var ly := dy - 30.0 if d.has("door_tex") else (dy - 14.0 if dy > area_h - 20.0 else (dy + 14.0 if dy < 20.0 else dy))
 		_label(deco_layer, lx, ly, ("X " if not ok else "> ") + str(d["label"]), 8, Color(1.0, 0.85, 0.85) if not ok else Color(1.0, 0.96, 0.8))
 
 func _spawn_player() -> void:
@@ -1507,6 +1556,33 @@ func _interact_s18prop(o: Dictionary) -> void:
 			else:
 				toast("Warm steam hisses through the grate.")
 			Sfx.play("react")
+		"shop":
+			if menu != null:
+				menu.show_shop()
+		"board_shop":
+			if menu != null:
+				menu.say("Tobin's Ledger", ["Orders for lantern oil, three crates of tonic, and a growing column of IOUs from Warden Hask.", "Beside it, in Tobin's round hand: \"If a Wellkeeper comes in, it is on the house. Do not tell them." + "\"" if not Data.quest_done("glow") else "Beside it, in Tobin's round hand: \"Paid in full by a friend with Glowleaves.\""])
+		"hearth_maren":
+			sparks(float(o["x"]), float(o["y"]) - 8.0, 0xffd27a, 8, 20.0)
+			toast("Maren's lantern burns steady and warm.")
+			Sfx.play("react")
+		"inn":
+			if int(State.data["gold"]) < 5:
+				toast("The innkeeper laughs kindly: \"Five gold, or a good story.\"")
+				Sfx.play("deny")
+			else:
+				State.data["gold"] = int(State.data["gold"]) - 5
+				State.data["sa"] = area_id
+				State.data["sx"] = 210.0
+				State.data["sy"] = 256.0
+				player.hp = float(player.max_hp)
+				player.energy = float(Data.cfg.get("energyMax", 100))
+				State.data["flags"]["inn_rests"] = int(State.data["flags"].get("inn_rests", 0)) + 1
+				State.commit()
+				ring_fx(210.0, 72.0, 0xffc46a, 46, true)
+				sparks(210.0, 72.0, 0xffc46a, 16, 36.0)
+				toast("You rest by the hearth. Fully healed. Progress saved.")
+				Sfx.play("react")
 		"bell":
 			sparks(float(o["x"]), float(o["y"]) - 16.0, 0xffe4a0, 8, 22.0)
 			ring_fx(float(o["x"]), float(o["y"]), 0xffe4a0, 42, false)
@@ -1845,6 +1921,8 @@ func _build_ambient() -> void:
 		"caves":
 			_add_particles("spark", 22, 4.0, Color(1.0, 0.55, 0.25, 0.85), Vector2(0.0, -26.0), 0.14, 0.26, 22.0)
 			_add_particles("lf_glow", 8, 6.0, Color(1.0, 0.5, 0.25, 0.25), Vector2(0.0, -12.0), 0.12, 0.22, 10.0)
+		"tobin_shop", "lantern_rest", "maren_cottage":
+			_add_particles("lf_glow", 10, 6.0, Color(1.0, 0.82, 0.52, 0.35), Vector2(0.0, -8.0), 0.08, 0.16, 12.0)
 		"yard":
 			_add_particles("lf_petal", 8, 7.0, Color(0.95, 0.85, 0.55, 0.6), Vector2(22.0, 8.0), 0.16, 0.26, 9.0)
 			for tp in [[300, 250], [500, 250], [300, 380], [470, 98]]:

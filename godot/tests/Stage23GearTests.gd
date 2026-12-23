@@ -432,13 +432,13 @@ func _t_directions_and_animation() -> void:
 	var seen_h := {}
 	var seen_a := {}
 	world.joystick_vec = Vector2(1, 0)
-	world.joystick_override = Vector2(1, 0)
+	player.joystick_override = Vector2(1, 0)
 	for i in 30:
 		await _frames(1)
 		seen_h[str(_region_of(player.helmet_node))] = true
 		seen_a[str(_region_of(player.accessory_node))] = true
 	world.joystick_vec = Vector2.ZERO
-	world.joystick_override = Vector2.ZERO
+	player.joystick_override = Vector2.ZERO
 	await _frames(20)
 	ok(seen_h.size() >= 6 and seen_a.size() >= 6, "animation: the live run/walk loop advances helmet and accessory frames together", "hood=%d signet=%d" % [seen_h.size(), seen_a.size()])
 	ok(player.anim_dir == "right" and _region_of(player.helmet_node) == _expected_region("tunic", "hood", Data.hero_frame_key(player.anim, player.anim_dir, player.anim_frame)), "animation: after moving right the overlay matches the current hero frame")

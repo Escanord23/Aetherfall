@@ -133,21 +133,39 @@ func choose(title: String, text: String, opts: Array) -> void:
 
 func show_shop() -> void:
 	_clear()
+	# Stage 24: the shop sells potions (25g) and tonics (20g) again, as in the HTML reference,
+	# next to the equipment that carries a price.
+	var priced: Array = []
+	for k in ["potion", "tonic"]:
+		if Data.items.has(k):
+			priced.append([k, 25 if k == "potion" else 20])
+	for id in Data.items.keys():
+		var it0: Dictionary = Data.items[id]
+		if it0.has("price"):
+			priced.append([id, int(it0["price"])])
 	_add_label("Tobin's Wares", 18)
 	_add_label("Gold: %dg" % int(State.data.get("gold", 0)), 12)
-	for id in Data.items.keys():
-		var it: Dictionary = Data.items[id]
-		if it.has("price"):
-			var price := int(it["price"])
-			_add_button(str(it["n"]) + " - " + str(price) + "g   (" + str(Data.rar[it.get("r", "common")]["n"]) + ")", func():
-				if int(State.data.get("gold", 0)) < price:
-					if world != null: world.toast("Not enough gold.")
-					show_shop()
-					return
-				State.data["gold"] = int(State.data["gold"]) - price
-				State.give_item(id)
-				if world != null: world.toast("Bought " + str(it["n"]))
-				show_shop())
+	for pair in priced:
+		var id2: String = str(pair[0])
+		var price := int(pair[1])
+		var it: Dictionary = Data.items.get(id2, {})
+		var owned: bool = str(it.get("t", "")) in ["weapon", "armor", "helmet", "accessory"] and int(State.data["inv"].get(id2, 0)) > 0
+		var txt := str(it["n"]) + " - " + str(price) + "g   (" + str(Data.rar[it.get("r", "common")]["n"]) + ")"
+		if owned:
+			txt += "   (owned)"
+		var b := _add_button(txt, func():
+			if owned:
+				show_shop()
+				return
+			if int(State.data.get("gold", 0)) < price:
+				if world != null: world.toast("Not enough gold.")
+				show_shop()
+				return
+			State.data["gold"] = int(State.data["gold"]) - price
+			State.give_item(id2)
+			if world != null: world.toast("Bought " + str(it["n"]))
+			show_shop())
+		b.disabled = owned
 	_add_button("Close", Callable())
 	_show()
 
@@ -292,14 +310,32 @@ func show_map() -> void:
 	var mv: Control = MapViewScript.new()
 	mv.custom_minimum_size = Vector2(440, 196)
 	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mv.setup(Data.map_nodes, Data.map_links, State.data.get("disc", {}), str(world.area_id) if world != null else "")
+	var unlocked := {}
+	var notes := {}
+	for n in Data.map_nodes:
+		var nid := str(n[0])
+		unlocked[nid] = Data.map_unlocked(nid)
+		notes[nid] = Data.map_lock_note(nid)
+	mv.setup(Data.map_nodes, Data.map_links, State.data.get("disc", {}), str(world.area_id) if world != null else "", unlocked, notes)
 	if world != null:
 		var w = world
 		mv.node_chosen.connect(func(target: String):
+			if not Data.map_unlocked(target):
+				return
 			close()
 			if Data.areas.has(target):
 				w.begin_travel(target, Data.areas[target]["spawn"]))
 	vbox.add_child(mv)
 	_add_label("Tap a discovered area to travel there. Locked areas open as you explore.", 10)
+	var locked_lines: Array = []
+	for n in Data.map_nodes:
+		var nid2 := str(n[0])
+		if Data.map_hidden(nid2) or bool(unlocked[nid2]):
+			continue
+		locked_lines.append("  " + str(n[1]) + ": " + str(notes[nid2]))
+	if not locked_lines.is_empty():
+		_add_label("Locked places:", 11)
+		for ln in locked_lines:
+			_add_label(ln, 10)
 	_add_button("Close", Callable())
 	_show()

@@ -154,7 +154,8 @@ func _t_data_integrity() -> void:
 		for f in a.get("foes", []):
 			if not Data.types.has(str(f[0])):
 				area_ok = false
-	ok(area_ok and Data.areas.size() == 5, "data: 5 areas, all doors/npcs/foes resolve")
+	# Stage 24 added enterable interiors and Stage 25 adds the Veil Gate and Skyward Temple.
+	ok(area_ok and Data.areas.size() >= 5, "data: 5+ areas, all doors/npcs/foes resolve", str(Data.areas.size()))
 	var items_ok := true
 	for id in Data.items.keys():
 		var it: Dictionary = Data.items[id]
