@@ -123,7 +123,9 @@ func _draw() -> void:
 		var lcol := Color(1.0, 0.9, 0.55) if id == current else (Color(1, 1, 1) if is_open else Color(0.62, 0.62, 0.7))
 		# Lumen Hollow and the Training Yard share the same map column: put the village
 		# label above its node so the two labels never overlap (Stage 22).
-		var ly: float = p.y - 21.0 if id in ["village", "veilgate"] else p.y + 31.0
+		# Stage 26: Skyward Temple sits above The Veil Gate, so its label goes above the
+		# node and the Veil Gate label goes below it.
+		var ly: float = p.y - 21.0 if id in ["village", "temple"] else p.y + 31.0
 		draw_string(font, Vector2(p.x - 70.0, ly), label, HORIZONTAL_ALIGNMENT_CENTER, 140.0, 10, lcol)
 	# hovered locked node: show the reason under the map
 	if hover_id != "":

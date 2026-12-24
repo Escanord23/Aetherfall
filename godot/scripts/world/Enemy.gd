@@ -38,6 +38,7 @@ var seen := false
 var face_x := 1
 var atk := ""
 var hurt_flash_until := 0.0
+var hurt_flash_col := Color(1.8, 1.8, 1.8)
 var hit_until := 0.0
 var next_wander := 0.0
 var wander_v := Vector2.ZERO
@@ -98,7 +99,7 @@ func setup(w, t: String, e: String, px: float, py: float, wave_n: int = 0, is_el
 	if type == "ashenwarden" or type == "veilwarden":
 		base = 1.35
 	base_scale = base
-	r = float(T.get("tex", 32)) * 0.5 - float(T.get("r", 10)) if false else float(T.get("r", 10)) * (1.35 if type == "ashenwarden" else base)
+	r = float(T.get("r", 10)) * (1.35 if type == "ashenwarden" else base)
 	if type == "gloomroot":
 		r = 29.0
 		base_scale = 1.0
@@ -281,9 +282,9 @@ func step(delta_ms: float) -> void:
 		_apply_damage(3.0, t)
 		if dying:
 			return
-	# flash
+	# flash (Stage 27: weak hits flash in the striking element colour, like the reference)
 	if t < hurt_flash_until:
-		mod_tint = Color(1.8, 1.8, 1.8)
+		mod_tint = hurt_flash_col
 	else:
 		mod_tint = Color.WHITE
 	if state == "windup":
@@ -306,9 +307,6 @@ func step(delta_ms: float) -> void:
 		face_x = -1 if cos(aim) < 0 else 1
 	sprite.flip_h = face_x < 0
 	move_and_slide()
-	# stage 17 separation steering for packs
-	if not boss and not dying:
-		velocity = velocity.move_toward(Vector2.ZERO, 0.1) if false else velocity
 
 func _normal_step(delta_ms: float, t: float) -> void:
 	var T: Dictionary = Data.types[type]
@@ -531,20 +529,33 @@ func _apply_hit_core(a: float, raw_dmg: float, big: bool, el_hit: String, opts: 
 		dmg *= 0.75
 	else:
 		dmg *= float(T.get("armor", 1.0))
-	if not full:
-		pass
 	dmg = max(1.0, round(dmg))
-	_apply_damage(dmg, t)
-	if dying:
-		return
+	# chained elements react with the status left by the previous hit (reference Aetherflow)
+	var reaction := ""
+	if not resist:
+		if el_hit == "water" and t < burn_until:
+			reaction = "VAPORIZE"
+			dmg = round(dmg * 1.35)
+			burn_until = 0.0
+		elif el_hit == "earth" and t < slow_until:
+			reaction = "MIRED"
+			slow_until = 0.0
+		elif el_hit == "wind" and t < burn_until:
+			reaction = "WILDFIRE"
+	# Stage 27: finish the hit feedback (numbers, sparks, impact burst) before the
+	# kill resolves, like the reference; a killing blow still shows its feedback.
+	hp -= dmg
 	var big_or_weak := big or weak
 	var kb := float(opts.get("kb", 320.0 if big else 220.0)) * (1.25 if weak else (0.6 if resist else 1.0)) * float(T.get("kbMul", 1.0)) * (0.6 if elm == "earth" else 1.0)
 	if boss:
 		kb *= kb_boss_mul
 	if not boss or state != "phase":
 		stun = max(stun, t + max(80.0, (350.0 if big else 220.0) + (200.0 if el_hit == "earth" else 0.0) + (150.0 if weak else 0.0) - (100.0 if resist else 0.0)))
+	if reaction == "MIRED":
+		stun = max(stun, t + 900.0) # roots bind the target in place
 	velocity = Vector2(cos(a), sin(a)) * kb
 	hurt_flash_until = t + 90.0
+	hurt_flash_col = Data.color_of(C) * 1.8 if weak else Color(1.8, 1.8, 1.8)
 	if el_hit == "fire" and not resist:
 		burn_until = t + 1500.0
 		burn_tick = min(burn_tick, t + 500.0) if burn_until > t else t + 500.0
@@ -552,7 +563,26 @@ func _apply_hit_core(a: float, raw_dmg: float, big: bool, el_hit: String, opts: 
 			burn_tick = t + 500.0
 	if el_hit == "water" and not resist:
 		slow_until = t + float(opts.get("slow", 2500.0 if weak else 1500.0))
+	if reaction == "VAPORIZE":
+		world.popup(position.x, position.y - 54.0, "VAPORIZE!", "#bfeaff", 14)
+		world.ring_fx(position.x, position.y, 0x9fe8ff, 38, true)
+		world.sparks(position.x, position.y, 0xdff8ff, 10, 34.0)
+		Sfx.play("react")
+	elif reaction == "MIRED":
+		world.popup(position.x, position.y - 54.0, "MIRED!", "#a8e06a", 14)
+		world.ring_fx(position.x, position.y, 0x8fdc5c, 34, false)
+		world.sparks(position.x, position.y, 0x8fdc5c, 8, 26.0)
+		Sfx.play("react")
+	elif reaction == "WILDFIRE":
+		world.popup(position.x, position.y - 54.0, "WILDFIRE!", "#ffb35a", 14)
+		world.ring_fx(position.x, position.y, 0xff8a3a, 36, true)
+		for o2: Node in world.enemies:
+			if is_instance_valid(o2) and o2 != self and not o2.dying and position.distance_to(o2.position) < 95.0:
+				o2.burn_until = t + 1800.0
+				o2.burn_tick = t + 500.0
+		Sfx.play("react")
 	world.sparks(position.x, position.y, C, (10 if big else 6) + (8 if weak else 0), 40.0 if weak else 30.0)
+	world.elem_impact(position.x, position.y, el_hit, 1.4 if big_or_weak else 1.0, a)
 	world.popup(position.x, position.y - 14, str(int(dmg)) + ("!" if big_or_weak else ""), "#ffffff" if weak else "#ffe27a", 18 if big_or_weak else 14)
 	if weak:
 		world.popup(position.x, position.y - 34, "WEAK!", Data.el[el_hit]["css"], 13)
@@ -564,11 +594,11 @@ func _apply_hit_core(a: float, raw_dmg: float, big: bool, el_hit: String, opts: 
 	Sfx.play("hit")
 	if weak or big:
 		world.shake(100.0, 0.004)
-	if full and not (state == "windup" or state == "lunge") or (state in ["windup", "lunge"] and type == "brute"):
-		pass
 	if not boss and (state == "windup" or state == "lunge") and type != "brute":
 		state = "chase"
 		cd = t + 700.0
+	if hp <= 0.0:
+		_die()
 
 func _apply_damage(dmg: float, _t: float) -> void:
 	hp -= dmg

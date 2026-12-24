@@ -120,7 +120,7 @@ func say(title: String, lines: Array, done: Callable = Callable()) -> void:
 	_add_button("OK", func(): if _done.is_valid(): _done.call())
 	_show()
 
-func choose(title: String, text: String, opts: Array) -> void:
+func choose(title: String, text: String, opts: Array, add_cancel: bool = true) -> void:
 	_clear()
 	if title != "":
 		_add_label(title, 18)
@@ -128,7 +128,8 @@ func choose(title: String, text: String, opts: Array) -> void:
 	for o in opts:
 		var cb: Callable = o[1]
 		_add_button(str(o[0]), cb)
-	_add_button("Cancel", Callable())
+	if add_cancel:
+		_add_button("Cancel", Callable())
 	_show()
 
 func show_shop() -> void:
@@ -314,9 +315,9 @@ func show_ending(ending_id: String, rec: Dictionary = {}) -> void:
 	var motto := _add_label(str(e.get("motto", "")), 14)
 	motto.add_theme_color_override("font_color", col)
 	for l in Data.ending_epilogue(ending_id):
-		_add_label(str(l))
+		_add_label(str(l), 12)
 	var tid := str(rec.get("timelineId", Timeline.timeline_id(ending_id)))
-	_add_label("Timeline: " + tid + "  -  saved for Myravel II: Convergence. Every ending is its own timeline.", 11)
+	_add_label("Timeline: " + tid + "  -  saved for Myravel II: Convergence. Every ending is its own timeline.", 10)
 	_add_button("Continue exploring", Callable())
 	_show()
 

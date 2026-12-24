@@ -1406,7 +1406,8 @@
      "req": "boss3",
      "deny": "The Veil Magister bars the stair to the Skyward Temple. Defeat him first.",
      "label": "Skyward Temple",
-     "door_tex": "door_arch"
+     "door_tex": "door_arch",
+     "label_y": 78
     },
     {
      "x": 500,

@@ -18,21 +18,21 @@
    "yard",
    "Training Yard",
    60,
-   150,
+   160,
    0
   ],
   [
    "ruins",
    "Sunken Ruins",
-   240,
-   45,
+   192,
+   60,
    1
   ],
   [
    "caves",
    "Cinder Caverns",
-   240,
-   125,
+   192,
+   142,
    1
   ],
   [
@@ -62,15 +62,15 @@
   [
    "veilgate",
    "The Veil Gate",
-   248,
-   72,
+   268,
+   104,
    1
   ],
   [
    "temple",
    "Skyward Temple",
-   266,
-   26,
+   268,
+   36,
    1
   ]
  ],

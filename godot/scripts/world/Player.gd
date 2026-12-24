@@ -346,6 +346,7 @@ func attack() -> void:
 	lunge_until = t + 90.0
 	velocity = Vector2(cos(face), sin(face)) * step
 	Sfx.elem(el)
+	world.swing_fx(el, face, big, dir)
 	world.slash_fx(el, face, rng, big, dir)
 	if el == "earth":
 		world.shake(60.0, 0.002)
@@ -689,11 +690,33 @@ func _update_gear() -> void:
 		else:
 			accessory_node.position = Vector2(0, -jump_lift + 3)
 
-func _update_helmet() -> void:
-	_update_gear()
+func _pose_at(action: String, dir: String, frame: int) -> Dictionary:
+	if not Data.poses.has(action):
+		return {}
+	var dir_poses: Dictionary = Data.poses[action]
+	if not dir_poses.has(dir):
+		return {}
+	var arr: Array = dir_poses[dir]
+	if arr.is_empty():
+		return {}
+	return arr[clampi(frame, 0, arr.size() - 1)]
 
-func _update_accessory() -> void:
-	_update_gear()
+# Local offset of the weapon grip for the current animation frame (hand anchor).
+# Uses the same pose data and squash scaling as the held weapon, so effects that
+# use grip_point() sit exactly where the weapon is held.
+func _grip_local() -> Vector2:
+	var action := anim
+	if not Data.poses.has(action):
+		action = "idle"
+	var p := _pose_at(action, anim_dir, anim_frame)
+	if p.is_empty():
+		return Vector2(0.0, -6.0 - jump_lift)
+	var bx: float = sprite.scale.x / 0.25
+	var by: float = sprite.scale.y / 0.25
+	return Vector2((float(p.get("x", 16.0)) - 16.0) * bx, (float(p.get("y", 20.0)) - 20.0) * by - jump_lift)
+
+func grip_point() -> Vector2:
+	return position + _grip_local()
 
 func _update_held_weapon() -> void:
 	var wk := weapon_kind()
@@ -709,9 +732,7 @@ func _update_held_weapon() -> void:
 		held_weapon.z_index = 3
 	# pose lookup
 	var action := anim
-	if action == "walk" or action == "run" or action == "idle" or action == "attack" or action == "dodge" or action == "hurt" or action == "jump":
-		pass
-	else:
+	if not (action in ["walk", "run", "idle", "attack", "dodge", "hurt", "jump"]):
 		action = "idle"
 	if not Data.poses.has(action):
 		held_weapon.visible = false
@@ -726,17 +747,9 @@ func _update_held_weapon() -> void:
 		return
 	var step := clampi(anim_frame, 0, arr.size() - 1)
 	var p: Dictionary = arr[step]
-	var gripX: float = float(p.get("x", 16.0))
-	var gripY: float = float(p.get("y", 20.0))
 	var wAng: float = float(p.get("a", 0.0))
-	# convert logical 32x40 grip to world offset, matching sprite squash
-	var sx_scale: float = sprite.scale.x
-	var sy_scale: float = sprite.scale.y
-	var base_scale: float = 0.25
-	var local_x: float = (gripX - 16.0) * (sx_scale / base_scale)
-	var local_y: float = (gripY - 20.0) * (sy_scale / base_scale) - jump_lift
 	# attach to the per-frame hand grip; lift with the hero art during a jump
-	held_weapon.position = Vector2(local_x, local_y)
+	held_weapon.position = _grip_local()
 	held_weapon.rotation = wAng
 
 func _update_anim(delta_ms: float, dodging: bool) -> void:

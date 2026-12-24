@@ -153,7 +153,7 @@ Status legend: DONE = implemented and exercised; PARTIAL = implemented but unexe
 
 ## Summary of remaining work
 1. Real device QA on an Android phone: install `godot/build/Aetherfall.apk`, check touch feel, safe areas, performance (main open item).
-2. Visual review on hardware of Stages 24-26 additions (interiors, Veil Gate, Skyward Temple, ending screens): the code and headless tests pass, but no emulator/device or rendered frame review was possible in this environment.
+2. Visual review of Stages 24-26 additions: DONE for the web build at 1280x720 (interiors, Veil Gate, Skyward Temple, ending screen, map - see `STAGE_26_VISUAL_REVIEW.md`; fixes applied there). Still open: review on a real Android phone (hardware rendering, safe areas, touch sizes).
 3. Tune first-pass progression numbers (XP curve, +8 HP / +4% damage per level), boss damage and the Veil Magister (520 HP) after play-testing.
 4. Cinder Edge keeps the shared Wellkeeper sword art (same as the reference).
 5. The HTML reference had no Veil Gate or Skyward Temple areas; those two regions are new Godot content built to the Stage 25 brief.
