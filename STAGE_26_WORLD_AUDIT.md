@@ -49,9 +49,9 @@ Godot additions beyond the reference: `tobin_shop` (Tobin's Trading Post), `lant
 
 ## 5. Interiors
 
-- `tobin_shop` (Tobin's Trading Post): floor_wood, 10 props, 1 signs, exits to: village
-- `lantern_rest` (The Lantern Rest): floor_wood, 10 props, 1 signs, exits to: village
-- `maren_cottage` (Elder Maren's Cottage): floor_wood, 7 props, 1 signs, exits to: village
+- `tobin_shop` (Tobin's Trading Post): floor_wood, 13 props, 1 signs, exits to: village
+- `lantern_rest` (The Lantern Rest): floor_wood, 20 props, 1 signs, exits to: village
+- `maren_cottage` (Elder Maren's Cottage): floor_wood, 16 props, 1 signs, exits to: village
 - `temple` (Skyward Temple): floor_temple, 12 props, 1 signs, exits to: veilgate
 
 ## Result

@@ -310,6 +310,18 @@ func _build_ground() -> void:
 		p.position = Vector2(float(q[0]) - float(q[2]) * 0.5, float(q[1]) - float(q[3]) * 0.5)
 		p.modulate = Color(1, 1, 1, 0.8)
 		path_layer.add_child(p)
+	# Stage 29: woven rugs for the interiors: [texture, centre x, centre y, w, h]
+	for rg in area.get("rugs", []):
+		var rtex := Data.tex(str(rg[0]))
+		if rtex == null:
+			continue
+		var rs := Sprite2D.new()
+		rs.texture = rtex
+		rs.centered = true
+		rs.position = Vector2(float(rg[1]), float(rg[2]))
+		if rg.size() > 3:
+			rs.scale = Vector2(float(rg[3]) / float(rtex.get_width()), float(rg[4]) / float(rtex.get_height()))
+		path_layer.add_child(rs)
 	if area.has("tint"):
 		var tint := ColorRect.new()
 		tint.color = Data.color_of(int(area["tint"][0]), float(area["tint"][1]))
@@ -492,14 +504,25 @@ func _build_area() -> void:
 		"s16_rack": [30.0, 14.0, 4.0, 0.0], "s16_bench": [26.0, 12.0, 4.0, 0.0], "s16_planter": [24.0, 12.0, 4.0, 0.0],
 		"s16_brazier": [14.0, 12.0, 4.0, 0.0], "s18_barrel": [13.0, 13.0, 4.0, 0.0], "s18_crate": [18.0, 16.0, 4.0, 0.0], "s18_basket": [12.0, 10.0, 4.0, 0.0],
 		# Stage 25 Veil Gate and temple props
-		"s16_menhir": [24.0, 16.0, 4.0, 0.0], "s16_gatepost": [12.0, 14.0, 4.0, 0.0]}
+		"s16_menhir": [24.0, 16.0, 4.0, 0.0], "s16_gatepost": [12.0, 14.0, 4.0, 0.0],
+		# Stage 29 interior furniture and decoration: [collider w, collider h, _, y offset]
+		"in_bookshelf": [54.0, 26.0, 4.0, 28.0], "in_potionshelf": [54.0, 26.0, 4.0, 28.0],
+		"in_bed_red": [50.0, 34.0, 4.0, 24.0], "in_bed_green": [50.0, 34.0, 4.0, 24.0],
+		"in_fireplace": [96.0, 24.0, 4.0, 32.0], "in_hearth_cottage": [76.0, 22.0, 4.0, 28.0],
+		"in_counter_shop": [168.0, 28.0, 4.0, 12.0], "in_ledger_desk": [50.0, 18.0, 4.0, 10.0],
+		"in_rack": [38.0, 14.0, 4.0, 22.0], "in_sacks": [32.0, 16.0, 4.0, 8.0],
+		"in_table": [38.0, 16.0, 4.0, 10.0], "in_chair": [16.0, 10.0, 4.0, 9.0], "in_chair_teal": [16.0, 10.0, 4.0, 9.0],
+		"in_armchair": [34.0, 16.0, 4.0, 10.0], "in_armchair_red": [34.0, 16.0, 4.0, 10.0],
+		"in_wardrobe": [54.0, 28.0, 4.0, 28.0], "in_dresser": [58.0, 18.0, 4.0, 12.0],
+		"in_plant_fern": [24.0, 12.0, 4.0, 17.0], "in_plant_flowers": [16.0, 8.0, 4.0, 12.0],
+		"in_herb_rack": [40.0, 14.0, 4.0, 16.0], "in_clock": [20.0, 10.0, 4.0, 30.0]}
 	for q in area.get("props", []):
 		var px := float(q[1])
 		var py := float(q[2])
 		_add_sprite(ents, str(q[0]), px, py)
 		var pc = prop_cfg.get(str(q[0]), null)
 		if pc != null:
-			_add_static_rect(px, py, pc[0], pc[1])
+			_add_static_rect(px, py + float(pc[3]), pc[0], pc[1])
 	# random deco (flowers, mushrooms, puddles, lava)
 	for dc in area.get("deco", []):
 		var key := str(dc[0])
@@ -643,16 +666,16 @@ func _build_s18_pois() -> void:
 			]
 		"tobin_shop":
 			props = [
-				{"id": "shop", "x": 320.0, "y": 142.0, "label": "Browse Tobin's wares"},
-				{"id": "board_shop", "x": 360.0, "y": 74.0, "label": "Inspect Tobin's ledger"},
+				{"id": "shop", "x": 280.0, "y": 142.0, "label": "Browse Tobin's wares"},
+				{"id": "board_shop", "x": 430.0, "y": 102.0, "label": "Inspect Tobin's ledger"},
 			]
 		"lantern_rest":
 			props = [
-				{"id": "inn", "x": 320.0, "y": 108.0, "label": "Rest by the hearth (5 gold)"},
+				{"id": "inn", "x": 320.0, "y": 146.0, "label": "Rest by the hearth (5 gold)"},
 			]
 		"maren_cottage":
 			props = [
-				{"id": "hearth_maren", "x": 556.0, "y": 178.0, "label": "Warm your hands at Maren's lantern"},
+				{"id": "hearth_maren", "x": 500.0, "y": 190.0, "label": "Warm your hands at Maren's lantern"},
 			]
 		"temple":
 			props = [
@@ -679,6 +702,9 @@ func _build_s16_pois() -> void:
 		pois.append({"kind": "find16", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "shown": false, "label": str(fd["label"])})
 
 func _build_dressing() -> void:
+	# Stage 29: wall-mounted decoration for the interiors (windows, paintings, shelves, lanterns)
+	for wd in area.get("wall_deco", []):
+		_add_sprite(deco_layer, str(wd[0]), float(wd[1]), float(wd[2]))
 	# village specials (Aetherflow expansion): well green, Aether Well, pond, market stall, lamps, fence
 	var fl: Dictionary = State.data["flags"]
 	if area_id == "village":
@@ -822,20 +848,39 @@ func _build_dressing() -> void:
 		var marker_y := _interior_exit_y() if _is_interior_exit(d) else float(d["y"]) - 6.0
 		_add_sprite(ents, str(d["door_tex"]), float(d["x"]), marker_y)
 	if area_id == "lantern_rest":
-		var hg := _add_sprite(fx_layer, "lf_glow", 320, 70)
+		var hg := _add_sprite(fx_layer, "lf_glow", 320, 112)
 		if hg != null:
-			hg.modulate = Color(1.0, 0.72, 0.4, 0.4)
-			hg.scale = Vector2(1.2, 0.9)
+			hg.modulate = Color(1.0, 0.7, 0.38, 0.42)
+			hg.scale = Vector2(2.0, 1.15)
+		for lp in [[252, 50], [390, 50]]:
+			var lgl := _add_sprite(fx_layer, "lf_glow", float(lp[0]), float(lp[1]))
+			if lgl != null:
+				lgl.modulate = Color(1.0, 0.82, 0.5, 0.26)
+				lgl.scale = Vector2(0.8, 0.8)
 	if area_id == "maren_cottage":
-		var mg2 := _add_sprite(fx_layer, "lf_glow", 556, 158)
+		var mg2 := _add_sprite(fx_layer, "lf_glow", 556, 138)
 		if mg2 != null:
-			mg2.modulate = Color(1.0, 0.82, 0.5, 0.32)
-			mg2.scale = Vector2(0.9, 0.9)
+			mg2.modulate = Color(1.0, 0.78, 0.46, 0.36)
+			mg2.scale = Vector2(1.5, 1.0)
+		var ml2 := _add_sprite(fx_layer, "lf_glow", 490, 136)
+		if ml2 != null:
+			ml2.modulate = Color(1.0, 0.86, 0.56, 0.3)
+			ml2.scale = Vector2(0.8, 0.8)
+		for lp in [[430, 56], [352, 50]]:
+			var lgl2 := _add_sprite(fx_layer, "lf_glow", float(lp[0]), float(lp[1]))
+			if lgl2 != null:
+				lgl2.modulate = Color(1.0, 0.84, 0.52, 0.22)
+				lgl2.scale = Vector2(0.7, 0.7)
 	if area_id == "tobin_shop":
-		var sg2 := _add_sprite(fx_layer, "lf_glow", 320, 122)
+		var sg2 := _add_sprite(fx_layer, "lf_glow", 280, 108)
 		if sg2 != null:
-			sg2.modulate = Color(1.0, 0.85, 0.55, 0.25)
-			sg2.scale = Vector2(1.4, 0.7)
+			sg2.modulate = Color(1.0, 0.85, 0.55, 0.28)
+			sg2.scale = Vector2(1.6, 0.8)
+		for lp in [[352, 50], [440, 50]]:
+			var lgl3 := _add_sprite(fx_layer, "lf_glow", float(lp[0]), float(lp[1]))
+			if lgl3 != null:
+				lgl3.modulate = Color(1.0, 0.86, 0.54, 0.24)
+				lgl3.scale = Vector2(0.75, 0.75)
 	# stage 16 mark (training post inspection)
 	if area_id == "yard":
 		pois.append({"kind": "sign", "x": 120.0, "y": 188.0, "title": "Training Yard", "lines": ["Hask's training posts are patched and re-patched.", "The straw still smells of last season's harvest."], "label": "Inspect the training post"})
@@ -2516,8 +2561,14 @@ func _build_ambient() -> void:
 		"veilgate":
 			_add_particles("lf_glow", 22, 7.0, Color(0.7, 0.55, 1.0, 0.45), Vector2(6.0, -8.0), 0.1, 0.2, 14.0)
 			_add_particles("spark", 12, 5.0, Color(0.82, 0.7, 1.0, 0.7), Vector2(-4.0, -10.0), 0.1, 0.2, 14.0)
-		"tobin_shop", "lantern_rest", "maren_cottage":
-			_add_particles("lf_glow", 10, 6.0, Color(1.0, 0.82, 0.52, 0.35), Vector2(0.0, -8.0), 0.08, 0.16, 12.0)
+		"tobin_shop":
+			_add_particles("lf_glow", 8, 7.0, Color(1.0, 0.9, 0.64, 0.30), Vector2(0.0, -6.0), 0.07, 0.14, 10.0)
+		"lantern_rest":
+			_add_particles("spark", 10, 3.4, Color(1.0, 0.66, 0.30, 0.8), Vector2(0.0, -20.0), 0.10, 0.20, 14.0)
+			_add_particles("lf_glow", 8, 6.0, Color(1.0, 0.78, 0.46, 0.32), Vector2(0.0, -8.0), 0.07, 0.15, 11.0)
+		"maren_cottage":
+			_add_particles("lf_glow", 10, 7.0, Color(1.0, 0.88, 0.56, 0.32), Vector2(0.0, -7.0), 0.07, 0.15, 10.0)
+			_add_particles("spark", 6, 4.0, Color(0.86, 1.0, 0.64, 0.7), Vector2(6.0, -12.0), 0.09, 0.17, 10.0)
 		"yard":
 			_add_particles("lf_petal", 8, 7.0, Color(0.95, 0.85, 0.55, 0.6), Vector2(22.0, 8.0), 0.16, 0.26, 9.0)
 			for tp in [[300, 250], [500, 250], [300, 380], [470, 98]]:

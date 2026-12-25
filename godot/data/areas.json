@@ -844,18 +844,21 @@
     16770208,
     0.08
    ],
-   "paths": [
+   "paths": [],
+   "rugs": [
     [
-     320,
-     148,
-     240,
-     46
+     "in_rug_shop",
+     280,
+     166,
+     200,
+     44
     ],
     [
+     "in_runner_shop",
      320,
-     268,
-     64,
-     110
+     272,
+     56,
+     96
     ]
    ],
    "deco": [],
@@ -876,60 +879,75 @@
    ],
    "props": [
     [
-     "s16_rack",
-     116,
-     76
+     "in_potionshelf",
+     62,
+     90
     ],
     [
-     "s16_rack",
-     524,
-     76
+     "in_rack",
+     128,
+     90
     ],
     [
-     "s16_bench",
-     320,
-     120
+     "in_counter_shop",
+     280,
+     126
     ],
     [
-     "s18_barrel",
-     72,
-     122
+     "in_ledger_desk",
+     430,
+     86
+    ],
+    [
+     "in_potionshelf",
+     578,
+     90
+    ],
+    [
+     "in_sacks",
+     492,
+     86
     ],
     [
      "s18_crate",
-     568,
-     122
-    ],
-    [
-     "s18_crate",
-     520,
-     130
+     534,
+     96
     ],
     [
      "s18_basket",
-     212,
-     92
+     196,
+     96
     ],
     [
      "s18_basket",
-     428,
+     372,
      92
     ],
     [
      "s18_barrel",
-     582,
-     214
+     606,
+     156
     ],
     [
-     "s18_crate",
-     78,
-     220
+     "in_table",
+     190,
+     226
+    ],
+    [
+     "s18_barrel",
+     54,
+     166
+    ],
+    [
+     "in_plant_fern",
+     170,
+     294
     ]
    ],
    "signs": [
     {
-     "x": 320,
-     "y": 54,
+     "x": 290,
+     "y": 62,
      "tex": "board",
      "label": "Tobin's Price Board",
      "lines": [
@@ -953,6 +971,48 @@
      },
      "note": "Tobin's rainy-day jar. He will not miss it."
     }
+   ],
+   "wall_deco": [
+    [
+     "in_window_shop",
+     120,
+     40
+    ],
+    [
+     "in_window_shop",
+     500,
+     38
+    ],
+    [
+     "in_shield_wall",
+     398,
+     40
+    ],
+    [
+     "in_painting_shop",
+     64,
+     44
+    ],
+    [
+     "in_painting_shop",
+     596,
+     44
+    ],
+    [
+     "in_wall_shelf",
+     214,
+     50
+    ],
+    [
+     "in_hanging_lantern",
+     352,
+     46
+    ],
+    [
+     "in_hanging_lantern",
+     440,
+     46
+    ]
    ]
   },
   "lantern_rest": {
@@ -999,18 +1059,21 @@
     16766640,
     0.12
    ],
-   "paths": [
+   "paths": [],
+   "rugs": [
     [
+     "in_rug_inn",
      320,
-     236,
-     110,
-     140
+     164,
+     180,
+     34
     ],
     [
+     "in_rug_inn_tall",
      320,
-     150,
-     200,
-     46
+     258,
+     104,
+     118
     ]
    ],
    "deco": [],
@@ -1031,60 +1094,110 @@
    ],
    "props": [
     [
-     "s16_brazier",
+     "in_wardrobe",
+     140,
+     92
+    ],
+    [
+     "in_dresser",
+     522,
+     88
+    ],
+    [
+     "in_clock",
+     404,
+     92
+    ],
+    [
+     "in_fireplace",
      320,
-     74
-    ],
-    [
-     "s16_bench",
-     170,
-     150
-    ],
-    [
-     "s16_bench",
-     470,
-     150
-    ],
-    [
-     "s16_bench",
-     170,
-     210
-    ],
-    [
-     "s16_bench",
-     470,
-     210
-    ],
-    [
-     "s18_barrel",
-     520,
-     68
+     96
     ],
     [
      "s18_crate",
-     560,
-     76
+     236,
+     126
     ],
     [
-     "s18_basket",
-     240,
-     68
+     "in_armchair_red",
+     228,
+     166
     ],
     [
-     "s16_rack",
-     120,
-     64
+     "in_armchair_red",
+     412,
+     166
+    ],
+    [
+     "in_table",
+     140,
+     190
+    ],
+    [
+     "in_chair",
+     100,
+     186
+    ],
+    [
+     "in_chair",
+     180,
+     192
+    ],
+    [
+     "in_chair",
+     140,
+     222
+    ],
+    [
+     "in_table",
+     510,
+     200
+    ],
+    [
+     "in_chair",
+     470,
+     196
+    ],
+    [
+     "in_chair",
+     550,
+     202
+    ],
+    [
+     "in_chair",
+     510,
+     232
+    ],
+    [
+     "in_bed_red",
+     70,
+     196
+    ],
+    [
+     "in_bed_red",
+     566,
+     224
     ],
     [
      "s18_barrel",
-     86,
-     80
+     606,
+     144
+    ],
+    [
+     "s18_basket",
+     100,
+     290
+    ],
+    [
+     "s18_crate",
+     604,
+     300
     ]
    ],
    "signs": [
     {
-     "x": 520,
-     "y": 116,
+     "x": 522,
+     "y": 46,
      "tex": "board",
      "label": "Lantern Rest Ledger",
      "lines": [
@@ -1092,6 +1205,33 @@
       "A note at the top: \"A bed by the hearth for any Wellkeeper who keeps the lanterns lit.\""
      ]
     }
+   ],
+   "wall_deco": [
+    [
+     "in_window_inn",
+     452,
+     40
+    ],
+    [
+     "in_window_inn",
+     212,
+     40
+    ],
+    [
+     "in_painting_inn",
+     592,
+     40
+    ],
+    [
+     "in_hanging_lantern",
+     252,
+     46
+    ],
+    [
+     "in_hanging_lantern",
+     390,
+     46
+    ]
    ]
   },
   "maren_cottage": {
@@ -1138,18 +1278,21 @@
     16765360,
     0.08
    ],
-   "paths": [
+   "paths": [],
+   "rugs": [
     [
+     "in_rug_cottage",
      320,
-     280,
-     64,
-     100
+     158,
+     200,
+     44
     ],
     [
+     "in_runner_cottage",
      320,
-     150,
-     240,
-     46
+     274,
+     56,
+     96
     ]
    ],
    "deco": [],
@@ -1170,45 +1313,90 @@
    ],
    "props": [
     [
-     "s16_rack",
-     104,
-     80
+     "in_wardrobe",
+     64,
+     96
     ],
     [
-     "s16_planter",
-     520,
-     80
+     "in_bookshelf",
+     142,
+     90
     ],
     [
-     "s16_bench",
-     170,
-     130
+     "in_ledger_desk",
+     392,
+     88
     ],
     [
-     "s16_bench",
-     470,
-     130
+     "in_dresser",
+     474,
+     92
+    ],
+    [
+     "in_herb_rack",
+     196,
+     90
+    ],
+    [
+     "in_hearth_cottage",
+     556,
+     120
     ],
     [
      "s16_mosslamp",
-     560,
-     170
+     490,
+     152
+    ],
+    [
+     "in_table",
+     216,
+     204
+    ],
+    [
+     "in_chair",
+     176,
+     200
+    ],
+    [
+     "in_chair",
+     256,
+     206
+    ],
+    [
+     "in_bed_green",
+     78,
+     210
+    ],
+    [
+     "in_armchair",
+     376,
+     208
     ],
     [
      "s18_basket",
-     236,
-     80
+     330,
+     212
+    ],
+    [
+     "in_plant_fern",
+     238,
+     288
+    ],
+    [
+     "in_plant_flowers",
+     124,
+     154
     ],
     [
      "s18_barrel",
-     566,
-     72
+     368,
+     300
     ]
    ],
    "signs": [
     {
-     "x": 320,
-     "y": 86,
+     "x": 392,
+     "y": 52,
      "tex": "board",
      "label": "Maren's Journal",
      "lines": [
@@ -1217,6 +1405,33 @@
       "\"If the gate ever opens, the old way is this: the heart you carry to the Well decides which well answers.\""
      ]
     }
+   ],
+   "wall_deco": [
+    [
+     "in_window_cottage",
+     270,
+     40
+    ],
+    [
+     "in_window_cottage",
+     518,
+     38
+    ],
+    [
+     "in_painting_cottage",
+     430,
+     42
+    ],
+    [
+     "in_hanging_lantern",
+     352,
+     46
+    ],
+    [
+     "in_hanging_lantern",
+     470,
+     46
+    ]
    ]
   },
   "veilgate": {

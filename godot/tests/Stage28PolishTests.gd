@@ -104,6 +104,7 @@ func _btn_center(action: String) -> Vector2:
 func _run_all() -> void:
 	await _t_houses()
 	await _t_interiors()
+	await _t_interior_decor()
 	await _t_layout_touch()
 	await _t_map()
 	await _t_regions()
@@ -545,3 +546,39 @@ func _t_save() -> void:
 	# progression flags still prevent travel past the gate before they are earned
 	await _fresh("village")
 	ok(not Data.map_unlocked("ruins") and not Data.map_unlocked("veilgate") and not Data.map_unlocked("temple"), "save: progression requirements for locked regions are unchanged")
+
+# ------------------------------------------------------------------ 8 interior furniture and decoration
+func _t_interior_decor() -> void:
+	print("\n-- interior furniture and decoration --")
+	var bad := ""
+	for id in ROOMS:
+		var a: Dictionary = Data.areas[id]
+		var props: Array = a.get("props", [])
+		var deco: Array = a.get("wall_deco", [])
+		var rugs: Array = a.get("rugs", [])
+		if props.size() < 10:
+			bad += "%s:props(%d) " % [id, props.size()]
+		if deco.size() < 4:
+			bad += "%s:wall_deco(%d) " % [id, deco.size()]
+		if rugs.size() < 2:
+			bad += "%s:rugs(%d) " % [id, rugs.size()]
+		var tiled := 0
+		for q in props:
+			if not str(q[0]).begins_with("in_"):
+				continue
+			tiled += 1
+			if Data.tex(str(q[0])) == null:
+				bad += "%s:missing(%s) " % [id, str(q[0])]
+			var px := float(q[1])
+			var py := float(q[2])
+			if px < 24.0 or px > float(a["size"][0]) - 24.0 or py < 44.0 or py > float(a["size"][1]) - 44.0:
+				bad += "%s:outside(%s) " % [id, str(q[0])]
+		if tiled < 8:
+			bad += "%s:furniture(%d) " % [id, tiled]
+		for wd in deco:
+			if Data.tex(str(wd[0])) == null:
+				bad += "%s:missing_deco(%s) " % [id, str(wd[0])]
+		for rg in rugs:
+			if Data.tex(str(rg[0])) == null:
+				bad += "%s:missing_rug(%s) " % [id, str(rg[0])]
+	ok(bad == "", "interiors: each room has a full set of new furniture, wall decoration and rugs with real textures", bad)
