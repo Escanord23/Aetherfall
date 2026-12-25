@@ -4,6 +4,7 @@ extends CanvasLayer
 ## log lists quest type, description, progress and rewards; map is a drawn map.
 
 const MapViewScript := preload("res://scripts/ui/MapView.gd")
+const InventoryViewScript := preload("res://scripts/ui/InventoryView.gd")
 
 var world = null
 var hud = null
@@ -13,6 +14,8 @@ var vbox: VBoxContainer
 var open := false
 var _done: Callable
 var _root: Control
+var inv_root: Control
+var inv_view: Control
 
 func _ready() -> void:
 	layer = 20
@@ -39,6 +42,13 @@ func _build() -> void:
 	pstyle.content_margin_bottom = 10
 	panel.add_theme_stylebox_override("panel", pstyle)
 	_root.add_child(panel)
+	# Stage 32: parchment inventory sheet, shown instead of the dark panel for the Bag.
+	inv_root = Control.new()
+	inv_root.visible = false
+	inv_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(inv_root)
+	inv_view = InventoryViewScript.new()
+	inv_root.add_child(inv_view)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -66,6 +76,12 @@ func _layout() -> void:
 	var ph: float = H - 28.0
 	panel.position = Vector2(W * 0.5 - pw * 0.5, 14.0)
 	panel.size = Vector2(pw, ph)
+	if inv_root != null:
+		inv_root.position = Vector2.ZERO
+		inv_root.size = Vector2(W, H)
+	if inv_view != null:
+		inv_view.position = Vector2.ZERO
+		inv_view.size = Vector2(W, H)
 
 func is_open() -> bool:
 	return open
@@ -74,6 +90,8 @@ func _show() -> void:
 	open = true
 	_layout()
 	panel.visible = true
+	if inv_root != null:
+		inv_root.visible = false
 	if scroll != null:
 		scroll.scroll_vertical = 0
 	if world != null:
@@ -82,11 +100,15 @@ func _show() -> void:
 func close() -> void:
 	open = false
 	panel.visible = false
+	if inv_root != null:
+		inv_root.visible = false
 	if world != null:
 		world.ui_open = false
 	_clear()
 
 func _clear() -> void:
+	if inv_root != null:
+		inv_root.visible = false
 	for c in vbox.get_children():
 		vbox.remove_child(c)
 		c.queue_free()
@@ -331,7 +353,91 @@ func show_inventory(tab: int = 0) -> void:
 		if world != null:
 			world.load_area("village", [400.0, 330.0]))
 	_add_button("Close", Callable())
-	_show()
+	# Stage 32: show the parchment sheet; the text list above stays in sync for tests.
+	inv_view.setup(_inventory_model(), _inv_on_equip, _inv_on_use, close, _inv_on_shop)
+	_show_parchment()
+
+func _show_parchment() -> void:
+	open = true
+	_layout()
+	panel.visible = false
+	inv_root.visible = true
+	if world != null:
+		world.ui_open = true
+
+func _inv_on_equip(id: String) -> void:
+	_equip(id)
+	show_inventory()
+
+func _inv_on_use(id: String) -> void:
+	_use_consumable(id)
+	show_inventory()
+
+func _inv_on_shop() -> void:
+	show_shop()
+
+func _inv_entry(id: String, cnt: int, it: Dictionary, group: String) -> Dictionary:
+	var rar_key := str(it.get("r", "common"))
+	var rinfo: Dictionary = Data.rar.get(rar_key, Data.rar["common"])
+	var rw: Dictionary = {"legendary": 3, "epic": 2, "rare": 1, "common": 0}
+	return {
+		"id": id, "name": str(it.get("n", id)), "type": str(it.get("t", "")), "group": group,
+		"count": cnt, "rar": rar_key, "rar_name": str(rinfo["n"]), "rar_col": Color(str(rinfo["css"])),
+		"rw": int(rw.get(rar_key, 0)), "sub": str(it.get("k", "")),
+		"stat": _stat_line(it), "desc": str(it.get("d", "")),
+	}
+
+func _inventory_model() -> Dictionary:
+	var pr := State.xp_progress()
+	var level_text: String = "Level " + str(int(pr["lvl"]))
+	if bool(pr["max"]):
+		level_text += " (max)"
+	var st: Dictionary = State.stats()
+	var slots: Array = []
+	for sl in Data.slots:
+		var eqid := str(State.data["eq"].get(sl, ""))
+		var it: Dictionary = Data.items.get(eqid, {})
+		var filled: bool = eqid != ""
+		slots.append({
+			"slot": str(sl), "slot_label": str(sl).capitalize(), "filled": filled, "id": eqid,
+			"name": str(it.get("n", "(none)")) if filled else "(none)",
+			"type": str(it.get("t", "")) if filled else str(sl), "sub": str(it.get("k", "")) if filled else "",
+			"rar_col": Color(str(Data.rar.get(str(it.get("r", "common")), Data.rar["common"])["css"])) if filled else Color(0.72, 0.61, 0.44),
+			"stat": _stat_line(it) if filled else "",
+		})
+	var gear: Array = []
+	var cons: Array = []
+	var other: Array = []
+	for id in State.data["inv"].keys():
+		var it2: Dictionary = Data.items.get(id, {})
+		var cnt := int(State.data["inv"][id])
+		if cnt > 0 and str(it2.get("t", "")) in ["weapon", "armor", "helmet", "accessory"]:
+			gear.append(_inv_entry(str(id), cnt, it2, "gear"))
+	for id in State.data["items"].keys():
+		var it3: Dictionary = Data.items.get(id, {})
+		var cnt3 := int(State.data["items"][id])
+		if cnt3 <= 0:
+			continue
+		if str(it3.get("t", "")) == "consumable":
+			cons.append(_inv_entry(str(id), cnt3, it3, "consumable"))
+		else:
+			other.append(_inv_entry(str(id), cnt3, it3, "other"))
+	gear.sort_custom(func(a, b):
+		if int(a["rw"]) != int(b["rw"]):
+			return int(a["rw"]) > int(b["rw"])
+		return str(a["name"]) < str(b["name"]))
+	var grid: Array = []
+	grid.append_array(gear)
+	grid.append_array(cons)
+	grid.append_array(other)
+	var quick: Array = []
+	quick.append_array(cons)
+	quick.append_array(other)
+	return {
+		"name": "Ayla", "level_text": level_text, "level": int(pr["lvl"]),
+		"stats": {"atk": int(st.get("atk", 0)), "def": int(st.get("def", 0)), "mul": float(st.get("mul", 1.0)), "hp": State.max_hp(), "regen": float(st.get("regen", 1.0)), "gold": int(State.data.get("gold", 0))},
+		"slots": slots, "grid": grid, "quick": quick,
+	}
 
 func _use_consumable(id: String) -> void:
 	if world == null or world.player == null:

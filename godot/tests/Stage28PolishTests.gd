@@ -108,6 +108,7 @@ func _run_all() -> void:
 	await _t_layout_touch()
 	await _t_button_logos()
 	await _t_panel_icons()
+	await _t_parchment_inventory()
 	await _t_map()
 	await _t_regions()
 	await _t_combat_fx()
@@ -659,3 +660,51 @@ func _menu_text_has(n: Node, s: String) -> bool:
 		if _menu_text_has(c, s):
 			return true
 	return false
+
+# ------------------------------------------------------------------ 11 parchment inventory (Stage 32)
+func _t_parchment_inventory() -> void:
+	print("\n-- parchment inventory --")
+	await _fresh()
+	State.give_item("gale_spear")
+	State.give_item("potion")
+	var bad := ""
+	menu.show_inventory(0)
+	await _frames(1)
+	if not menu.inv_root.visible or menu.panel.visible:
+		bad += "shown "
+	var iv = menu.inv_view
+	if iv == null or iv._tile_rects.is_empty():
+		bad += "tiles "
+	else:
+		iv._fit()
+		var hit := false
+		for t in iv._tile_rects:
+			var tr: Dictionary = t
+			if str(tr.get("id", "")) == "gale_spear":
+				var r: Rect2 = tr["rect"]
+				var pos: Vector2 = iv._off + r.get_center() * iv._scale
+				var ev := InputEventMouseButton.new()
+				ev.button_index = MOUSE_BUTTON_LEFT
+				ev.pressed = true
+				ev.position = pos
+				iv._gui_input(ev)
+				hit = true
+		if not hit or str(iv.selected) != "gale_spear":
+			bad += "select "
+		iv._do_action()
+		await _frames(1)
+		if str(State.data["eq"].get("weapon", "")) != "gale_spear":
+			bad += "equip "
+	# the text-list Close button closes the parchment sheet too
+	var cb: Button = null
+	for c in menu.vbox.get_children():
+		if c is Button and (c as Button).text == "Close":
+			cb = c as Button
+	if cb == null:
+		bad += "closebtn "
+	else:
+		cb.pressed.emit()
+		await _frames(1)
+		if menu.is_open() or menu.inv_root.visible or menu.panel.visible:
+			bad += "close "
+	ok(bad == "", "bag: parchment inventory opens, selects a tile, equips it and closes cleanly", bad)
