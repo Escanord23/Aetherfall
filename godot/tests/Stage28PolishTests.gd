@@ -107,6 +107,7 @@ func _run_all() -> void:
 	await _t_interior_decor()
 	await _t_layout_touch()
 	await _t_button_logos()
+	await _t_panel_icons()
 	await _t_map()
 	await _t_regions()
 	await _t_combat_fx()
@@ -616,3 +617,45 @@ func _t_button_logos() -> void:
 
 func _dummy_icon_signal() -> void:
 	pass
+
+# ------------------------------------------------------------------ 10 menu panel icons
+func _t_panel_icons() -> void:
+	print("\n-- menu panel icons --")
+	var bad := ""
+	var panels := [
+		["shop", menu.show_shop, "Tobin's Wares"],
+		["bag", func(): menu.show_inventory(0), "Bag"],
+		["log", menu.show_log, "Quest Log"],
+		["map", menu.show_map, "Map"],
+	]
+	for p in panels:
+		var cb: Callable = p[1]
+		cb.call()
+		await _frames(1)
+		if _count_menu_icons(menu.vbox) < 1:
+			bad += "%s:no-icon " % str(p[0])
+		if not _menu_text_has(menu.vbox, str(p[2])):
+			bad += "%s:title " % str(p[0])
+		menu.close()
+	menu.say("Test Title", ["A line of text."])
+	await _frames(1)
+	if _count_menu_icons(menu.vbox) < 1 or not _menu_text_has(menu.vbox, "Test Title"):
+		bad += "say "
+	menu.close()
+	ok(bad == "", "menus: shop, bag, quest log, map and dialogue headers show a matching icon and title", bad)
+
+func _count_menu_icons(n: Node) -> int:
+	var total := 0
+	for c in n.get_children():
+		if c is Control and str(c.name).begins_with("MenuIcon_"):
+			total += 1
+		total += _count_menu_icons(c)
+	return total
+
+func _menu_text_has(n: Node, s: String) -> bool:
+	for c in n.get_children():
+		if c is Label and c.text.contains(s):
+			return true
+		if _menu_text_has(c, s):
+			return true
+	return false

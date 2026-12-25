@@ -79,11 +79,16 @@ func _press(prefix: String) -> bool:
 	return true
 
 func _labels_text() -> String:
-	var out := ""
-	for c in menu.vbox.get_children():
+	var texts: Array = []
+	_gather_menu_labels(menu.vbox, texts)
+	return "\n".join(texts) + "\n"
+
+func _gather_menu_labels(n: Node, texts: Array) -> void:
+	for c in n.get_children():
 		if c is Label:
-			out += c.text + "\n"
-	return out
+			texts.append(c.text)
+		if c.get_child_count() > 0:
+			_gather_menu_labels(c, texts)
 
 func _find_poi(kind: String, extra_key: String = "", extra_val: String = "") -> Dictionary:
 	for o in world.pois:

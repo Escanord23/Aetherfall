@@ -99,6 +99,93 @@ func _add_label(text: String, size: int = 14) -> Label:
 	vbox.add_child(l)
 	return l
 
+# Stage 31: a panel heading with a matching vector icon inside a rounded badge.
+# Returns the title Label; the icon is a child of the heading row.
+func _add_heading(kind: String, title: String, size: int = 18, col = null) -> Label:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon_px: float = float(size) + 12.0
+	var ic := Control.new()
+	ic.name = "MenuIcon_" + kind
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.custom_minimum_size = Vector2(icon_px, icon_px)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.draw.connect(_draw_menu_icon.bind(ic, kind))
+	row.add_child(ic)
+	var l := Label.new()
+	l.text = title
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	if col != null:
+		l.add_theme_color_override("font_color", col)
+	row.add_child(l)
+	vbox.add_child(row)
+	return l
+
+func _draw_menu_icon(ic: Control, kind: String) -> void:
+	if ic == null or not is_instance_valid(ic) or ic.size.x < 6.0:
+		return
+	var r: float = minf(ic.size.x, ic.size.y) * 0.5
+	# rounded navy badge with the same border tone as the HUD buttons
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.13, 0.15, 0.29, 0.96)
+	sb.border_color = Color(0.62, 0.58, 0.9, 0.78)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(int(roundf(r * 0.52)))
+	ic.draw_style_box(sb, Rect2(Vector2.ZERO, ic.size))
+	var c := ic.size * 0.5
+	var s: float = r * 0.56
+	var cream := Color(1.0, 0.96, 0.88, 0.98)
+	var gold := Color(1.0, 0.82, 0.42, 0.98)
+	var dark := Color(0.13, 0.15, 0.29, 1.0)
+	match kind:
+		"shop":
+			# coin purse with a gold coin
+			ic.draw_circle(c + Vector2(0, s * 0.24), s * 0.72, cream)
+			ic.draw_rect(Rect2(c + Vector2(-s * 0.3, -s * 0.74), Vector2(s * 0.6, s * 0.3)), cream)
+			ic.draw_line(c + Vector2(-s * 0.42, -s * 0.52), c + Vector2(s * 0.42, -s * 0.52), gold, maxf(1.6, s * 0.2), true)
+			ic.draw_circle(c + Vector2(0, s * 0.2), s * 0.33, gold)
+			ic.draw_arc(c + Vector2(0, s * 0.2), s * 0.18, 0.0, TAU, 14, dark, maxf(1.0, s * 0.1), true)
+		"log":
+			# journal list: three bullet lines (same mark as the LOG button)
+			for i in 3:
+				var y: float = c.y - s * 0.52 + i * s * 0.52
+				ic.draw_circle(Vector2(c.x - s * 0.6, y), maxf(1.1, s * 0.15), cream)
+				ic.draw_line(Vector2(c.x - s * 0.2, y), Vector2(c.x + s * (0.72 - 0.18 * i), y), cream, maxf(1.6, s * 0.19), true)
+		"bag":
+			# satchel: handle, body, flap and gold buckle (same mark as the BAG button)
+			ic.draw_arc(c + Vector2(0, -s * 0.16), s * 0.5, PI, TAU, 12, cream, maxf(1.4, s * 0.16), true)
+			ic.draw_rect(Rect2(c + Vector2(-s * 0.8, -s * 0.16), Vector2(s * 1.6, s * 1.08)), cream)
+			ic.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.64, s * 0.34), c + Vector2(s * 0.64, s * 0.34), c + Vector2(0, s * 0.78)]), dark)
+			ic.draw_circle(c + Vector2(0, s * 0.34), maxf(1.2, s * 0.16), gold)
+		"map":
+			# location pin (same mark as the MAP button)
+			var hc := c + Vector2(0, -s * 0.28)
+			ic.draw_arc(hc, s * 0.5, deg_to_rad(135), deg_to_rad(405), 16, cream, maxf(1.5, s * 0.17), true)
+			ic.draw_colored_polygon(PackedVector2Array([hc + Vector2(-s * 0.37, s * 0.29), hc + Vector2(s * 0.37, s * 0.29), c + Vector2(0, s * 0.9)]), cream)
+			ic.draw_circle(hc, maxf(1.2, s * 0.19), dark)
+		"say":
+			# speech bubble with three dots
+			ic.draw_circle(c + Vector2(0, -s * 0.08), s * 0.74, cream)
+			ic.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.48, s * 0.42), c + Vector2(-s * 0.62, s * 0.92), c + Vector2(-s * 0.06, s * 0.58)]), cream)
+			for dx: float in [-0.36, 0.0, 0.36]:
+				ic.draw_circle(c + Vector2(s * dx, -s * 0.08), maxf(1.1, s * 0.12), dark)
+		"ending":
+			# four-point star with two small sparks
+			var pts := PackedVector2Array()
+			for i in 8:
+				var a: float = -PI * 0.5 + i * PI * 0.25
+				pts.append(c + Vector2(cos(a), sin(a)) * s * (1.0 if i % 2 == 0 else 0.32))
+			ic.draw_colored_polygon(pts, gold)
+			ic.draw_circle(c + Vector2(-s * 0.8, -s * 0.72), s * 0.14, cream)
+			ic.draw_circle(c + Vector2(s * 0.82, s * 0.66), s * 0.12, cream)
+		_:
+			ic.draw_circle(c, s * 0.6, cream)
+
 func _add_button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -113,7 +200,7 @@ func _add_button(text: String, cb: Callable) -> Button:
 func say(title: String, lines: Array, done: Callable = Callable()) -> void:
 	_clear()
 	if title != "":
-		_add_label(title, 18)
+		_add_heading("say", title, 18)
 	for l in lines:
 		_add_label(str(l))
 	_done = done
@@ -123,7 +210,7 @@ func say(title: String, lines: Array, done: Callable = Callable()) -> void:
 func choose(title: String, text: String, opts: Array, add_cancel: bool = true) -> void:
 	_clear()
 	if title != "":
-		_add_label(title, 18)
+		_add_heading("say", title, 18)
 	_add_label(text)
 	for o in opts:
 		var cb: Callable = o[1]
@@ -144,7 +231,7 @@ func show_shop() -> void:
 		var it0: Dictionary = Data.items[id]
 		if it0.has("price"):
 			priced.append([id, int(it0["price"])])
-	_add_label("Tobin's Wares", 18)
+	_add_heading("shop", "Tobin's Wares", 18)
 	_add_label("Gold: %dg" % int(State.data.get("gold", 0)), 12)
 	for pair in priced:
 		var id2: String = str(pair[0])
@@ -181,7 +268,7 @@ func _stat_line(it: Dictionary) -> String:
 
 func show_inventory(tab: int = 0) -> void:
 	_clear()
-	_add_label("Bag", 18)
+	_add_heading("bag", "Bag", 18)
 	var pr := State.xp_progress()
 	if bool(pr["max"]):
 		_add_label("Level %d (max)   XP %d" % [int(pr["lvl"]), int(State.data.get("xp", 0))], 12)
@@ -275,7 +362,7 @@ func _reward_text(rew: Dictionary) -> String:
 
 func show_log() -> void:
 	_clear()
-	_add_label("Quest Log", 18)
+	_add_heading("log", "Quest Log", 18)
 	var pr := State.xp_progress()
 	_add_label("Level %d   XP %d/%d   Quests done: %d/%d" % [int(pr["lvl"]), int(pr["into"]), int(pr["need"]), _quests_done(), Data.quest_ids().size()], 11)
 	for qid in Data.quest_ids():
@@ -309,8 +396,7 @@ func show_ending(ending_id: String, rec: Dictionary = {}) -> void:
 	_clear()
 	var e: Dictionary = Data.endings.get(ending_id, {})
 	var col := Color(str(e.get("color", "#ffffff")))
-	var head := _add_label(str(e.get("title", ending_id)), 22)
-	head.add_theme_color_override("font_color", col)
+	var head := _add_heading("ending", str(e.get("title", ending_id)), 22, col)
 	_add_label("Ending %d of 4  -  %s" % [int(e.get("index", 0)), "secret ending" if Data.ending_role(ending_id) == "secret" else "main ending"], 11)
 	var motto := _add_label(str(e.get("motto", "")), 14)
 	motto.add_theme_color_override("font_color", col)
@@ -330,7 +416,7 @@ func _quests_done() -> int:
 
 func show_map() -> void:
 	_clear()
-	_add_label("Map", 18)
+	_add_heading("map", "Map", 18)
 	var mv: Control = MapViewScript.new()
 	mv.custom_minimum_size = Vector2(440, 214)
 	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
