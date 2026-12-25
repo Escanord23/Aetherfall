@@ -17,9 +17,9 @@ Godot additions beyond the reference: `tobin_shop` (Tobin's Trading Post), `lant
 
 - village -> forest @(790,260) -> area `forest`, return spawn (70, 360)
 - village -> yard @(400,512) -> area `yard`, return spawn (400, 70)
-- village -> tobin_shop @(620,172) -> area `tobin_shop`, return spawn (210, 252)
-- village -> lantern_rest @(170,422) -> area `lantern_rest`, return spawn (210, 252)
-- village -> maren_cottage @(200,192) -> area `maren_cottage`, return spawn (210, 252)
+- village -> tobin_shop @(620,170) -> area `tobin_shop`, return spawn (320, 300)
+- village -> lantern_rest @(170,420) -> area `lantern_rest`, return spawn (320, 300)
+- village -> maren_cottage @(200,190) -> area `maren_cottage`, return spawn (320, 300)
 - forest -> village @(10,360) -> area `village`, return spawn (730, 260)
 - forest -> ruins @(1270,262) -> area `ruins`, return spawn (70, 320)
 - forest -> caves @(640,712) -> area `caves`, return spawn (500, 80)
@@ -27,9 +27,9 @@ Godot additions beyond the reference: `tobin_shop` (Tobin's Trading Post), `lant
 - ruins -> veilgate @(500,26) -> area `veilgate`, return spawn (500, 560)
 - caves -> forest @(500,8) -> area `forest`, return spawn (640, 630)
 - yard -> village @(400,8) -> area `village`, return spawn (400, 450)
-- tobin_shop -> village @(210,287) -> area `village`, return spawn (620, 188)
-- lantern_rest -> village @(210,287) -> area `village`, return spawn (170, 438)
-- maren_cottage -> village @(210,287) -> area `village`, return spawn (200, 208)
+- tobin_shop -> village @(320,334) -> area `village`, return spawn (620, 188)
+- lantern_rest -> village @(320,334) -> area `village`, return spawn (170, 438)
+- maren_cottage -> village @(320,334) -> area `village`, return spawn (200, 208)
 - veilgate -> temple @(500,40) -> area `temple`, return spawn (400, 456)
 - veilgate -> ruins @(500,630) -> area `ruins`, return spawn (500, 74)
 - temple -> veilgate @(400,8) -> area `veilgate`, return spawn (500, 96)
@@ -43,7 +43,7 @@ Godot additions beyond the reference: `tobin_shop` (Tobin's Trading Post), `lant
 
 ## 4. World map nodes and links
 
-- drawn map nodes (7): Lumen Hollow at (60,110), Whisperwood at (150,70), Training Yard at (60,150), Sunken Ruins at (240,45), Cinder Caverns at (240,125), The Veil Gate at (248,72), Skyward Temple at (266,26)
+- drawn map nodes (7): Lumen Hollow at (56,108), Whisperwood at (128,74), Training Yard at (42,154), Sunken Ruins at (206,58), Cinder Caverns at (172,144), The Veil Gate at (268,106), Skyward Temple at (268,36)
 - hidden interior nodes (3): Tobin's Trading Post, The Lantern Rest, Elder Maren's Cottage
 - links: village-forest, village-yard, forest-ruins, forest-caves, village-tobin_shop, village-lantern_rest, village-maren_cottage, ruins-veilgate, veilgate-temple
 

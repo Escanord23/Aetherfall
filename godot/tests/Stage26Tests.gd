@@ -135,6 +135,8 @@ func _btn_center(action: String) -> Vector2:
 	return Vector2(-1, -1)
 
 func _door_trigger(d: Dictionary) -> Vector2:
+	if world != null and world._is_interior_exit(d):
+		return Vector2(float(d["x"]), world._interior_exit_y() + 6.0)
 	return Vector2(float(d["x"]), float(d.get("ty", d["y"])))
 
 func _fx_has_sigil(el: String) -> bool:
@@ -287,7 +289,11 @@ func _t_buildings() -> void:
 	for d in Data.areas["village"].get("doors", []):
 		if str(d["to"]) == "tobin_shop":
 			shop_door = d
-	ok(not shop_door.is_empty() and shop_door.has("door_tex"), "village: the shop has a visible door in the facade")
+	var shop_on_front := false
+	for h in Data.areas["village"].get("houses", []):
+		if not shop_door.is_empty() and abs(float(shop_door["x"]) - float(h[0])) <= 2.0 and float(shop_door["y"]) >= float(h[1]) + 30.0 and float(shop_door["y"]) <= float(h[1]) + 48.0:
+			shop_on_front = true
+	ok(not shop_door.is_empty() and not shop_door.has("door_tex") and shop_on_front, "village: the shop uses the single baked door in its house facade")
 	player = world.player
 	player.position = _door_trigger(shop_door)
 	await _frames(3)

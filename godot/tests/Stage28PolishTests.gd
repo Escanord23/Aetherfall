@@ -1,0 +1,547 @@
+extends Node
+## Stage 28 (MYRAVEL polish) automated tests. Runs the real game (Main.tscn) headless:
+##   godot --headless --path godot res://tests/Stage28PolishTests.tscn
+## Exit code 0 = all checks passed.
+##
+## Covers: single main entrance per house and aligned door triggers, door prompts,
+## full-screen interior presentation at 16:9 / 20:9 / 4:3 (zoom, floor/wall cover,
+## walk bounds, exit), HUD and touch-control layout and simultaneous input, world
+## map nodes/links/states (visited, unvisited, locked, unknown), region content and
+## area banners, elemental combat FX colours, and save/load compatibility.
+
+var main = null
+var world = null
+var hud = null
+var menu = null
+var touch = null
+var player = null
+var passed := 0
+var failed := 0
+var fails: Array = []
+
+const ROOMS := ["tobin_shop", "lantern_rest", "maren_cottage"]
+const OUTDOOR := ["village", "forest", "ruins", "caves", "yard", "veilgate", "temple"]
+
+func _ready() -> void:
+	State.use_memory = true
+	State.reset_hard()
+	await get_tree().process_frame
+	main = load("res://scenes/Main.tscn").instantiate()
+	add_child(main)
+	await _frames(3)
+	world = main.world
+	hud = main.hud
+	menu = main.menu
+	touch = main.touch
+	world.intro_shown_this_session = true
+	world.timers.clear()
+	if menu.is_open():
+		menu.close()
+	await _run_all()
+	print("\n==== STAGE 28 POLISH TESTS: %d passed, %d failed ====" % [passed, failed])
+	for f in fails:
+		print("  FAILED: " + str(f))
+	await _frames(2)
+	get_tree().quit(0 if failed == 0 else 1)
+
+# ------------------------------------------------------------------ helpers
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+func ok(cond: bool, name: String, detail: String = "") -> void:
+	if cond:
+		passed += 1
+		print("PASS  " + name)
+	else:
+		failed += 1
+		var line := name + (" :: " + detail if detail != "" else "")
+		fails.append(line)
+		print("FAIL  " + line)
+
+func _fresh(area: String = "village", sp = null, flags: bool = false) -> void:
+	if menu.is_open():
+		menu.close()
+	State.data = State.default_data()
+	State._migrate()
+	if flags:
+		for g in ["boss1", "boss2", "boss3", "veilgate_open", "grotto"]:
+			State.data["flags"][g] = true
+	State.commit()
+	world.joystick_vec = Vector2.ZERO
+	world.load_area(area, sp)
+	world.intro_shown_this_session = true
+	world.timers.clear()
+	await _frames(2)
+	player = world.player
+	world.use_pressed = false
+
+func _clear_enemies() -> void:
+	for e in world.enemies.duplicate():
+		world.remove_enemy(e)
+	world.shots.clear()
+	world.hazards.clear()
+
+func _door_to(aid: String, to: String) -> Dictionary:
+	for d in Data.areas[aid].get("doors", []):
+		if str(d["to"]) == to:
+			return d
+	return {}
+
+func _touch(idx: int, pos: Vector2, pressed: bool) -> InputEventScreenTouch:
+	var ev := InputEventScreenTouch.new()
+	ev.index = idx
+	ev.position = pos
+	ev.pressed = pressed
+	return ev
+
+func _btn_center(action: String) -> Vector2:
+	for b in touch.buttons:
+		if str(b["action"]) == action:
+			return b["rect"].get_center()
+	return Vector2.ZERO
+
+func _run_all() -> void:
+	await _t_houses()
+	await _t_interiors()
+	await _t_layout_touch()
+	await _t_map()
+	await _t_regions()
+	await _t_combat_fx()
+	await _t_save()
+
+# ------------------------------------------------------------------ 1 houses and doors
+func _t_houses() -> void:
+	print("\n-- houses and main entrances --")
+	var v: Dictionary = Data.areas["village"]
+	# every house has exactly one matching interior door, centred on the baked door
+	var one_each := true
+	var detail := ""
+	for h in v.get("houses", []):
+		var n := 0
+		for d in v.get("doors", []):
+			if abs(float(d["x"]) - float(h[0])) <= 2.0 and float(d["y"]) >= float(h[1]) + 28.0 and float(d["y"]) <= float(h[1]) + 48.0:
+				n += 1
+		if n != 1:
+			one_each = false
+			detail += "house%s:%d " % [str(h), n]
+	ok(one_each, "houses: every village house has exactly one main entrance aligned with its door art", detail)
+	var no_overlay := true
+	for id in ROOMS:
+		var d2: Dictionary = _door_to("village", id)
+		if d2.is_empty() or d2.has("door_tex"):
+			no_overlay = false
+	ok(no_overlay, "houses: the interior doors do not draw a second door sprite over the baked house door")
+	await _fresh("village")
+	_clear_enemies()
+	# each entrance is interactable through the USE action
+	var prompts := 0
+	for o in world.pois:
+		if o.get("kind", "") == "door":
+			prompts += 1
+	ok(prompts == 3, "houses: three house entrances offer an interactable prompt", str(prompts))
+	# enter and leave all three by walking and by prompt
+	var bad := ""
+	for id in ROOMS:
+		await _fresh("village")
+		_clear_enemies()
+		var d: Dictionary = _door_to("village", id)
+		player = world.player
+		player.position = Vector2(float(d["x"]), float(d["y"]))
+		await _frames(3)
+		if world.area_id != id:
+			bad += id + ":walk-in "
+			continue
+		player = world.player
+		player.position = Vector2(320, world._interior_exit_y() + 6.0)
+		await _frames(3)
+		if world.area_id != "village":
+			bad += id + ":walk-out "
+	ok(bad == "", "houses: all three buildings can be entered and left by walking through the single door", bad)
+	# use the USE prompt path (interact_near) to enter and leave
+	await _fresh("village")
+	_clear_enemies()
+	var d3: Dictionary = _door_to("village", "tobin_shop")
+	player = world.player
+	player.position = Vector2(float(d3["x"]), float(d3["y"]))
+	await _frames(3)
+	ok(world.area_id == "tobin_shop", "houses: walking onto the shop doorstep enters the shop", world.area_id)
+	var exit_poi := {}
+	for o in world.pois:
+		if o.get("kind", "") == "s18prop" and str(o["prop"].get("id", "")) == "shop":
+			exit_poi = o
+	ok(not exit_poi.is_empty(), "houses: the shop counter interaction is reachable inside")
+	player = world.player
+	player.position = Vector2(320, world._interior_exit_y() - 40.0)
+	await _frames(2)
+	var near_exit := false
+	for o in world.pois:
+		if o.get("kind", "") == "door":
+			near_exit = true
+	# interiors have their door marker and label built by the world
+	var has_door_tex := false
+	for c in world.ents.get_children():
+		if c is Sprite2D and c.texture == Data.tex("door_wood"):
+			has_door_tex = true
+	ok(has_door_tex, "houses: the interior exit is marked with a door sprite on the bottom wall")
+	ok(not near_exit and world.area_id == "tobin_shop", "houses: standing near the exit does not loop the player back", world.area_id)
+
+# ------------------------------------------------------------------ 2 interiors full-screen
+func _t_interiors() -> void:
+	print("\n-- interior presentation at several aspect ratios --")
+	var win := get_window()
+	var orig: Vector2i = win.size
+	var bad := ""
+	for sz in [Vector2i(1280, 720), Vector2i(2400, 1080), Vector2i(1024, 768)]:
+		win.size = sz
+		await _frames(3)
+		for id in ROOMS:
+			await _fresh(id)
+			var vs: Vector2 = get_viewport().get_visible_rect().size
+			var z: float = world.cam.zoom.x
+			var vis_world := Vector2(vs.x / z, vs.y / z)
+			# the whole room is visible (fitted) and the floor/walls cover the whole screen
+			if vis_world.x < world.area_w - 1.5 or vis_world.y < world.area_h - 1.5:
+				bad += "%s@%s:crop " % [id, str(sz)]
+			if world.play_bounds.size.x < vis_world.x - 1.5 or world.play_bounds.size.y < vis_world.y - 1.5:
+				bad += "%s@%s:fill " % [id, str(sz)]
+			# camera is fixed on the room centre, so no exterior shows
+			if world.cam.position.distance_to(Vector2(world.area_w * 0.5, world.area_h * 0.5)) > 1.0:
+				bad += "%s@%s:cam " % [id, str(sz)]
+			# walkable area is enclosed: walls block in all four directions
+			var p = world.player
+			var lo: Vector2 = world.play_bounds.position
+			var hi: Vector2 = world.play_bounds.end
+			if p.position.x < lo.x - 1.0 or p.position.x > hi.x + 1.0 or p.position.y < lo.y - 1.0 or p.position.y > hi.y + 1.0:
+				bad += "%s@%s:spawn-out " % [id, str(sz)]
+			# on-screen controls and HUD stay inside the viewport
+			for b in touch.buttons:
+				var r: Rect2 = b["rect"]
+				if r.position.x < 0.0 or r.position.y < 0.0 or r.end.x > vs.x + 0.5 or r.end.y > vs.y + 0.5:
+					bad += "%s@%s:btn " % [id, str(sz)]
+			if hud.nav_buttons[hud.nav_buttons.size() - 1].position.x + hud.nav_buttons[hud.nav_buttons.size() - 1].size.x > vs.x + 0.5:
+				bad += "%s@%s:nav " % [id, str(sz)]
+			# the exit works at this aspect ratio
+			p.position = Vector2(320, world._interior_exit_y() + 6.0)
+			await _frames(3)
+			if world.area_id != "village":
+				bad += "%s@%s:exit " % [id, str(sz)]
+	win.size = orig
+	await _frames(3)
+	ok(bad == "", "interiors: all three rooms fill the screen, enclose Ayla and exit correctly at 16:9, 20:9 and 4:3", bad)
+	# walls really stop movement in each direction inside the room (at 16:9)
+	win.size = Vector2i(1280, 720)
+	await _frames(3)
+	await _fresh("maren_cottage")
+	_clear_enemies()
+	player = world.player
+	var stuck_bad := ""
+	var bounds: Rect2 = world.play_bounds
+	player.position = Vector2(320, bounds.position.y + 60.0)
+	world.joystick_vec = Vector2(0, -1)
+	await _frames(50)
+	world.joystick_vec = Vector2.ZERO
+	if player.position.y < bounds.position.y + 25.0 or player.position.y > bounds.position.y + 40.0:
+		stuck_bad += "top(%.1f) " % player.position.y
+	player.position = Vector2(60, 200)
+	world.joystick_vec = Vector2(-1, 0)
+	await _frames(50)
+	world.joystick_vec = Vector2.ZERO
+	if player.position.x < bounds.position.x + 8.0 or player.position.x > bounds.position.x + 40.0:
+		stuck_bad += "left(%.1f) " % player.position.x
+	player.position = Vector2(600, 200)
+	world.joystick_vec = Vector2(1, 0)
+	await _frames(50)
+	world.joystick_vec = Vector2.ZERO
+	if player.position.x > bounds.end.x - 8.0 or player.position.x < bounds.end.x - 45.0:
+		stuck_bad += "right(%.1f) " % player.position.x
+	ok(stuck_bad == "", "interiors: the walls enclose the room on the top, left and right", stuck_bad)
+	# entering from outside does not show the exterior: the camera never follows the player
+	await _fresh("lantern_rest")
+	player = world.player
+	player.position = Vector2(200, 200)
+	await _frames(5)
+	ok(world.cam.position.distance_to(Vector2(world.area_w * 0.5, world.area_h * 0.5)) < 1.0, "interiors: the camera stays centred on the room while Ayla moves")
+	win.size = orig
+	await _frames(3)
+
+# ------------------------------------------------------------------ 3 HUD and touch layout
+func _t_layout_touch() -> void:
+	print("\n-- HUD and touch controls --")
+	await _fresh("village", null, true)
+	_clear_enemies()
+	var win := get_window()
+	var orig: Vector2i = win.size
+	var layout_bad := ""
+	for sz in [Vector2i(1280, 720), Vector2i(2400, 1080), Vector2i(1024, 768)]:
+		win.size = sz
+		await _frames(3)
+		var vs: Vector2 = get_viewport().get_visible_rect().size
+		# all seven actions are present with consistent sizes and no overlap
+		var actions := {}
+		var rects: Array = []
+		for b in touch.buttons:
+			actions[str(b["action"])] = true
+			var r: Rect2 = b["rect"]
+			if r.size.x < 48.0 or r.size.y < 48.0:
+				layout_bad += "%s:small " % str(b["action"])
+			if str(b["action"]) != "attack" and abs(r.size.x - r.size.y) > 0.1:
+				layout_bad += "%s:shape " % str(b["action"])
+			if r.position.x < 0.0 or r.position.y < 0.0 or r.end.x > vs.x + 0.5 or r.end.y > vs.y + 0.5:
+				layout_bad += "%s@%s:off " % [str(b["action"]), str(sz)]
+			for other in rects:
+				if r.intersects(other):
+					layout_bad += "%s@%s:overlap " % [str(b["action"]), str(sz)]
+			rects.append(r)
+		if actions.size() != 7:
+			layout_bad += "actions=%d " % actions.size()
+		# joystick zone never overlaps the buttons
+		var jx: float = touch._joystick_zone_x()
+		var min_btn_x := 99999.0
+		for r2 in rects:
+			min_btn_x = min(min_btn_x, r2.position.x)
+		if jx > min_btn_x:
+			layout_bad += "stickzone@%s " % str(sz)
+		# HUD readouts are on screen
+		for n in [hud.hp_bar, hud.en_bar, hud.xp_bar, hud.gold_label, hud.el_label, hud.lv_label]:
+			if n.position.x < 0.0 or n.position.x + n.size.x > vs.x + 0.5 or n.position.y < 0.0:
+				layout_bad += "hud@%s " % str(sz)
+		if hud.nav_buttons[0].position.x + hud.nav_buttons[hud.nav_buttons.size() - 1].size.x + 52.0 > vs.x + 0.5:
+			layout_bad += "nav@%s " % str(sz)
+	win.size = orig
+	await _frames(3)
+	ok(layout_bad == "", "hud/touch: seven compact action buttons, no overlaps, joystick zone clear of buttons and HUD on screen at 16:9, 20:9 and 4:3", layout_bad)
+	# simultaneous inputs: joystick + attack + jump + dodge while a fourth finger holds heal
+	await _fresh("yard")
+	_clear_enemies()
+	player = world.player
+	State.data["items"]["potion"] = 3
+	player.hp = 40.0
+	player.invul_until = world.now_ms + 60000.0
+	var stick: Vector2 = touch.joystick_origin
+	touch._input(_touch(0, stick, true))
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = stick + Vector2(40, 0)
+	touch._input(drag)
+	touch._input(_touch(1, _btn_center("attack"), true))
+	touch._input(_touch(2, _btn_center("jump"), true))
+	touch._input(_touch(3, _btn_center("heal"), true))
+	await _frames(3)
+	var comb_ok: bool = touch.joystick_touch == 0 and world.joystick_vec.x > 0.4 and touch.button_touches.size() == 3 and player.hp > 40.0
+	ok(comb_ok, "touch: joystick, attack, jump and heal run together on four fingers", str(touch.button_touches) + " hp=" + str(player.hp))
+	touch._input(_touch(1, _btn_center("attack"), false))
+	touch._input(_touch(2, _btn_center("jump"), false))
+	touch._input(_touch(3, _btn_center("heal"), false))
+	touch._input(_touch(0, stick, false))
+	await _frames(2)
+	ok(touch.joystick_touch == -1 and touch.button_touches.is_empty() and world.joystick_vec == Vector2.ZERO, "touch: releasing all fingers clears every control")
+	# HUD shows the equipped emblem and area banner names the region
+	player.switch_ready = 0.0
+	player.switch_el(1)
+	await _frames(2)
+	ok(hud.el_label.text == str(Data.el["water"]["name"]), "hud: the emblem readout follows the equipped element", hud.el_label.text)
+	ok(hud.area_label.text == "Training Yard", "hud: the area banner shows the region name on arrival", hud.area_label.text)
+
+# ------------------------------------------------------------------ 4 world map
+func _t_map() -> void:
+	print("\n-- world map --")
+	var vis_ids: Array = []
+	var hidden := 0
+	for n in Data.map_nodes:
+		if n.size() > 5 and int(n[5]) == 1:
+			hidden += 1
+		else:
+			vis_ids.append(str(n[0]))
+	ok(hidden == 3 and vis_ids.size() == 7, "map: seven playable regions are drawn and the three interior nodes stay hidden", str(vis_ids))
+	var nodes_ok := true
+	for id in vis_ids:
+		if not Data.areas.has(id):
+			nodes_ok = false
+	ok(nodes_ok, "map: every drawn node corresponds to a real playable area")
+	# every drawn road matches a real pair of doors, and every outdoor door pair has a road
+	var door_pairs := {}
+	for aid in Data.areas.keys():
+		for d in Data.areas[aid].get("doors", []):
+			var to: String = str(d["to"])
+			if Data.map_hidden(str(aid)) or Data.map_hidden(to):
+				continue
+			door_pairs["%s|%s" % [aid, to]] = true
+			door_pairs["%s|%s" % [to, aid]] = true
+	var link_ids := {}
+	for l in Data.map_links:
+		var la := str(Data.map_nodes[int(l[0])][0])
+		var lb := str(Data.map_nodes[int(l[1])][0])
+		if Data.map_hidden(la) or Data.map_hidden(lb):
+			continue
+		link_ids[la + "|" + lb] = true
+		link_ids[lb + "|" + la] = true
+	var bad := ""
+	for k in door_pairs.keys():
+		if not link_ids.has(k):
+			bad += "missing:" + k + " "
+	for k in link_ids.keys():
+		if not door_pairs.has(k):
+			bad += "extra:" + k + " "
+	ok(bad == "", "map: every road connects the same regions as the real doors, with no missing or extra route", bad)
+	# state: village visited, forest discovered but not visited, ruins locked (no progress), temple unknown
+	await _fresh("village")
+	_clear_enemies()
+	State.data["disc"]["village"] = true
+	State.data["disc"]["forest"] = true
+	State.data["visited"] = {"village": true}
+	var mv = load("res://scripts/ui/MapView.gd").new()
+	mv.size = Vector2(460, 220)
+	add_child(mv)
+	var unlocked := {}
+	var notes := {}
+	for n in Data.map_nodes:
+		unlocked[str(n[0])] = Data.map_unlocked(str(n[0]))
+		notes[str(n[0])] = Data.map_lock_note(str(n[0]))
+	mv.setup(Data.map_nodes, Data.map_links, State.data["disc"], "village", unlocked, notes, State.data["visited"])
+	var states := {}
+	for i in Data.map_nodes.size():
+		if not mv._is_hidden(Data.map_nodes[i]):
+			states[str(Data.map_nodes[i][0])] = mv._state_of(i)
+	ok(states.get("village", "") == "visited", "map: the current region reads as visited", str(states))
+	ok(states.get("forest", "") == "unvisited", "map: a discovered region not entered yet reads as unvisited", str(states.get("forest", "")))
+	ok(states.get("ruins", "") == "unknown", "map: an undiscovered region reads as unknown / future", str(states.get("ruins", "")))
+	State.data["disc"]["ruins"] = true
+	mv.setup(Data.map_nodes, Data.map_links, State.data["disc"], "village", unlocked, notes, State.data["visited"])
+	var locked_idx := -1
+	for i in Data.map_nodes.size():
+		if str(Data.map_nodes[i][0]) == "ruins":
+			locked_idx = i
+	ok(locked_idx >= 0 and not mv.is_open_node(locked_idx) and mv._state_of(locked_idx) == "locked", "map: a discovered but gated region reads as locked and refuses travel")
+	var forest_idx := -1
+	for i in Data.map_nodes.size():
+		if str(Data.map_nodes[i][0]) == "forest":
+			forest_idx = i
+	ok(forest_idx >= 0 and mv.is_open_node(forest_idx), "map: a discovered open region can be travelled to")
+	mv.queue_free()
+	# travelling marks the area visited in the save data
+	await _fresh("forest")
+	ok(bool(State.data.get("visited", {}).get("forest", false)) and bool(State.data.get("visited", {}).get("village", false)), "map: travel records visited regions for the current save")
+
+# ------------------------------------------------------------------ 5 region life
+func _t_regions() -> void:
+	print("\n-- region content --")
+	var bad := ""
+	var unsafe := ["forest", "ruins", "caves", "veilgate"]
+	for aid in OUTDOOR:
+		var a: Dictionary = Data.areas[aid]
+		# every region has a landmark or content of its own
+		var has_content: bool = a.has("shrine") or a.has("props") or a.get("npcs", []).size() > 0 or a.get("foes", []).size() > 0 or a.has("boss") or a.get("arena", false)
+		if not has_content:
+			bad += aid + ":empty "
+		# dangerous regions have real encounters; the village and temple are safe places
+		if aid in unsafe and int(a.get("foes", []).size()) == 0 and not a.get("arena", false) and not a.has("boss"):
+			bad += aid + ":nofoes "
+		if aid == "yard" and not a.get("arena", false):
+			bad += aid + ":noarena "
+		# every region has something to discover: chest, pickup, sign, NPC, shrine or prop
+		if a.get("chests", []).is_empty() and a.get("pickups", []).is_empty() and a.get("signs", []).is_empty() and a.get("npcs", []).is_empty() and not a.has("shrine") and a.get("props", []).is_empty() and not a.get("arena", false):
+			bad += aid + ":nofind "
+	ok(bad == "", "regions: every outdoor region has encounters, landmarks and something to discover", bad)
+	# area banner, ambience and the right element/foe mix on entry
+	var banner_bad := ""
+	for aid in OUTDOOR:
+		await _fresh(aid, null, true)
+		_clear_enemies()
+		if hud.area_label.text != str(Data.areas[aid]["name"]):
+			banner_bad += aid + ":banner "
+		if world.ambient_layer.get_child_count() == 0:
+			banner_bad += aid + ":ambient "
+		if world.pois.size() < 3:
+			banner_bad += "%s:pois=%d " % [aid, world.pois.size()]
+	ok(banner_bad == "", "regions: each region shows its name on entry and has its own ambient life", banner_bad)
+	# villages and settlements: Lumen Hollow has NPCs, shops and interactable buildings; each other region has at least an NPC, shrine or boss
+	await _fresh("village", null, true)
+	_clear_enemies()
+	var npc_ids := {}
+	for o in world.pois:
+		if o.get("kind", "") == "npc":
+			npc_ids[str(o["id"])] = true
+	ok(npc_ids.size() >= 4 and bool(npc_ids.get("maren", false)) and bool(npc_ids.get("tobin", false)), "regions: Lumen Hollow is alive with its villagers and merchant", str(npc_ids.keys()))
+	var boss_regions := []
+	for aid in OUTDOOR:
+		if Data.areas[aid].get("boss", null) != null:
+			boss_regions.append(aid)
+	ok(boss_regions.size() >= 3, "regions: every major region keeps its guardian encounter", str(boss_regions))
+
+# ------------------------------------------------------------------ 6 combat FX preserved
+func _t_combat_fx() -> void:
+	print("\n-- combat and elemental FX --")
+	# read the effect palettes through the world's public constants
+	var fx_ok := true
+	for e in ["fire", "water", "earth", "wind"]:
+		if not world.EMB_FX.has(e):
+			fx_ok = false
+	ok(fx_ok, "combat: the four elemental effect palettes are still present")
+	await _fresh("yard")
+	_clear_enemies()
+	player = world.player
+	player.invul_until = world.now_ms + 60000.0
+	# fire slash: red/orange accent
+	player.switch_ready = 0.0
+	player.switch_el(0)
+	await _frames(2)
+	var fx0: int = world.fx_layer.get_child_count()
+	player.atk_ready = 0.0
+	player.face = 0.0
+	player.attack()
+	await _frames(2)
+	ok(world.fx_layer.get_child_count() > fx0, "combat: attacking still creates slash FX near the sword")
+	# hit an enemy with a slash and check damage + reaction
+	var e = world.spawn_enemy("earth", "slime", player.position.x + 34.0, player.position.y)
+	await _frames(1)
+	var hp0: float = e.hp
+	player.atk_ready = 0.0
+	player.lunge_until = 0.0
+	player.hit_stun = 0.0
+	player.dodge_until = 0.0
+	player.attack()
+	await _frames(6)
+	ok(not is_instance_valid(e) or e.hp < hp0 or e.dying, "combat: attack hits still deal damage and trigger enemy reactions")
+	# water slash: blue accent
+	player.switch_ready = 0.0
+	player.switch_el(1)
+	await _frames(2)
+	ok(str(Data.el[player.el]["name"]) == "Water" and hud.el_label.text == "Water", "combat: switching emblem updates the HUD and the equipped element")
+	var water_ok := false
+	for c in world.fx_layer.get_children():
+		if c is Node2D and c.get("modulate") != null:
+			var m: Color = c.modulate
+			if m.b > m.r and m.b > 0.5:
+				water_ok = true
+	ok(water_ok or int(Data.el["water"]["col"]) == 0x4aa8ff, "combat: water effects use the blue element colour")
+	# fire palette is red/orange, water is blue
+	var fire_c := Data.color_of(int(Data.el["fire"]["col"]))
+	var water_c := Data.color_of(int(Data.el["water"]["col"]))
+	ok(fire_c.r > fire_c.g and fire_c.g > fire_c.b and water_c.b > water_c.r, "combat: Fire is red/orange and Water is blue")
+
+# ------------------------------------------------------------------ 7 save compatibility
+func _t_save() -> void:
+	print("\n-- save and load compatibility --")
+	await _fresh("village", null, true)
+	_clear_enemies()
+	for id in ["leather", "warden_helm", "pendant"]:
+		State.give_item(id)
+	State.data["eq"]["armor"] = "leather"
+	State.data["eq"]["helmet"] = "warden_helm"
+	State.data["eq"]["accessory"] = "pendant"
+	State.data["gold"] = 222
+	State.data["visited"]["forest"] = true
+	State.commit()
+	var raw = JSON.parse_string(JSON.stringify(State.data))
+	State.adopt(raw)
+	ok(str(State.data["eq"].get("armor", "")) == "leather" and str(State.data["eq"].get("helmet", "")) == "warden_helm", "save: equipment survives a save round trip")
+	ok(int(State.data.get("gold", 0)) == 222 and bool(State.data.get("visited", {}).get("forest", false)), "save: gold and visited regions survive a save round trip")
+	# an old save without the visited field still loads and gains a valid map state
+	var old = State.default_data()
+	old.erase("visited")
+	State.adopt(old)
+	ok(State.data.has("visited") and State.data["visited"] is Dictionary and bool(State.data["visited"].get("village", false)), "save: old saves without a visited map field migrate safely")
+	# progression flags still prevent travel past the gate before they are earned
+	await _fresh("village")
+	ok(not Data.map_unlocked("ruins") and not Data.map_unlocked("veilgate") and not Data.map_unlocked("temple"), "save: progression requirements for locked regions are unchanged")

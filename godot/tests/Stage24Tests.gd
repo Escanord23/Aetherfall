@@ -157,20 +157,36 @@ func _t_village_doors() -> void:
 	for id in INTERIORS:
 		if not found.has(id):
 			okd = false
-		elif not found[id].has("door_tex") or Data.tex(str(found[id]["door_tex"])) == null:
+		elif found[id].has("door_tex"):
+			# a second door sprite over the baked house door made houses look like they had two doors
 			okd = false
-	ok(okd, "village: Tobin's shop, the Lantern Rest and Maren's cottage each have a marked door on a house front")
+		else:
+			# the trigger sits centred on the house front, just in front of the baked door
+			var d0: Dictionary = found[id]
+			var on_front := false
+			for h in v.get("houses", []):
+				if abs(float(d0["x"]) - float(h[0])) <= 2.0 and float(d0["y"]) >= float(h[1]) + 30.0 and float(d0["y"]) <= float(h[1]) + 48.0:
+					on_front = true
+			if not on_front:
+				okd = false
+	ok(okd, "village: Tobin's shop, the Lantern Rest and Maren's cottage each use the single baked door on their house front")
 	var all_doors := true
 	for d in v.get("doors", []):
 		if not Data.areas.has(str(d["to"])):
 			all_doors = false
 	ok(all_doors and v["doors"].size() == 5, "village: two road gates and three house doors lead to real areas", str(v["doors"].size()))
-	# visible door markers are drawn at every house door
+	# no extra door sprite is drawn over the house fronts (that was the second, larger door)
 	var markers := 0
 	for c in world.ents.get_children():
 		if c is Sprite2D and c.texture == Data.tex("door_wood"):
 			markers += 1
-	ok(markers == 3, "village: three wooden door sprites are drawn in the world", str(markers))
+	ok(markers == 0, "village: no second wooden door sprite is drawn over the three house fronts", str(markers))
+	# each house door can be used with the USE action and by walking
+	var door_pois := 0
+	for o in world.pois:
+		if o.get("kind", "") == "door":
+			door_pois += 1
+	ok(door_pois == 3, "village: each house entrance has an interactable door prompt", str(door_pois))
 	# each interior door sits on its house front, near the house
 	var near_ok := true
 	for id in INTERIORS:
@@ -196,7 +212,10 @@ func _t_every_door_both_ways() -> void:
 			await _fresh(str(aid), [float(a["spawn"][0]), float(a["spawn"][1])], true)
 			_clear_enemies()
 			player.invul_until = world.now_ms + 60000.0
-			player.position = Vector2(float(d["x"]), float(d["y"]))
+			if world._is_interior_exit(d):
+				player.position = Vector2(float(d["x"]), world._interior_exit_y() + 6.0)
+			else:
+				player.position = Vector2(float(d["x"]), float(d["y"]))
 			await _frames(2)
 			var to := str(d["to"])
 			if world.area_id != to:
@@ -216,7 +235,10 @@ func _t_every_door_both_ways() -> void:
 				return_fail += "%s<-%s:missing " % [aid, to]
 				continue
 			player.invul_until = world.now_ms + 60000.0
-			player.position = Vector2(float(back["x"]), float(back["y"]))
+			if world._is_interior_exit(back):
+				player.position = Vector2(float(back["x"]), world._interior_exit_y() + 6.0)
+			else:
+				player.position = Vector2(float(back["x"]), float(back["y"]))
 			await _frames(2)
 			if world.area_id != str(aid):
 				return_fail += "%s<-%s " % [aid, to]
@@ -273,10 +295,11 @@ func _t_spawn_safety() -> void:
 	# interior walls stop the player
 	await _fresh("tobin_shop")
 	world.joystick_vec = Vector2(0, -1)
-	player.position = Vector2(210, 60)
-	await _frames(40)
+	var wall_y: float = world.play_bounds.position.y
+	player.position = Vector2(320, wall_y + 90.0)
+	await _frames(60)
 	world.joystick_vec = Vector2.ZERO
-	ok(player.position.y >= 26.0 and player.position.y <= 34.0, "interiors: the top wall stops Ayla from leaving the room", str(player.position.y))
+	ok(player.position.y >= wall_y + 27.0 and player.position.y <= wall_y + 34.0, "interiors: the top wall stops Ayla from leaving the room", str(player.position.y))
 
 # ------------------------------------------------------------------ 5 interiors
 func _t_interiors() -> void:
@@ -322,9 +345,9 @@ func _t_interiors() -> void:
 		if o.get("kind", "") == "chest2" and str(o["c"].get("id", "")) == "ts1":
 			chest = o
 	ok(not chest.is_empty(), "shop: the hidden shop stash exists")
-	player.position = Vector2(340, 262)
+	player.position = Vector2(540, 304)
 	await _frames(3)
-	player.position = Vector2(384, 262)
+	player.position = Vector2(590, 304)
 	await _frames(3)
 	ok(chest.get("shown", false), "shop: the hidden stash glimmers when Ayla comes close")
 	chest["shown"] = true
@@ -334,7 +357,7 @@ func _t_interiors() -> void:
 	await _frames(2)
 	# exit back to the village
 	player = world.player
-	player.position = Vector2(210, 288)
+	player.position = Vector2(320, world._interior_exit_y() + 6.0)
 	await _frames(2)
 	ok(world.area_id == "village" and world.player.position.distance_to(Vector2(620, 188)) < 3.0, "shop: the exit returns Ayla to the front of Tobin's house", world.area_id + " " + str(world.player.position))
 	# cottage journal
@@ -365,7 +388,7 @@ func _t_interiors() -> void:
 			loop_ok = false
 			continue
 		player = world.player
-		player.position = Vector2(210, 288)
+		player.position = Vector2(320, world._interior_exit_y() + 6.0)
 		await _frames(2)
 		if world.area_id != "village":
 			loop_ok = false
@@ -391,7 +414,7 @@ func _t_inn_and_journal() -> void:
 	player.hp = 10.0
 	world.interact(inn)
 	ok(int(State.data["gold"]) == 15 and player.hp == player.max_hp and int(State.data["flags"].get("inn_rests", 0)) == 1, "inn: resting costs 5 gold, heals fully and stores the rest point", "gold %d hp %.0f" % [int(State.data["gold"]), player.hp])
-	ok(str(State.data.get("sa", "")) == "lantern_rest" and abs(float(State.data.get("sx", 0.0)) - 210.0) < 1.0 and abs(float(State.data.get("sy", 0.0)) - 256.0) < 1.0, "inn: the rest point is saved as the respawn position", "%s (%s,%s)" % [str(State.data.get("sa", "")), str(State.data.get("sx", "")), str(State.data.get("sy", ""))])
+	ok(str(State.data.get("sa", "")) == "lantern_rest" and abs(float(State.data.get("sx", 0.0)) - 320.0) < 1.0 and abs(float(State.data.get("sy", 0.0)) - 272.0) < 1.0, "inn: the rest point is saved as the respawn position", "%s (%s,%s)" % [str(State.data.get("sa", "")), str(State.data.get("sx", "")), str(State.data.get("sy", ""))])
 	# ledger sign
 	var ledger := _find_poi("sign", "title", "Lantern Rest Ledger")
 	ok(not ledger.is_empty(), "inn: the guest ledger can be read")

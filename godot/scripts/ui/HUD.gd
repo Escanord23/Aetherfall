@@ -1,7 +1,9 @@
 extends CanvasLayer
-## HUD: health/energy bars with numbers, element, level + XP, gold, prompt, toasts,
-## wave banner, boss bar, cast label, flash, and the defeated / retry overlay.
-## Layout is anchored to the visible viewport so it stays usable on any screen shape.
+## HUD: health/energy bars with numbers, element emblem, level + XP, gold, prompt,
+## toasts, area banner, wave banner, boss bar, cast label, flash and the defeated
+## overlay. Layout is anchored to the visible viewport so it stays usable on any
+## screen shape. All readouts sit on a rounded status panel so they stay legible
+## over bright grass, snow and fire alike.
 
 var world = null
 var hp_bar: ProgressBar
@@ -25,6 +27,11 @@ var cast_timer := 0.0
 var flash_rect: ColorRect
 var nav_buttons: Array = []
 var _root: Control
+var _status_panel: Panel
+var _el_dot: Panel
+var _gold_dot: Panel
+var area_label: Label
+var area_timer := 0.0
 var death_overlay: ColorRect
 var death_title: Label
 var death_hint: Label
@@ -38,27 +45,24 @@ func _ready() -> void:
 	if vp != null and not vp.size_changed.is_connected(_layout):
 		vp.size_changed.connect(_layout)
 
-func _bar_style(col: Color, bg: Color) -> StyleBoxFlat:
+func _panel_style(bg: Color, border: Color, radius: int = 8) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
-	sb.set_corner_radius_all(4)
-	sb.border_color = Color(0, 0, 0, 0.75)
+	sb.border_color = border
 	sb.set_border_width_all(1)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = col
-	fill.set_corner_radius_all(4)
+	sb.set_corner_radius_all(radius)
 	return sb
 
 func _style_bar(bar: ProgressBar, fill: Color, bg: Color) -> void:
 	bar.show_percentage = false
 	var back := StyleBoxFlat.new()
 	back.bg_color = bg
-	back.set_corner_radius_all(4)
-	back.border_color = Color(0, 0, 0, 0.75)
+	back.set_corner_radius_all(5)
+	back.border_color = Color(0, 0, 0, 0.85)
 	back.set_border_width_all(1)
 	var f := StyleBoxFlat.new()
 	f.bg_color = fill
-	f.set_corner_radius_all(4)
+	f.set_corner_radius_all(5)
 	bar.add_theme_stylebox_override("background", back)
 	bar.add_theme_stylebox_override("fill", f)
 
@@ -81,10 +85,16 @@ func _build() -> void:
 	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(flash_rect)
 
+	# top-left status panel: HP, energy, emblem, level, XP, gold
+	_status_panel = Panel.new()
+	_status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.05, 0.06, 0.11, 0.72), Color(0.55, 0.6, 0.85, 0.45), 10))
+	_root.add_child(_status_panel)
+
 	hp_bar = ProgressBar.new()
 	hp_bar.max_value = 100
 	hp_bar.value = 100
-	_style_bar(hp_bar, Color(0.86, 0.25, 0.3), Color(0.1, 0.08, 0.12, 0.85))
+	_style_bar(hp_bar, Color(0.88, 0.26, 0.31), Color(0.12, 0.07, 0.1, 0.92))
 	hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(hp_bar)
 	hp_text = _mk_label("100/100", 10, Color(1, 1, 1), 2)
@@ -95,7 +105,7 @@ func _build() -> void:
 	en_bar = ProgressBar.new()
 	en_bar.max_value = 100
 	en_bar.value = 100
-	_style_bar(en_bar, Color(0.25, 0.62, 0.95), Color(0.08, 0.09, 0.16, 0.85))
+	_style_bar(en_bar, Color(0.26, 0.64, 0.96), Color(0.07, 0.09, 0.16, 0.92))
 	en_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(en_bar)
 	en_text = _mk_label("100", 10, Color(1, 1, 1), 2)
@@ -103,7 +113,12 @@ func _build() -> void:
 	en_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_root.add_child(en_text)
 
-	el_label = _mk_label("Fire", 11, Color.WHITE)
+	# element emblem pill: coloured dot + element name on a tinted plate
+	_el_dot = Panel.new()
+	_el_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_el_dot.add_theme_stylebox_override("panel", _panel_style(Color(1, 0.5, 0.3), Color(0, 0, 0, 0.8), 6))
+	_root.add_child(_el_dot)
+	el_label = _mk_label("Fire", 11, Color.WHITE, 2)
 	_root.add_child(el_label)
 
 	lv_label = _mk_label("Lv 1", 11, Color(1.0, 0.88, 0.5))
@@ -112,10 +127,14 @@ func _build() -> void:
 	xp_bar = ProgressBar.new()
 	xp_bar.max_value = 60
 	xp_bar.value = 0
-	_style_bar(xp_bar, Color(0.95, 0.78, 0.3), Color(0.1, 0.09, 0.1, 0.85))
+	_style_bar(xp_bar, Color(0.96, 0.8, 0.32), Color(0.1, 0.09, 0.1, 0.9))
 	xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(xp_bar)
 
+	_gold_dot = Panel.new()
+	_gold_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gold_dot.add_theme_stylebox_override("panel", _panel_style(Color(0.95, 0.78, 0.3), Color(0, 0, 0, 0.8), 5))
+	_root.add_child(_gold_dot)
 	gold_label = _mk_label("0g", 11, Color(1.0, 0.9, 0.55))
 	_root.add_child(gold_label)
 
@@ -124,20 +143,34 @@ func _build() -> void:
 	for i in nav.size():
 		var b := Button.new()
 		b.text = str(nav[i][0])
-		b.size = Vector2(54, 26)
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 10)
+		b.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
+		b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		b.add_theme_constant_override("outline_size", 2)
+		var nb := _panel_style(Color(0.09, 0.11, 0.2, 0.88), Color(0.55, 0.6, 0.85, 0.6), 8)
+		var nb_h := _panel_style(Color(0.16, 0.19, 0.33, 0.95), Color(0.8, 0.85, 1.0, 0.85), 8)
+		var nb_p := _panel_style(Color(0.25, 0.3, 0.5, 1.0), Color(1, 1, 1, 0.9), 8)
+		b.add_theme_stylebox_override("normal", nb)
+		b.add_theme_stylebox_override("hover", nb_h)
+		b.add_theme_stylebox_override("pressed", nb_p)
 		var panel_name: String = str(nav[i][1])
 		b.pressed.connect(func(): _open_panel(panel_name))
 		_root.add_child(b)
 		nav_buttons.append(b)
 
-	prompt_label = _mk_label("", 11, Color(1.0, 0.89, 0.48))
+	# area name banner (shown briefly on arrival)
+	area_label = _mk_label("", 18, Color(1.0, 0.93, 0.72), 3)
+	area_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	area_label.visible = false
+	_root.add_child(area_label)
+
+	prompt_label = _mk_label("", 11, Color(1.0, 0.92, 0.55), 3)
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prompt_label.clip_text = true
 	_root.add_child(prompt_label)
 
-	toast_label = _mk_label("", 11, Color.WHITE)
+	toast_label = _mk_label("", 11, Color.WHITE, 2)
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast_label.visible = false
@@ -153,7 +186,7 @@ func _build() -> void:
 	boss_label.visible = false
 	_root.add_child(boss_label)
 	boss_bar = ProgressBar.new()
-	_style_bar(boss_bar, Color(0.86, 0.35, 0.86), Color(0.1, 0.06, 0.12, 0.88))
+	_style_bar(boss_bar, Color(0.88, 0.36, 0.88), Color(0.1, 0.06, 0.12, 0.9))
 	boss_bar.visible = false
 	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(boss_bar)
@@ -199,33 +232,42 @@ func _layout() -> void:
 	_root.size = Vector2(W, H)
 	flash_rect.position = Vector2.ZERO
 	flash_rect.size = Vector2(W, H)
-	# top-left bars
-	hp_bar.position = Vector2(8, 6)
-	hp_bar.size = Vector2(156, 18)
-	hp_text.position = Vector2(8, 6)
-	hp_text.size = Vector2(156, 18)
-	en_bar.position = Vector2(170, 6)
-	en_bar.size = Vector2(120, 18)
-	en_text.position = Vector2(170, 6)
-	en_text.size = Vector2(120, 18)
-	el_label.position = Vector2(8, 26)
-	el_label.size = Vector2(92, 14)
-	lv_label.position = Vector2(104, 26)
-	lv_label.size = Vector2(50, 14)
-	xp_bar.position = Vector2(156, 31)
-	xp_bar.size = Vector2(72, 6)
-	gold_label.position = Vector2(236, 26)
-	gold_label.size = Vector2(80, 14)
-	# top-right nav
-	var nx := W - 8.0 - nav_buttons.size() * 58.0 + 4.0
-	if nx < 322.0:
-		nx = 322.0
+	# top-left status panel and bars
+	_status_panel.position = Vector2(6, 5)
+	_status_panel.size = Vector2(334, 46)
+	hp_bar.position = Vector2(14, 12)
+	hp_bar.size = Vector2(146, 16)
+	hp_text.position = Vector2(14, 12)
+	hp_text.size = Vector2(146, 16)
+	en_bar.position = Vector2(168, 12)
+	en_bar.size = Vector2(100, 16)
+	en_text.position = Vector2(168, 12)
+	en_text.size = Vector2(100, 16)
+	_el_dot.position = Vector2(14, 34)
+	_el_dot.size = Vector2(9, 9)
+	el_label.position = Vector2(27, 31)
+	el_label.size = Vector2(72, 15)
+	lv_label.position = Vector2(100, 31)
+	lv_label.size = Vector2(46, 15)
+	xp_bar.position = Vector2(146, 36)
+	xp_bar.size = Vector2(76, 6)
+	_gold_dot.position = Vector2(232, 34)
+	_gold_dot.size = Vector2(9, 9)
+	gold_label.position = Vector2(245, 31)
+	gold_label.size = Vector2(82, 15)
+	# top-right nav: compact, evenly spaced, right aligned 8 px from the edge
+	var bsize := Vector2(56, 28)
+	var nx := W - 8.0 - bsize.x - (nav_buttons.size() - 1) * 60.0
+	if nx < 350.0:
+		nx = 350.0
 	for i in nav_buttons.size():
 		var b: Button = nav_buttons[i]
-		b.position = Vector2(nx + i * 58.0, 6.0)
-		b.size = Vector2(54, 26)
+		b.position = Vector2(nx + i * 60.0, 8.0)
+		b.size = bsize
 	# centered readouts
-	toast_label.position = Vector2(8, 46)
+	area_label.position = Vector2(8, 58)
+	area_label.size = Vector2(W - 16, 24)
+	toast_label.position = Vector2(8, 84)
 	toast_label.size = Vector2(W - 16, 36)
 	boss_label.position = Vector2(8, 68)
 	boss_label.size = Vector2(W - 16, 16)
@@ -264,6 +306,13 @@ func show_death() -> void:
 	if _root != null:
 		death_overlay.move_to_front()
 
+func show_area_name(nm: String) -> void:
+	if nm == "":
+		return
+	area_label.text = nm
+	area_label.visible = true
+	area_timer = 2.2
+
 func _process(delta: float) -> void:
 	if toast_timer > 0.0:
 		toast_timer -= delta
@@ -277,6 +326,10 @@ func _process(delta: float) -> void:
 		cast_timer -= delta
 		if cast_timer <= 0.0:
 			cast_label.visible = false
+	if area_timer > 0.0:
+		area_timer -= delta
+		if area_timer <= 0.0:
+			area_label.visible = false
 
 func _open_panel(panel_name: String) -> void:
 	if world == null or world.menu == null:
@@ -335,8 +388,12 @@ func sync_world(w) -> void:
 	en_bar.max_value = emax
 	en_bar.value = p.energy
 	en_text.text = str(int(p.energy))
-	el_label.text = str(Data.el[p.el]["name"])
-	el_label.add_theme_color_override("font_color", Data.color_of(int(Data.el[p.el]["col"])))
+	var elname := str(Data.el[p.el]["name"])
+	el_label.text = elname
+	var elcol: Color = Data.color_of(int(Data.el[p.el]["col"]))
+	el_label.add_theme_color_override("font_color", elcol.lightened(0.35))
+	if _el_dot != null:
+		_el_dot.add_theme_stylebox_override("panel", _panel_style(elcol, Color(0, 0, 0, 0.8), 6))
 	var pr := State.xp_progress()
 	lv_label.text = "Lv %d" % int(pr["lvl"])
 	if bool(pr["max"]):

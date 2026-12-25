@@ -3,36 +3,36 @@
   [
    "village",
    "Lumen Hollow",
-   60,
-   110,
+   56,
+   108,
    0
   ],
   [
    "forest",
    "Whisperwood",
-   150,
-   70,
+   128,
+   74,
    0
   ],
   [
    "yard",
    "Training Yard",
-   60,
-   160,
+   42,
+   154,
    0
   ],
   [
    "ruins",
    "Sunken Ruins",
-   192,
-   60,
+   206,
+   58,
    1
   ],
   [
    "caves",
    "Cinder Caverns",
-   192,
-   142,
+   172,
+   144,
    1
   ],
   [
@@ -63,7 +63,7 @@
    "veilgate",
    "The Veil Gate",
    268,
-   104,
+   106,
    1
   ],
   [

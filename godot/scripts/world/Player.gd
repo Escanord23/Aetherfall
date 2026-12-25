@@ -627,8 +627,9 @@ func step(delta_ms: float) -> void:
 	if not dodging and jump_until <= 0.0 and t > dust_at and velocity.length() > 40.0:
 		dust_at = t + 110.0
 		world.sparks(position.x, position.y + 12, 0xc9b89a, 2, 14)
-	position.x = clamp(position.x, 8.0, world.area_w - 8.0)
-	position.y = clamp(position.y, 10.0, world.area_h - 6.0)
+	var pb: Rect2 = world.play_bounds
+	position.x = clamp(position.x, pb.position.x + 8.0, pb.end.x - 8.0)
+	position.y = clamp(position.y, pb.position.y + 10.0, pb.end.y - 6.0)
 	if not dodging:
 		var jx := 0.0
 		if world.joystick_vec.length() > 0.1:

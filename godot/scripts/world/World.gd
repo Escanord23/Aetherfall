@@ -33,6 +33,13 @@ var area_id := "village"
 var area: Dictionary = {}
 var area_w := 800.0
 var area_h := 520.0
+# Interiors (walled areas) fill the whole screen: the room is scaled to fit and,
+# on screens wider or taller than the room, the floor and walls extend to the
+# screen edges. `room_ext` is that extra margin and `play_bounds` is the walkable rect.
+var interior := false
+var hall := false
+var room_ext := Vector2.ZERO
+var play_bounds := Rect2(0, 0, 800, 520)
 var now_ms := 0.0
 var player = null
 var enemies: Array = []
@@ -82,6 +89,14 @@ var ui_key_held: Dictionary = {}
 
 func _ready() -> void:
 	_ensure_layers()
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_view_resized):
+		vp.size_changed.connect(_on_view_resized)
+
+func _on_view_resized() -> void:
+	# Rebuild a walled interior so it keeps filling the screen after a rotation or resize.
+	if interior and player != null and not changing:
+		load_area(area_id, [player.position.x, player.position.y])
 
 func _ensure_layers() -> void:
 	if ground_layer != null:
@@ -169,23 +184,49 @@ func load_area(id: String, spawn_override = null) -> void:
 		spawn = Vector2(float(State.data.get("sx", area["spawn"][0])), float(State.data.get("sy", area["spawn"][1])))
 	else:
 		spawn = Vector2(float(area["spawn"][0]), float(area["spawn"][1]))
-	# camera bounds (Stage 26 visual fix: when an area is smaller than the view, e.g. the
-	# Lumen Hollow interiors, centre it in the view instead of pinning it to a corner)
+	# camera bounds and the interior full-screen presentation
 	var vw: float = max(1.0, get_viewport_rect().size.x)
 	var vh: float = max(1.0, get_viewport_rect().size.y)
-	if area_w <= vw:
-		cam.limit_left = int(floor(area_w * 0.5 - vw * 0.5))
-		cam.limit_right = int(ceil(area_w * 0.5 + vw * 0.5))
+	interior = area.has("walls")
+	# A hall (the Skyward Temple) has an arch door in its top wall: keep the north wall
+	# where the art places it and only extend the sides on wide screens.
+	hall = false
+	if interior:
+		for d0: Dictionary in area.get("doors", []):
+			if float(d0.get("ty", d0.get("y", 999))) < 60.0:
+				hall = true
+				break
+	room_ext = Vector2.ZERO
+	play_bounds = Rect2(0, 0, area_w, area_h)
+	if interior:
+		# Fit the whole room, then extend the floor and walls to the screen edges.
+		var z: float = min(vw / area_w, vh / area_h)
+		if z <= 0.01:
+			z = 1.0
+		var vis := Vector2(vw / z, vh / z)
+		room_ext = Vector2(max(0.0, (vis.x - area_w) * 0.5), 0.0 if hall else max(0.0, (vis.y - area_h) * 0.5))
+		play_bounds = Rect2(-room_ext.x, -room_ext.y, area_w + room_ext.x * 2.0, area_h + room_ext.y * 2.0)
+		cam.zoom = Vector2(z, z)
+		cam.limit_left = int(floor(area_w * 0.5 - vis.x * 0.5))
+		cam.limit_right = int(ceil(area_w * 0.5 + vis.x * 0.5))
+		cam.limit_top = int(floor(area_h * 0.5 - vis.y * 0.5))
+		cam.limit_bottom = int(ceil(area_h * 0.5 + vis.y * 0.5))
+		cam.position = Vector2(area_w * 0.5, area_h * 0.5)
 	else:
-		cam.limit_left = 0
-		cam.limit_right = int(area_w)
-	if area_h <= vh:
-		cam.limit_top = int(floor(area_h * 0.5 - vh * 0.5))
-		cam.limit_bottom = int(ceil(area_h * 0.5 + vh * 0.5))
-	else:
-		cam.limit_top = 0
-		cam.limit_bottom = int(area_h)
-	cam.position = spawn
+		cam.zoom = Vector2.ONE
+		if area_w <= vw:
+			cam.limit_left = int(floor(area_w * 0.5 - vw * 0.5))
+			cam.limit_right = int(ceil(area_w * 0.5 + vw * 0.5))
+		else:
+			cam.limit_left = 0
+			cam.limit_right = int(area_w)
+		if area_h <= vh:
+			cam.limit_top = int(floor(area_h * 0.5 - vh * 0.5))
+			cam.limit_bottom = int(ceil(area_h * 0.5 + vh * 0.5))
+		else:
+			cam.limit_top = 0
+			cam.limit_bottom = int(area_h)
+		cam.position = spawn
 	cam.reset_smoothing()
 	_build_ground()
 	_build_area()
@@ -193,7 +234,12 @@ func load_area(id: String, spawn_override = null) -> void:
 	_spawn_foes_and_boss()
 	_build_dressing()
 	_build_ambient()
+	if not (State.data.get("visited", {}) is Dictionary):
+		State.data["visited"] = {}
+	State.data["visited"][area_id] = true
 	area_loaded.emit(area_id)
+	if hud != null:
+		hud.show_area_name(str(area.get("name", "")))
 	_fade_in()
 	# fresh-game prologue (same as reference: shown until first quest progress exists)
 	if id == "village" and not intro_shown_this_session and menu != null:
@@ -234,21 +280,22 @@ func _build_ground() -> void:
 	if area.has("walls"):
 		var bd := ColorRect.new()
 		bd.color = Color(0.04, 0.045, 0.08, 1.0)
-		bd.position = Vector2(-900, -900)
-		bd.size = Vector2(area_w + 1800, area_h + 1800)
+		bd.position = Vector2(-2400, -2400)
+		bd.size = Vector2(area_w + 4800, area_h + 4800)
 		bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bd.z_index = -5
 		ground_layer.add_child(bd)
 	var grass := str(area.get("grass", "grass"))
 	var gtex := Data.tex(grass)
+	var floor_rect := Rect2(-room_ext.x, -room_ext.y, area_w + room_ext.x * 2.0, area_h + room_ext.y * 2.0)
 	if gtex != null:
 		var g := Sprite2D.new()
 		g.texture = gtex
 		g.centered = false
 		g.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		g.region_enabled = true
-		g.region_rect = Rect2(0, 0, area_w, area_h)
-		g.position = Vector2.ZERO
+		g.region_rect = Rect2(0, 0, floor_rect.size.x, floor_rect.size.y)
+		g.position = floor_rect.position
 		ground_layer.add_child(g)
 	for q in area.get("paths", []):
 		var ptex := Data.tex(str(area.get("path_tex", "grass_y")))
@@ -266,29 +313,58 @@ func _build_ground() -> void:
 	if area.has("tint"):
 		var tint := ColorRect.new()
 		tint.color = Data.color_of(int(area["tint"][0]), float(area["tint"][1]))
-		tint.position = Vector2.ZERO
-		tint.size = Vector2(area_w, area_h)
+		tint.position = floor_rect.position
+		tint.size = floor_rect.size
 		tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tint.z_index = 0
 		ground_layer.add_child(tint)
 	# Stage 24: interior wall bands (tiled texture + solid collider)
 	if area.has("walls"):
 		var wtex := Data.tex(str(area.get("wall_tex", "wall_wood")))
-		for r in area["walls"]:
-			var wx := float(r[0])
-			var wy := float(r[1])
-			var ww := float(r[2])
-			var wh := float(r[3])
-			if wtex != null:
-				var ws := Sprite2D.new()
-				ws.texture = wtex
-				ws.centered = false
-				ws.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-				ws.region_enabled = true
-				ws.region_rect = Rect2(0, 0, ww, wh)
-				ws.position = Vector2(wx - ww * 0.5, wy - wh * 0.5)
-				deco_layer.add_child(ws)
-			_add_static_rect(wx, wy, ww, wh)
+		if interior:
+			# Dynamic boundary at the screen edges: top, bottom, left and right bands.
+			var x0 := -room_ext.x
+			var y0 := -room_ext.y
+			var fw := area_w + room_ext.x * 2.0
+			var fh := area_h + room_ext.y * 2.0
+			var top_h := 32.0 if hall else 34.0
+			var bot_h := 12.0 if hall else 24.0
+			var side_w := 12.0 if hall else 16.0
+			_add_wall_band(wtex, Rect2(x0, y0, fw, top_h))
+			_add_wall_band(wtex, Rect2(x0, y0 + fh - bot_h, fw, bot_h))
+			_add_wall_band(wtex, Rect2(x0, y0 + top_h, side_w, fh - top_h - bot_h))
+			_add_wall_band(wtex, Rect2(x0 + fw - side_w, y0 + top_h, side_w, fh - top_h - bot_h))
+		else:
+			for r in area["walls"]:
+				var wx := float(r[0])
+				var wy := float(r[1])
+				var ww := float(r[2])
+				var wh := float(r[3])
+				_add_wall_band(wtex, Rect2(wx - ww * 0.5, wy - wh * 0.5, ww, wh))
+
+func _add_wall_band(wtex: Texture2D, r: Rect2) -> void:
+	if wtex != null:
+		var ws := Sprite2D.new()
+		ws.texture = wtex
+		ws.centered = false
+		ws.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		ws.region_enabled = true
+		ws.region_rect = Rect2(0, 0, r.size.x, r.size.y)
+		ws.position = r.position
+		deco_layer.add_child(ws)
+	_add_static_rect(r.position.x + r.size.x * 0.5, r.position.y + r.size.y * 0.5, r.size.x, r.size.y)
+
+func _is_interior_exit(d: Dictionary) -> bool:
+	# The exit door of a walled interior sits on the bottom wall of the screen.
+	# (Walled areas can also have arch doors in a top wall, e.g. the Skyward Temple.)
+	if not interior or str(d.get("to", "")) == "":
+		return false
+	if Data.areas.get(str(d["to"]), {}).has("walls"):
+		return false
+	return float(d.get("ty", d.get("y", 0))) > area_h - 60.0
+
+func _interior_exit_y() -> float:
+	return area_h + room_ext.y - 26.0
 
 func _keep_points() -> Array:
 	var keep: Array = [spawn]
@@ -567,16 +643,16 @@ func _build_s18_pois() -> void:
 			]
 		"tobin_shop":
 			props = [
-				{"id": "shop", "x": 210.0, "y": 122.0, "label": "Browse Tobin's wares"},
-				{"id": "board_shop", "x": 242.0, "y": 104.0, "label": "Inspect Tobin's ledger"},
+				{"id": "shop", "x": 320.0, "y": 142.0, "label": "Browse Tobin's wares"},
+				{"id": "board_shop", "x": 360.0, "y": 74.0, "label": "Inspect Tobin's ledger"},
 			]
 		"lantern_rest":
 			props = [
-				{"id": "inn", "x": 210.0, "y": 100.0, "label": "Rest by the hearth (5 gold)"},
+				{"id": "inn", "x": 320.0, "y": 108.0, "label": "Rest by the hearth (5 gold)"},
 			]
 		"maren_cottage":
 			props = [
-				{"id": "hearth_maren", "x": 366.0, "y": 152.0, "label": "Warm your hands at Maren's lantern"},
+				{"id": "hearth_maren", "x": 556.0, "y": 178.0, "label": "Warm your hands at Maren's lantern"},
 			]
 		"temple":
 			props = [
@@ -736,33 +812,55 @@ func _build_dressing() -> void:
 		if vh != null:
 			vh.modulate = Color(0.66, 0.52, 1.0, 0.35)
 			vh.scale = Vector2(1.8, 1.1)
-	# Stage 24: visible door markers for enterable buildings
+	# Stage 24/28: door markers. House fronts already draw their own door in the
+	# house art, so only real doorway art (interior exits, arches) gets a door sprite.
 	for d: Dictionary in area.get("doors", []):
-		if d.has("door_tex"):
-			_add_sprite(ents, str(d["door_tex"]), float(d["x"]), float(d["y"]) - 6.0)
+		if not d.has("door_tex"):
+			continue
+		if area_id == "village" and Data.areas.get(str(d["to"]), {}).has("walls"):
+			continue
+		var marker_y := _interior_exit_y() if _is_interior_exit(d) else float(d["y"]) - 6.0
+		_add_sprite(ents, str(d["door_tex"]), float(d["x"]), marker_y)
 	if area_id == "lantern_rest":
-		var hg := _add_sprite(fx_layer, "lf_glow", 210, 62)
+		var hg := _add_sprite(fx_layer, "lf_glow", 320, 70)
 		if hg != null:
 			hg.modulate = Color(1.0, 0.72, 0.4, 0.4)
 			hg.scale = Vector2(1.2, 0.9)
 	if area_id == "maren_cottage":
-		var mg2 := _add_sprite(fx_layer, "lf_glow", 366, 140)
+		var mg2 := _add_sprite(fx_layer, "lf_glow", 556, 158)
 		if mg2 != null:
 			mg2.modulate = Color(1.0, 0.82, 0.5, 0.32)
 			mg2.scale = Vector2(0.9, 0.9)
+	if area_id == "tobin_shop":
+		var sg2 := _add_sprite(fx_layer, "lf_glow", 320, 122)
+		if sg2 != null:
+			sg2.modulate = Color(1.0, 0.85, 0.55, 0.25)
+			sg2.scale = Vector2(1.4, 0.7)
 	# stage 16 mark (training post inspection)
 	if area_id == "yard":
 		pois.append({"kind": "sign", "x": 120.0, "y": 188.0, "title": "Training Yard", "lines": ["Hask's training posts are patched and re-patched.", "The straw still smells of last season's harvest."], "label": "Inspect the training post"})
-	# door labels
+	# door labels and interactable house entrances
 	for d: Dictionary in area.get("doors", []):
 		var ok: bool = (not d.has("req")) or fl.get(str(d["req"]), false)
 		var dx := float(d["x"])
 		var dy := float(d["y"])
+		if _is_interior_exit(d):
+			dy = _interior_exit_y()
 		var lx := dx + 34.0 if dx < 20.0 else (dx - 34.0 if dx > area_w - 20.0 else dx)
 		var ly := dy - 30.0 if d.has("door_tex") else (dy - 14.0 if dy > area_h - 20.0 else (dy + 14.0 if dy < 20.0 else dy))
 		if d.has("label_y"):
 			ly = float(d["label_y"])
+		if _is_interior_exit(d):
+			lx = dx - 88.0
+			ly = dy + 2.0
 		_label(deco_layer, lx, ly, ("X " if not ok else "> ") + str(d["label"]), 8, Color(1.0, 0.85, 0.85) if not ok else Color(1.0, 0.96, 0.8))
+		if area_id == "village" and Data.areas.get(str(d["to"]), {}).has("walls"):
+			pois.append({"kind": "door", "door": d, "x": dx, "y": dy + 6.0, "label": "Enter " + str(d["label"])})
+			# a soft warm glow marks the single main entrance on each house front
+			var eg := _add_sprite(fx_layer, "lf_glow", dx, float(d["y"]) - 10.0)
+			if eg != null:
+				eg.modulate = Color(1.0, 0.82, 0.45, 0.22)
+				eg.scale = Vector2(0.55, 0.45)
 
 func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new()
@@ -1634,7 +1732,13 @@ func check_world() -> void:
 	for d: Dictionary in area.get("doors", []):
 		# Stage 25: an optional trigger band ("ty"/"th") lets a door drawn inside a boundary wall
 		# still be reached by walking (used by the Skyward Temple stair arch).
-		if abs(ppos.x - float(d["x"])) < float(d["w"]) * 0.5 and abs(ppos.y - float(d.get("ty", d["y"]))) < float(d.get("th", d["h"])) * 0.5:
+		# Interiors: the exit sits on the bottom wall of the screen (dynamic with aspect ratio).
+		var tdy := float(d.get("ty", d["y"]))
+		var tdh := float(d.get("th", d["h"]))
+		if _is_interior_exit(d):
+			tdy = _interior_exit_y() + 6.0
+			tdh = 44.0
+		if abs(ppos.x - float(d["x"])) < float(d["w"]) * 0.5 and abs(ppos.y - tdy) < tdh * 0.5:
 			if d.has("req") and not State.data["flags"].get(str(d["req"]), false):
 				if now_ms > door_msg:
 					door_msg = now_ms + 2500.0
@@ -1681,6 +1785,12 @@ func interact(o: Dictionary) -> void:
 		return
 	match str(o["kind"]):
 		"npc": talk(str(o["id"]))
+		"door":
+			var dd: Dictionary = o["door"]
+			if dd.has("req") and not State.data["flags"].get(str(dd["req"]), false):
+				toast(str(dd.get("deny", "The way is blocked.")))
+			else:
+				begin_travel(str(dd["to"]), dd["sp"])
 		"sign":
 			if area_id == "ruins" and str(o["title"]) == "The Sealed Gate":
 				_interact_veilgate_sign(o)
@@ -2022,14 +2132,14 @@ func _interact_s18prop(o: Dictionary) -> void:
 			else:
 				State.data["gold"] = int(State.data["gold"]) - 5
 				State.data["sa"] = area_id
-				State.data["sx"] = 210.0
-				State.data["sy"] = 256.0
+				State.data["sx"] = 320.0
+				State.data["sy"] = 272.0
 				player.hp = float(player.max_hp)
 				player.energy = float(Data.cfg.get("energyMax", 100))
 				State.data["flags"]["inn_rests"] = int(State.data["flags"].get("inn_rests", 0)) + 1
 				State.commit()
-				ring_fx(210.0, 72.0, 0xffc46a, 46, true)
-				sparks(210.0, 72.0, 0xffc46a, 16, 36.0)
+				ring_fx(320.0, 86.0, 0xffc46a, 46, true)
+				sparks(320.0, 86.0, 0xffc46a, 16, 36.0)
 				toast("You rest by the hearth. Fully healed. Progress saved.")
 				Sfx.play("react")
 		"bell":
@@ -2169,8 +2279,10 @@ func _physics_process(delta: float) -> void:
 	now_ms += dms
 	_ensure_layers()
 	# camera follow / shake
-	if player != null:
+	if player != null and not interior:
 		cam.position = player.position
+	elif interior:
+		cam.position = Vector2(area_w * 0.5, area_h * 0.5)
 	if now_ms < shake_until:
 		var k := (shake_until - now_ms) / shake_dur
 		cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_amp * 80.0 * k
@@ -2425,8 +2537,8 @@ func _add_particles(key: String, amount: int, lifetime: float, col: Color, drift
 	cp.lifetime = lifetime
 	cp.preprocess = lifetime
 	cp.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	cp.emission_rect_extents = Vector2(area_w * 0.5, area_h * 0.5)
-	cp.position = Vector2(area_w * 0.5, area_h * 0.5)
+	cp.emission_rect_extents = Vector2(play_bounds.size.x * 0.5, play_bounds.size.y * 0.5)
+	cp.position = play_bounds.position + play_bounds.size * 0.5
 	cp.direction = drift.normalized() if drift.length() > 0.01 else Vector2.UP
 	cp.spread = 140.0
 	cp.gravity = Vector2(drift.x * 0.35, drift.y * 0.35)

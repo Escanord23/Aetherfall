@@ -332,7 +332,7 @@ func show_map() -> void:
 	_clear()
 	_add_label("Map", 18)
 	var mv: Control = MapViewScript.new()
-	mv.custom_minimum_size = Vector2(440, 196)
+	mv.custom_minimum_size = Vector2(440, 214)
 	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var unlocked := {}
 	var notes := {}
@@ -340,7 +340,7 @@ func show_map() -> void:
 		var nid := str(n[0])
 		unlocked[nid] = Data.map_unlocked(nid)
 		notes[nid] = Data.map_lock_note(nid)
-	mv.setup(Data.map_nodes, Data.map_links, State.data.get("disc", {}), str(world.area_id) if world != null else "", unlocked, notes)
+	mv.setup(Data.map_nodes, Data.map_links, State.data.get("disc", {}), str(world.area_id) if world != null else "", unlocked, notes, State.data.get("visited", {}))
 	if world != null:
 		var w = world
 		mv.node_chosen.connect(func(target: String):
@@ -350,7 +350,7 @@ func show_map() -> void:
 			if Data.areas.has(target):
 				w.begin_travel(target, Data.areas[target]["spawn"]))
 	vbox.add_child(mv)
-	_add_label("Tap a discovered area to travel there. Locked areas open as you explore.", 10)
+	_add_label("Tap a discovered area to travel there. Locked areas open as you explore. Gold ring: you. Padlock: locked. ?: undiscovered.", 10)
 	var locked_lines: Array = []
 	for n in Data.map_nodes:
 		var nid2 := str(n[0])

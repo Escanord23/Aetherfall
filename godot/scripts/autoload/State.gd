@@ -16,7 +16,7 @@ func _ready() -> void:
 
 func default_data() -> Dictionary:
 	return {"area": "village", "sa": "village", "sx": 400, "sy": 330, "gold": 0, "items": {}, "taken": [],
-		"flags": {}, "quests": {}, "kills": 0, "inv": {}, "eq": {}, "opened": {}, "disc": {}, "carry": 0,
+		"flags": {}, "quests": {}, "kills": 0, "inv": {}, "eq": {}, "opened": {}, "disc": {}, "visited": {}, "carry": 0,
 		"xp": 0, "lvl": 1}
 
 func load_game() -> void:
@@ -53,6 +53,13 @@ func _migrate() -> void:
 		data["opened"] = {}
 	if not data.has("disc") or not (data["disc"] is Dictionary):
 		data["disc"] = {}
+	# Stage 28: visited areas (for the map: visited / unvisited / locked / unknown)
+	if not data.has("visited") or not (data["visited"] is Dictionary):
+		data["visited"] = {}
+	if not data["visited"].get("village", false):
+		data["visited"]["village"] = true
+	if not data["visited"].get(str(data.get("area", "village")), false):
+		data["visited"][str(data.get("area", "village"))] = true
 	if not data.has("taken") or not (data["taken"] is Array):
 		data["taken"] = []
 	if not data.get("eqInit", false):
