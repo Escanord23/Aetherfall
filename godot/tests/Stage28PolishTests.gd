@@ -750,3 +750,77 @@ func _t_parchment_inventory() -> void:
 		if menu.is_open() or menu.inv_root.visible or menu.panel.visible:
 			sbad += "close "
 	ok(sbad == "", "shop: parchment shop sheet opens, buys an item with gold and closes cleanly", sbad)
+	# Stage 34: the quest log and map use the same parchment sheet
+	await _fresh()
+	State.data["quests"]["glow"] = {"s": "active", "base": 0}
+	State.data["items"]["glowleaf"] = 1
+	State.data["disc"]["village"] = true
+	State.data["disc"]["forest"] = true
+	State.data["disc"]["ruins"] = true
+	State.data["visited"] = {"village": true}
+	State.commit()
+	var lbad := ""
+	menu.show_log()
+	await _frames(1)
+	if not menu.inv_root.visible or menu.panel.visible:
+		lbad += "shown "
+	var lv = menu.inv_view
+	if lv == null or lv.mode != "log" or lv._quest_rects.size() != Data.quest_ids().size():
+		lbad += "model "
+	else:
+		lv._fit()
+		var hit_q := false
+		for qr in lv._quest_rects:
+			var qd: Dictionary = qr
+			if str(qd.get("id", "")) == "glow":
+				var rq: Rect2 = qd["rect"]
+				var ev3 := InputEventMouseButton.new()
+				ev3.button_index = MOUSE_BUTTON_LEFT
+				ev3.pressed = true
+				ev3.position = lv._off + rq.get_center() * lv._scale
+				lv._gui_input(ev3)
+				hit_q = true
+		if not hit_q or str(lv._sel_quest) != "glow":
+			lbad += "select "
+	var cb3: Button = null
+	for c in menu.vbox.get_children():
+		if c is Button and (c as Button).text == "Close":
+			cb3 = c as Button
+	if cb3 == null:
+		lbad += "closebtn "
+	else:
+		cb3.pressed.emit()
+		await _frames(1)
+		if menu.is_open() or menu.inv_root.visible or menu.panel.visible:
+			lbad += "close "
+	ok(lbad == "", "log: parchment quest log opens, selects a quest and closes cleanly", lbad)
+	var mbad := ""
+	menu.show_map()
+	await _frames(1)
+	if not menu.inv_root.visible or menu.panel.visible:
+		mbad += "shown "
+	var mpv = menu.inv_view
+	if mpv == null or mpv.mode != "map" or mpv._map_node_rects.size() != 7:
+		mbad += "model "
+	else:
+		mpv._fit()
+		var forest_pos := Vector2(-1.0, -1.0)
+		var ruins_open := true
+		for nr in mpv._map_node_rects:
+			var nd: Dictionary = nr
+			if str(nd.get("id", "")) == "forest":
+				forest_pos = nd["pos"]
+			if str(nd.get("id", "")) == "ruins":
+				ruins_open = bool(nd.get("open", false))
+		if forest_pos.x < 0.0 or ruins_open:
+			mbad += "states "
+		else:
+			var ev4 := InputEventMouseButton.new()
+			ev4.button_index = MOUSE_BUTTON_LEFT
+			ev4.pressed = true
+			ev4.position = mpv._off + forest_pos * mpv._scale
+			mpv._gui_input(ev4)
+			await _frames(3)
+			if world.area_id != "forest" or menu.is_open():
+				mbad += "travel(%s) " % world.area_id
+	ok(mbad == "", "map: parchment map shows the regions, locks gated areas and travels on tap", mbad)

@@ -293,7 +293,7 @@ func show_shop() -> void:
 		b.disabled = owned
 	_add_button("Close", Callable())
 	# Stage 33: show the parchment shop sheet; the text list above stays in sync for tests.
-	inv_view.setup(_shop_model(), _shop_on_buy, Callable(), close, show_inventory)
+	inv_view.setup(_shop_model(), _shop_on_buy, Callable(), close, show_inventory, _parchment_nav)
 	_show_parchment()
 
 func _shop_on_buy(id: String) -> void:
@@ -392,8 +392,19 @@ func show_inventory(tab: int = 0) -> void:
 			world.load_area("village", [400.0, 330.0]))
 	_add_button("Close", Callable())
 	# Stage 32: show the parchment sheet; the text list above stays in sync for tests.
-	inv_view.setup(_inventory_model(), _inv_on_equip, _inv_on_use, close, _inv_on_shop)
+	inv_view.setup(_inventory_model(), _inv_on_equip, _inv_on_use, close, _inv_on_shop, _parchment_nav)
 	_show_parchment()
+
+func _parchment_nav(m: String) -> void:
+	match m:
+		"shop":
+			show_shop()
+		"inventory":
+			show_inventory(0)
+		"log":
+			show_log()
+		"map":
+			show_map()
 
 func _show_parchment() -> void:
 	open = true
@@ -533,7 +544,51 @@ func show_log() -> void:
 	else:
 		_add_label("Endings: the four answers wait at the Wellheart Altar in the Skyward Temple.", 10)
 	_add_button("Close", Callable())
-	_show()
+	# Stage 34: show the parchment quest log sheet; the text list above stays in sync for tests.
+	inv_view.setup(_log_model(), Callable(), Callable(), close, Callable(), _parchment_nav)
+	_show_parchment()
+
+func _log_model() -> Dictionary:
+	var pr := State.xp_progress()
+	var level_text: String = "Level " + str(int(pr["lvl"]))
+	if bool(pr["max"]):
+		level_text += " (max)"
+	var xp_text: String = "max" if bool(pr["max"]) else str(int(pr["into"])) + "/" + str(int(pr["need"]))
+	var entries: Array = []
+	var done_n := 0
+	for qid in Data.quest_ids():
+		var qm: Dictionary = Data.quest_meta(qid)
+		var g := Data.quest_goal(qid)
+		var done := Data.quest_done(qid)
+		if done:
+			done_n += 1
+		var qs = State.data["quests"].get(qid, null)
+		var state := "none"
+		var state_text := "Not accepted"
+		if done:
+			state = "done"
+			state_text = "Done"
+		elif qs is Dictionary and qs.get("s", "") == "active":
+			state = "active"
+			state_text = str(g.get("text", ""))
+		var rw := _reward_text(qm.get("rew", {}))
+		if rw != "":
+			rw += ", 60 XP"
+		entries.append({
+			"id": qid, "name": str(qm.get("n", qid)), "type": str(qm.get("t", "")),
+			"desc": str(qm.get("d", "")), "state": state, "state_text": state_text, "reward": rw,
+		})
+	var ended := str(State.data.get("flags", {}).get("ending", ""))
+	var ending_title := ""
+	if ended != "" and Data.endings.has(ended):
+		ending_title = str(Data.endings[ended]["title"])
+	return {
+		"mode": "log", "title": "Quest Log", "hint": "Tap a quest to see its details.",
+		"name": "Ayla", "level_text": level_text, "ribbon": "",
+		"grid": entries, "quests_done": done_n, "quests_total": Data.quest_ids().size(),
+		"xp_text": xp_text, "ending_title": ending_title,
+		"timelines": Timeline.timelines().size() if ending_title != "" else 0,
+	}
 
 func show_ending(ending_id: String, rec: Dictionary = {}) -> void:
 	# Stage 25: the ending screen shown when Ayla answers the Wellheart Altar.
@@ -592,4 +647,37 @@ func show_map() -> void:
 		for ln in locked_lines:
 			_add_label(ln, 10)
 	_add_button("Close", Callable())
-	_show()
+	# Stage 34: show the parchment map sheet; the text list above stays in sync for tests.
+	inv_view.setup(_map_model(), Callable(), Callable(), close, Callable(), _parchment_nav, _map_travel)
+	_show_parchment()
+
+func _map_model() -> Dictionary:
+	var unlocked := {}
+	var notes := {}
+	for n in Data.map_nodes:
+		var nid := str(n[0])
+		unlocked[nid] = Data.map_unlocked(nid)
+		notes[nid] = Data.map_lock_note(nid)
+	var found := 0
+	var total := 0
+	var disc: Dictionary = State.data.get("disc", {})
+	for n2 in Data.map_nodes:
+		if Data.map_hidden(str(n2[0])):
+			continue
+		total += 1
+		if bool(disc.get(str(n2[0]), false)):
+			found += 1
+	return {
+		"mode": "map", "title": "Map", "hint": "Tap a discovered area to travel there.", "ribbon": "Map of Veyra",
+		"nodes": Data.map_nodes, "links": Data.map_links, "disc": disc,
+		"visited": State.data.get("visited", {}), "unlocked": unlocked, "notes": notes,
+		"current": str(world.area_id) if world != null else "",
+		"regions_found": found, "regions_total": total,
+	}
+
+func _map_travel(target: String) -> void:
+	if not Data.map_unlocked(target):
+		return
+	close()
+	if world != null and Data.areas.has(target):
+		world.begin_travel(target, Data.areas[target]["spawn"])
