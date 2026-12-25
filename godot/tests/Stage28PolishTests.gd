@@ -106,6 +106,7 @@ func _run_all() -> void:
 	await _t_interiors()
 	await _t_interior_decor()
 	await _t_layout_touch()
+	await _t_button_logos()
 	await _t_map()
 	await _t_regions()
 	await _t_combat_fx()
@@ -582,3 +583,36 @@ func _t_interior_decor() -> void:
 			if Data.tex(str(rg[0])) == null:
 				bad += "%s:missing_rug(%s) " % [id, str(rg[0])]
 	ok(bad == "", "interiors: each room has a full set of new furniture, wall decoration and rugs with real textures", bad)
+
+# ------------------------------------------------------------------ 9 button logos
+func _t_button_logos() -> void:
+	print("\n-- button logos --")
+	await _fresh("village", null, true)
+	await _frames(2)
+	var bad := ""
+	var want := {"attack": "ATK", "dodge": "DODGE", "jump": "JUMP", "special": "SPEC", "switch": "ELEM", "use": "USE", "heal": "HEAL"}
+	for b in touch.buttons:
+		var a := str(b["action"])
+		var ic = b.get("icon", null)
+		if str(b.get("label", "")) != str(want.get(a, "?")):
+			bad += "%s:label " % a
+		if ic == null or not is_instance_valid(ic) or not (ic is Control):
+			bad += "%s:no-icon " % a
+		elif ic.size.x < 40.0 or ic.size.y < 40.0:
+			bad += "%s:icon-size " % a
+		elif not ic.draw.is_connected(_dummy_icon_signal):
+			# the icon overlay must have its own draw handler connected
+			if ic.get_signal_connection_list("draw").is_empty():
+				bad += "%s:not-drawn " % a
+	if touch.buttons.size() != 7:
+		bad += "touch-buttons=%d " % touch.buttons.size()
+	if hud.nav_icons.size() != 3:
+		bad += "nav-icons=%d " % hud.nav_icons.size()
+	for i in hud.nav_icons.size():
+		var nic = hud.nav_icons[i]
+		if nic == null or not is_instance_valid(nic) or nic.get_signal_connection_list("draw").is_empty():
+			bad += "nav-icon-%d " % i
+	ok(bad == "", "buttons: all seven action buttons and the three top buttons draw a logo with a text label", bad)
+
+func _dummy_icon_signal() -> void:
+	pass

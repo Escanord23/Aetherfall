@@ -26,6 +26,7 @@ var cast_label: Label
 var cast_timer := 0.0
 var flash_rect: ColorRect
 var nav_buttons: Array = []
+var nav_icons: Array = []
 var _root: Control
 var _status_panel: Panel
 var _el_dot: Panel
@@ -142,12 +143,9 @@ func _build() -> void:
 	var nav := [["LOG", "log"], ["MAP", "map"], ["BAG", "bag"]]
 	for i in nav.size():
 		var b := Button.new()
-		b.text = str(nav[i][0])
+		b.text = ""
+		b.tooltip_text = str(nav[i][0])
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 10)
-		b.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
-		b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-		b.add_theme_constant_override("outline_size", 2)
 		var nb := _panel_style(Color(0.09, 0.11, 0.2, 0.88), Color(0.55, 0.6, 0.85, 0.6), 8)
 		var nb_h := _panel_style(Color(0.16, 0.19, 0.33, 0.95), Color(0.8, 0.85, 1.0, 0.85), 8)
 		var nb_p := _panel_style(Color(0.25, 0.3, 0.5, 1.0), Color(1, 1, 1, 0.9), 8)
@@ -156,8 +154,17 @@ func _build() -> void:
 		b.add_theme_stylebox_override("pressed", nb_p)
 		var panel_name: String = str(nav[i][1])
 		b.pressed.connect(func(): _open_panel(panel_name))
+		# Stage 30: logo (icon + label) drawn on a child overlay.
+		var ic := Control.new()
+		ic.name = "Icon_" + panel_name
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.focus_mode = Control.FOCUS_NONE
+		b.add_child(ic)
+		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ic.draw.connect(_draw_nav_icon.bind(ic, panel_name, str(nav[i][0])))
 		_root.add_child(b)
 		nav_buttons.append(b)
+		nav_icons.append(ic)
 
 	# area name banner (shown briefly on arrival)
 	area_label = _mk_label("", 18, Color(1.0, 0.93, 0.72), 3)
@@ -217,6 +224,41 @@ func _build() -> void:
 	retry_button.pressed.connect(_on_retry)
 	death_overlay.add_child(retry_button)
 
+# ================================================================== nav button logos
+func _draw_nav_icon(ic: Control, kind: String, label: String) -> void:
+	if ic == null or not is_instance_valid(ic) or ic.size.x < 8.0:
+		return
+	var col := Color(0.96, 0.97, 1.0, 0.96)
+	var c := Vector2(13.0, ic.size.y * 0.5)
+	var dark := Color(0.09, 0.11, 0.2, 1.0)
+	match kind:
+		"log":
+			# journal list: three bullet lines
+			for i in 3:
+				var y := c.y - 5.0 + i * 5.0
+				ic.draw_circle(Vector2(c.x - 4.0, y), 1.2, col)
+				ic.draw_line(Vector2(c.x, y), Vector2(c.x + 5.0 - i, y), col, 1.6, true)
+		"map":
+			# location pin
+			var hc := c + Vector2(0, -2.0)
+			ic.draw_arc(hc, 3.4, deg_to_rad(135), deg_to_rad(405), 16, col, 1.7, true)
+			ic.draw_colored_polygon(PackedVector2Array([hc + Vector2(-2.5, 1.9), hc + Vector2(2.5, 1.9), c + Vector2(0, 6.2)]), col)
+			ic.draw_circle(hc, 1.3, dark)
+		"bag":
+			# satchel: handle, body and flap
+			ic.draw_arc(c + Vector2(0, -0.6), 3.1, PI, TAU, 10, col, 1.6, true)
+			ic.draw_rect(Rect2(c + Vector2(-5.5, -0.6), Vector2(11.0, 7.6)), col)
+			ic.draw_colored_polygon(PackedVector2Array([c + Vector2(-4.4, 2.6), c + Vector2(4.4, 2.6), c + Vector2(0, 5.2)]), dark)
+			ic.draw_circle(c + Vector2(0, 2.8), 1.1, col)
+	var font := ic.get_theme_default_font()
+	if font == null:
+		return
+	var tx := 19.0
+	var tw: float = ic.size.x - tx - 1.0
+	var ty: float = ic.size.y * 0.5 + 3.6
+	ic.draw_string_outline(font, Vector2(tx, ty), label, HORIZONTAL_ALIGNMENT_CENTER, tw, 10, 2, Color(0.0, 0.0, 0.0, 0.8))
+	ic.draw_string(font, Vector2(tx, ty), label, HORIZONTAL_ALIGNMENT_CENTER, tw, 10, col)
+
 func _layout() -> void:
 	if _root == null:
 		return
@@ -264,6 +306,11 @@ func _layout() -> void:
 		var b: Button = nav_buttons[i]
 		b.position = Vector2(nx + i * 60.0, 8.0)
 		b.size = bsize
+		if i < nav_icons.size() and is_instance_valid(nav_icons[i]):
+			var ic: Control = nav_icons[i]
+			ic.position = Vector2.ZERO
+			ic.size = bsize
+			ic.queue_redraw()
 	# centered readouts
 	area_label.position = Vector2(8, 58)
 	area_label.size = Vector2(W - 16, 24)
