@@ -708,3 +708,45 @@ func _t_parchment_inventory() -> void:
 		if menu.is_open() or menu.inv_root.visible or menu.panel.visible:
 			bad += "close "
 	ok(bad == "", "bag: parchment inventory opens, selects a tile, equips it and closes cleanly", bad)
+	# Stage 33: the shop uses the same parchment sheet with a gold display and Buy
+	State.data["gold"] = 100
+	State.data["items"]["potion"] = 1
+	var sbad := ""
+	menu.show_shop()
+	await _frames(1)
+	if not menu.inv_root.visible or menu.panel.visible:
+		sbad += "shown "
+	var sv = menu.inv_view
+	if sv == null or sv.mode != "shop" or sv._tile_rects.is_empty():
+		sbad += "model "
+	else:
+		sv._fit()
+		var hit2 := false
+		for t in sv._tile_rects:
+			var tr2: Dictionary = t
+			if str(tr2.get("id", "")) == "potion":
+				var r2: Rect2 = tr2["rect"]
+				var ev2 := InputEventMouseButton.new()
+				ev2.button_index = MOUSE_BUTTON_LEFT
+				ev2.pressed = true
+				ev2.position = sv._off + r2.get_center() * sv._scale
+				sv._gui_input(ev2)
+				hit2 = true
+		if not hit2 or str(sv.selected) != "potion":
+			sbad += "select "
+		sv._do_action()
+		await _frames(1)
+		if int(State.data.get("gold", 0)) != 75 or int(State.data["items"].get("potion", 0)) != 2:
+			sbad += "buy "
+	var cb2: Button = null
+	for c in menu.vbox.get_children():
+		if c is Button and (c as Button).text == "Close":
+			cb2 = c as Button
+	if cb2 == null:
+		sbad += "closebtn "
+	else:
+		cb2.pressed.emit()
+		await _frames(1)
+		if menu.is_open() or menu.inv_root.visible or menu.panel.visible:
+			sbad += "close "
+	ok(sbad == "", "shop: parchment shop sheet opens, buys an item with gold and closes cleanly", sbad)

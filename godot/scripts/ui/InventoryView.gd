@@ -51,6 +51,9 @@ var on_use: Callable
 var on_close: Callable
 var on_shop: Callable
 var selected: String = ""
+var mode: String = "inventory"
+var _action_enabled: bool = true
+var _gold: int = 0
 var _scale: float = 1.0
 var _off: Vector2 = Vector2.ZERO
 var _tile_rects: Array = []
@@ -66,6 +69,8 @@ func _ready() -> void:
 
 func setup(m: Dictionary, equip_cb: Callable, use_cb: Callable, close_cb: Callable, shop_cb: Callable) -> void:
 	model = m
+	mode = str(model.get("mode", "inventory"))
+	_gold = int(model.get("gold", 0))
 	on_equip = equip_cb
 	on_use = use_cb
 	on_close = close_cb
@@ -119,10 +124,12 @@ func _gui_input(event: InputEvent) -> void:
 			on_close.call()
 		return
 	if _shop_rect.has_point(d):
-		if on_shop.is_valid():
+		if mode != "shop" and on_shop.is_valid():
 			on_shop.call()
 		return
 	if _inv_tab_rect.has_point(d):
+		if mode == "shop" and on_shop.is_valid():
+			on_shop.call()
 		return
 	for t in _tile_rects:
 		var tr: Dictionary = t
@@ -142,6 +149,12 @@ func _selected_entry() -> Dictionary:
 func _do_action() -> void:
 	var ed := _selected_entry()
 	if ed.is_empty():
+		return
+	if mode == "shop":
+		if bool(ed.get("owned", false)) or _gold < int(ed.get("price", 0)):
+			return
+		if on_equip.is_valid():
+			on_equip.call(str(ed.get("id", "")))
 		return
 	var t := str(ed.get("type", ""))
 	if t in ["weapon", "armor", "helmet", "accessory"]:
@@ -228,7 +241,47 @@ func _draw_close() -> void:
 	draw_line(Vector2(1089, 43), Vector2(1075, 57), Color(0.94, 0.88, 0.74), 3.0, true)
 
 # ------------------------------------------------------------------ left card
+func _draw_shop_card() -> void:
+	_rr(Rect2(74, 30, 360, 540), Color(0.12, 0.11, 0.13), 12, Color(0.05, 0.04, 0.05), 3)
+	_rr(Rect2(80, 36, 348, 528), IRON, 9, Color(0.05, 0.04, 0.05), 2)
+	draw_rect(Rect2(86, 42, 336, 3), _ta(IRON_HL, 0.55))
+	draw_rect(Rect2(86, 42, 3, 512), _ta(IRON_L, 0.5))
+	draw_rect(Rect2(86, 552, 336, 3), _ta(IRON_D, 0.9))
+	draw_rect(Rect2(419, 42, 3, 512), _ta(IRON_D, 0.9))
+	_rr(Rect2(94, 50, 320, 502), CREAM, 3, CREAM_D, 2)
+	draw_rect(Rect2(96, 52, 316, 8), Color(0.42, 0.31, 0.18, 0.16))
+	draw_rect(Rect2(96, 52, 8, 498), Color(0.42, 0.31, 0.18, 0.16))
+	draw_rect(Rect2(96, 542, 316, 8), Color(1.0, 0.95, 0.82, 0.25))
+	for i in 5:
+		_draw_tab_icon(i, Vector2(132.0 + i * 58.0, 84.0), 11.0)
+	draw_line(Vector2(108, 106), Vector2(400, 106), _ta(PARCH_D, 0.75), 2.0, true)
+	# big market stall emblem with a warm halo and a few floating coins
+	var sc := Vector2(254.0, 292.0)
+	draw_circle(sc, 100.0, _ta(ORANGE, 0.08))
+	draw_circle(sc, 76.0, _ta(ORANGE, 0.10))
+	_draw_stall(sc, 74.0)
+	for coin in [Vector2(132.0, 214.0), Vector2(376.0, 232.0), Vector2(372.0, 356.0), Vector2(126.0, 344.0)]:
+		var cp: Vector2 = coin
+		draw_circle(cp, 10.0, Color(0.72, 0.54, 0.2))
+		draw_circle(cp, 8.0, GOLD)
+		draw_arc(cp, 5.0, 0.0, TAU, 10, _ta(GOLD, 0.45), 1.2, true)
+		draw_circle(cp + Vector2(-3.0, -3.0), 2.0, Color(1, 0.96, 0.76, 0.9))
+	_draw_ribbon()
+	# gold display panel
+	var r := Rect2(110, 478, 290, 64)
+	_rr(r, Color(0.20, 0.155, 0.115, 0.92), 6, Color(0.45, 0.35, 0.22, 0.9), 2)
+	var gc := Vector2(148.0, 510.0)
+	draw_circle(gc, 22.0, Color(0.72, 0.54, 0.2))
+	draw_circle(gc, 18.0, GOLD)
+	draw_arc(gc, 12.5, 0.0, TAU, 18, Color(0.72, 0.54, 0.2), 2.0, true)
+	draw_arc(gc, 17.0, deg_to_rad(200), deg_to_rad(280), 8, Color(1.0, 0.95, 0.74), 2.0, true)
+	_txt(Vector2(182, 502), "YOUR GOLD", 10, Color(0.86, 0.78, 0.62), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	_txt(Vector2(182, 531), str(_gold) + "g", 28, Color(0.99, 0.86, 0.5), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+
 func _draw_left_card() -> void:
+	if mode == "shop":
+		_draw_shop_card()
+		return
 	_rr(Rect2(74, 30, 360, 540), Color(0.12, 0.11, 0.13), 12, Color(0.05, 0.04, 0.05), 3)
 	_rr(Rect2(80, 36, 348, 528), IRON, 9, Color(0.05, 0.04, 0.05), 2)
 	draw_rect(Rect2(86, 42, 336, 3), _ta(IRON_HL, 0.55))
@@ -305,7 +358,10 @@ func _draw_stat_tile(r: Rect2, kind: String) -> void:
 	_draw_slot_glyph(kind, r.get_center(), 11.0, Color(0.56, 0.42, 0.26))
 
 func _draw_ribbon() -> void:
-	var s: String = str(model.get("name", "Ayla")).to_upper() + "  -  " + str(model.get("level_text", "Level 1")).to_upper()
+	var s := str(model.get("ribbon", ""))
+	if s == "":
+		s = str(model.get("name", "Ayla")).to_upper() + "  -  " + str(model.get("level_text", "Level 1")).to_upper()
+	s = s.to_upper()
 	var rb := [Vector2(108, 444), Vector2(122, 430), Vector2(386, 430), Vector2(400, 444), Vector2(391, 449), Vector2(401, 454), Vector2(388, 468), Vector2(122, 468), Vector2(109, 454), Vector2(119, 449)]
 	_poly(rb, ORANGE)
 	draw_polyline(_pp(rb), Color(0.40, 0.15, 0.07), 2.0, true)
@@ -369,8 +425,8 @@ func _draw_tab_icon(i: int, c: Vector2, r: float) -> void:
 
 # ------------------------------------------------------------------ right side
 func _draw_right() -> void:
-	_txt(Vector2(546, 90), "Objects & equipment", 34, INK, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	_txt(Vector2(548, 112), "Tap an item, then Equip or Use.", 13, INK_SOFT)
+	_txt(Vector2(546, 90), str(model.get("title", "Objects & equipment")), 34, INK, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	_txt(Vector2(548, 112), str(model.get("hint", "Tap an item, then Equip or Use.")), 13, INK_SOFT)
 	var entries: Array = model.get("grid", [])
 	var slots_n: int = COLS * ROWS
 	for i in slots_n:
@@ -412,6 +468,16 @@ func _draw_tile(r: Rect2, entry: Dictionary, sel: bool) -> void:
 			draw_circle(bc, 12.0, Color(0.07, 0.06, 0.07))
 			draw_arc(bc, 12.0, 0.0, TAU, 16, Color(0.48, 0.48, 0.55), 1.5, true)
 			_txtc(bc.x, bc.y + 4.0, "x" + str(cnt), 11, Color(0.94, 0.88, 0.74), true)
+	if entry.has("price") and not bool(entry.get("owned", false)):
+		var pc := Vector2(c.x, r.end.y - 24.0)
+		_rr(Rect2(pc.x - 27.0, pc.y - 10.0, 54.0, 20.0), Color(0.08, 0.07, 0.07, 0.92), 9, Color(0.48, 0.42, 0.3), 1)
+		draw_circle(Vector2(pc.x - 16.0, pc.y), 5.5, GOLD)
+		draw_circle(Vector2(pc.x - 16.0, pc.y), 3.5, _tc(GOLD, -0.18))
+		_txtc(pc.x + 6.0, pc.y + 5.0, str(int(entry.get("price", 0))) + "g", 12, Color(0.98, 0.88, 0.62), true)
+	if bool(entry.get("owned", false)):
+		_rr(inner, Color(0.05, 0.04, 0.05, 0.55), 3)
+		_rr(Rect2(c.x - 28.0, c.y - 10.0, 56.0, 20.0), Color(0.85, 0.66, 0.25), 4, Color(0.3, 0.22, 0.08), 2)
+		_txtc(c.x, c.y + 5.0, "OWNED", 11, Color(0.18, 0.11, 0.04), true)
 	if sel:
 		_rr(r.grow(2.0), Color(0, 0, 0, 0), 8, _ta(GOLD, 0.35), 2)
 		_rr(r.grow(-1.0), Color(0, 0, 0, 0), 6, GOLD, 3)
@@ -431,30 +497,55 @@ func _draw_detail_strip() -> void:
 	var line2: String = str(sel.get("rar_name", ""))
 	if extra != "":
 		line2 += "  -  " + extra
+	if mode == "shop":
+		line2 += "  -  " + str(int(sel.get("price", 0))) + "g"
 	_txt(Vector2(604, 568), line2, 11, Color(0.86, 0.78, 0.62), HORIZONTAL_ALIGNMENT_LEFT, 310.0)
 	var t := str(sel.get("type", ""))
+	if mode == "shop":
+		var price := int(sel.get("price", 0))
+		_action_enabled = false
+		if bool(sel.get("owned", false)):
+			_txtc(_action_rect.position.x + _action_rect.size.x * 0.5, _action_rect.position.y + 20.0, "Owned", 14, Color(0.94, 0.8, 0.45), true)
+		else:
+			_action_visible = true
+			_action_enabled = _gold >= price
+			_draw_action_button("Buy", _action_enabled)
+		return
+	_action_enabled = true
 	if t in ["weapon", "armor", "helmet", "accessory"]:
 		_action_visible = true
-		_draw_action_button("Equip")
+		_draw_action_button("Equip", true)
 	elif t == "consumable":
 		_action_visible = true
-		_draw_action_button("Use")
+		_draw_action_button("Use", true)
 
-func _draw_action_button(label: String) -> void:
-	_rr(_action_rect, Color(0.84, 0.37, 0.16), 5, Color(0.30, 0.12, 0.05), 2)
-	draw_rect(Rect2(_action_rect.position.x + 4.0, _action_rect.position.y + 2.0, _action_rect.size.x - 8.0, 2.0), Color(1.0, 0.62, 0.34, 0.7))
-	_txtc(_action_rect.position.x + _action_rect.size.x * 0.5, _action_rect.position.y + 21.0, label, 15, Color(0.20, 0.09, 0.03), true)
+func _draw_action_button(label: String, enabled: bool) -> void:
+	var fill: Color = Color(0.84, 0.37, 0.16) if enabled else Color(0.34, 0.30, 0.26)
+	var edge: Color = Color(0.30, 0.12, 0.05) if enabled else Color(0.16, 0.14, 0.12)
+	var ink: Color = Color(0.20, 0.09, 0.03) if enabled else Color(0.62, 0.57, 0.5)
+	_rr(_action_rect, fill, 5, edge, 2)
+	if enabled:
+		draw_rect(Rect2(_action_rect.position.x + 4.0, _action_rect.position.y + 2.0, _action_rect.size.x - 8.0, 2.0), Color(1.0, 0.62, 0.34, 0.7))
+	_txtc(_action_rect.position.x + _action_rect.size.x * 0.5, _action_rect.position.y + 21.0, label, 15, ink, true)
 
 # ------------------------------------------------------------------ bottom tabs
 func _draw_tabs() -> void:
 	_txtc(150.0, 624.0, "Shop", 15, INK, true)
 	_txtc(300.0, 624.0, "Inventory", 15, INK, true)
-	_draw_stall(Vector2(150.0, 590.0), 25.0)
+	var sc := Vector2(150.0, 590.0)
+	if mode == "shop":
+		draw_circle(sc, 34.0, _ta(ORANGE, 0.16))
+		draw_circle(sc, 27.0, _ta(ORANGE, 0.22))
+	_draw_stall(sc, 25.0)
 	var ic := Vector2(300.0, 591.0)
-	draw_circle(ic, 34.0, _ta(ORANGE, 0.16))
-	draw_circle(ic, 27.0, _ta(ORANGE, 0.22))
+	if mode != "shop":
+		draw_circle(ic, 34.0, _ta(ORANGE, 0.16))
+		draw_circle(ic, 27.0, _ta(ORANGE, 0.22))
 	_draw_satchel(ic, 25.0)
-	draw_line(Vector2(262, 630), Vector2(338, 630), _ta(ORANGE, 0.9), 3.0, true)
+	if mode == "shop":
+		draw_line(Vector2(112, 630), Vector2(188, 630), _ta(ORANGE, 0.9), 3.0, true)
+	else:
+		draw_line(Vector2(262, 630), Vector2(338, 630), _ta(ORANGE, 0.9), 3.0, true)
 
 func _draw_stall(c: Vector2, r: float) -> void:
 	var wood := Color(0.42, 0.27, 0.15)
@@ -464,11 +555,11 @@ func _draw_stall(c: Vector2, r: float) -> void:
 	draw_rect(Rect2(c.x - r * 0.78, c.y + r * 0.32, r * 1.56, r * 0.4), wood_l)
 	draw_rect(Rect2(c.x - r * 0.78, c.y + r * 0.32, r * 1.56, r * 0.1), Color(0.72, 0.52, 0.3))
 	draw_rect(Rect2(c.x - r * 0.78, c.y + r * 0.64, r * 1.56, r * 0.1), Color(0.26, 0.16, 0.09))
-	draw_circle(c + Vector2(-r * 0.42, c.y + r * 0.22), r * 0.14, Color(0.86, 0.28, 0.22))
+	draw_circle(c + Vector2(-r * 0.42, r * 0.22), r * 0.14, Color(0.86, 0.28, 0.22))
 	draw_rect(Rect2(c.x - r * 0.47, c.y + r * 0.02, r * 0.1, r * 0.12), Color(0.78, 0.86, 0.93))
 	draw_rect(Rect2(c.x + r * 0.24, c.y + r * 0.06, r * 0.34, r * 0.28), Color(0.36, 0.24, 0.15))
 	draw_rect(Rect2(c.x + r * 0.24, c.y + r * 0.14, r * 0.34, r * 0.06), Color(0.6, 0.56, 0.5))
-	draw_circle(c + Vector2(r * 0.41, c.y + r * 0.2), r * 0.1, Color(0.86, 0.72, 0.34))
+	draw_circle(c + Vector2(r * 0.41, r * 0.2), r * 0.1, Color(0.86, 0.72, 0.34))
 	for k in 5:
 		var x0: float = c.x - r * 0.86 + k * r * 0.344
 		var col: Color = Color(0.78, 0.26, 0.2) if k % 2 == 0 else Color(0.93, 0.86, 0.7)

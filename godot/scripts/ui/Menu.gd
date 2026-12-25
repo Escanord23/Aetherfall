@@ -241,8 +241,7 @@ func choose(title: String, text: String, opts: Array, add_cancel: bool = true) -
 		_add_button("Cancel", Callable())
 	_show()
 
-func show_shop() -> void:
-	_clear()
+func _shop_priced() -> Array:
 	# Stage 24: the shop sells potions (25g) and tonics (20g) again, as in the HTML reference,
 	# next to the equipment that carries a price.
 	var priced: Array = []
@@ -253,31 +252,70 @@ func show_shop() -> void:
 		var it0: Dictionary = Data.items[id]
 		if it0.has("price"):
 			priced.append([id, int(it0["price"])])
+	return priced
+
+func _shop_owned(id: String) -> bool:
+	var it: Dictionary = Data.items.get(id, {})
+	return str(it.get("t", "")) in ["weapon", "armor", "helmet", "accessory"] and int(State.data["inv"].get(id, 0)) > 0
+
+func _buy_item(id: String, price: int) -> void:
+	var it: Dictionary = Data.items.get(id, {})
+	var owned: bool = _shop_owned(id)
+	if owned:
+		show_shop()
+		return
+	if int(State.data.get("gold", 0)) < price:
+		if world != null:
+			world.toast("Not enough gold.")
+		show_shop()
+		return
+	State.data["gold"] = int(State.data["gold"]) - price
+	State.give_item(id)
+	if world != null:
+		world.toast("Bought " + str(it.get("n", id)))
+	show_shop()
+
+func show_shop() -> void:
+	_clear()
+	var priced := _shop_priced()
 	_add_heading("shop", "Tobin's Wares", 18)
 	_add_label("Gold: %dg" % int(State.data.get("gold", 0)), 12)
 	for pair in priced:
 		var id2: String = str(pair[0])
 		var price := int(pair[1])
 		var it: Dictionary = Data.items.get(id2, {})
-		var owned: bool = str(it.get("t", "")) in ["weapon", "armor", "helmet", "accessory"] and int(State.data["inv"].get(id2, 0)) > 0
+		var owned: bool = _shop_owned(id2)
 		var txt := str(it["n"]) + " - " + str(price) + "g   (" + str(Data.rar[it.get("r", "common")]["n"]) + ")"
 		if owned:
 			txt += "   (owned)"
 		var b := _add_button(txt, func():
-			if owned:
-				show_shop()
-				return
-			if int(State.data.get("gold", 0)) < price:
-				if world != null: world.toast("Not enough gold.")
-				show_shop()
-				return
-			State.data["gold"] = int(State.data["gold"]) - price
-			State.give_item(id2)
-			if world != null: world.toast("Bought " + str(it["n"]))
-			show_shop())
+			_buy_item(id2, price))
 		b.disabled = owned
 	_add_button("Close", Callable())
-	_show()
+	# Stage 33: show the parchment shop sheet; the text list above stays in sync for tests.
+	inv_view.setup(_shop_model(), _shop_on_buy, Callable(), close, show_inventory)
+	_show_parchment()
+
+func _shop_on_buy(id: String) -> void:
+	for pair in _shop_priced():
+		if str(pair[0]) == id:
+			_buy_item(id, int(pair[1]))
+			return
+
+func _shop_model() -> Dictionary:
+	var entries: Array = []
+	for pair in _shop_priced():
+		var id := str(pair[0])
+		var it: Dictionary = Data.items.get(id, {})
+		var e := _inv_entry(id, 1, it, "gear")
+		e["price"] = int(pair[1])
+		e["owned"] = _shop_owned(id)
+		entries.append(e)
+	return {
+		"mode": "shop", "title": "Tobin's Wares", "hint": "Tap an item, then Buy.",
+		"ribbon": "Tobin's Wares", "gold": int(State.data.get("gold", 0)),
+		"grid": entries, "quick": [], "slots": [], "stats": {},
+	}
 
 func _stat_line(it: Dictionary) -> String:
 	var parts: Array = []
