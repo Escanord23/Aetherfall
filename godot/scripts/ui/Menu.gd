@@ -482,10 +482,20 @@ func _inventory_model() -> Dictionary:
 	var quick: Array = []
 	quick.append_array(cons)
 	quick.append_array(other)
+	# Stage 35: what Ayla wears, so the Bag card can draw her with her gear.
+	var eqd: Dictionary = State.data.get("eq", {})
+	var eq_armor := str(eqd.get("armor", "tunic"))
+	if not (eq_armor in ["tunic", "leather", "barkmail", "tidal_mail"]):
+		eq_armor = "tunic"
+	var eq_wit: Dictionary = Data.items.get(str(eqd.get("weapon", "")), {})
+	var hero := {
+		"armor": eq_armor, "weapon_kind": str(eq_wit.get("k", "sword")),
+		"helmet": str(eqd.get("helmet", "")), "accessory": str(eqd.get("accessory", "")),
+	}
 	return {
 		"name": "Ayla", "level_text": level_text, "level": int(pr["lvl"]),
 		"stats": {"atk": int(st.get("atk", 0)), "def": int(st.get("def", 0)), "mul": float(st.get("mul", 1.0)), "hp": State.max_hp(), "regen": float(st.get("regen", 1.0)), "gold": int(State.data.get("gold", 0))},
-		"slots": slots, "grid": grid, "quick": quick,
+		"slots": slots, "grid": grid, "quick": quick, "hero": hero,
 	}
 
 func _use_consumable(id: String) -> void:

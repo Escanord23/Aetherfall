@@ -82,6 +82,15 @@ var _sel_node: String = ""
 var _hover_node: String = ""
 var _nav_cb: Callable
 var _travel_cb: Callable
+
+# Stage 35: Ayla in the Bag card. Same frame space as the world sprite
+# (128x160, origin at 64,80) and the same held-weapon table as Player.gd.
+const HERO_KEY := "ayla_idle_down_0"
+const HERO_WEAPON_PX := 3.2
+const HELD_ART := {
+	"spear": {"key": "wp_spear", "grip": Vector2(16, 5)},
+	"scythe": {"key": "wp_scythe", "grip": Vector2(15, 18)},
+}
 var _action_rect := Rect2(920.0, 537.0, 72.0, 30.0)
 var _action_visible: bool = false
 var _close_rect := Rect2(1060.0, 28.0, 44.0, 44.0)
@@ -450,12 +459,13 @@ func _draw_shop_card() -> void:
 
 func _draw_left_card() -> void:
 	_draw_card_frame()
-	# connector lines behind the silhouette
+	# connector lines behind Ayla
 	for i in 4:
 		var cy: float = 171.0 + i * 66.0
 		_connector(Vector2(152.0, cy), Vector2(198.0, cy), Vector2(220.0, 286.0))
 		_connector(Vector2(356.0, cy), Vector2(310.0, cy), Vector2(288.0, 286.0))
-	_draw_silhouette(254.0)
+	# Stage 35: show Ayla with the gear she wears instead of the plain silhouette.
+	_draw_hero(Vector2(254.0, 288.0), 1.55)
 	# equipment slots (left) and stat tiles (right)
 	var slots: Array = model.get("slots", [])
 	var stats: Dictionary = model.get("stats", {})
@@ -490,6 +500,79 @@ func _draw_left_card() -> void:
 			var qe: Dictionary = quick[i]
 			_draw_item_icon(qe, Vector2(r.position.x + 17.0, r.get_center().y), 10.0)
 			_txt(Vector2(r.position.x + 31.0, r.get_center().y + 4.0), "x" + str(int(qe.get("count", 1))), 11, INK, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+
+# ------------------------------------------------------------------ Ayla and worn gear (Stage 35)
+# Returns the textures for the hero pose used in the Bag: body (armor skin),
+# equipped accessory and helmet overlays, and the held weapon for spear/scythe.
+func _hero_art() -> Dictionary:
+	var hero: Dictionary = model.get("hero", {})
+	var armor := str(hero.get("armor", "tunic"))
+	var wk := str(hero.get("weapon_kind", "sword"))
+	var out := {
+		"armor": armor, "weapon_kind": wk, "key": HERO_KEY,
+		"body": Data.skin_tex(armor, HERO_KEY, wk != "sword"),
+		"helmet": null, "helmet_meta": {}, "accessory": null, "accessory_meta": {},
+		"weapon": null, "weapon_grip": Vector2.ZERO,
+	}
+	for slot in ["helmet", "accessory"]:
+		var item := str(hero.get(slot, ""))
+		if item == "" or not Data.items.has(item):
+			continue
+		var meta: Dictionary = Data.gear_meta(armor, item)
+		if not meta.is_empty():
+			out[slot] = Data.gear_frame(armor, item, HERO_KEY)
+			out[slot + "_meta"] = meta
+	if wk != "sword":
+		var art: Dictionary = HELD_ART.get(wk, {})
+		if not art.is_empty():
+			out["weapon"] = Data.tex(str(art["key"]))
+			out["weapon_grip"] = art["grip"]
+	return out
+
+func _hero_pose() -> Dictionary:
+	if Data.poses.has("idle"):
+		var dirs: Dictionary = Data.poses["idle"]
+		if dirs.has("down"):
+			var arr: Array = dirs["down"]
+			if not arr.is_empty():
+				return arr[0]
+	return {}
+
+func _draw_hero(center: Vector2, s: float) -> void:
+	var art := _hero_art()
+	var body: Texture2D = art.get("body", null)
+	if body == null:
+		_draw_silhouette(center.x)
+		return
+	draw_circle(center + Vector2(0.0, 6.0), 86.0, _ta(ORANGE, 0.07))
+	draw_circle(center + Vector2(0.0, 6.0), 64.0, _ta(ORANGE, 0.08))
+	# body, then accessory and helmet overlays (same order as the world player)
+	draw_texture_rect(body, Rect2(center - Vector2(64.0, 80.0) * s, Vector2(128.0, 160.0) * s), false)
+	_draw_hero_gear(art, "accessory", center, s)
+	_draw_hero_gear(art, "helmet", center, s)
+	_draw_hero_weapon(art, center, s)
+
+func _draw_hero_gear(art: Dictionary, slot: String, center: Vector2, s: float) -> void:
+	var tex: Texture2D = art.get(slot, null)
+	var meta: Dictionary = art.get(slot + "_meta", {})
+	if tex == null or meta.is_empty():
+		return
+	var base := Vector2(float(meta.get("ox", 0)) - 64.0, float(meta.get("oy", 0)) - 80.0)
+	var sz := Vector2(float(meta.get("fw", 0)), float(meta.get("fh", 0)))
+	draw_texture_rect(tex, Rect2(center + base * s, sz * s), false)
+
+func _draw_hero_weapon(art: Dictionary, center: Vector2, s: float) -> void:
+	var tex: Texture2D = art.get("weapon", null)
+	if tex == null:
+		return
+	var grip: Vector2 = art.get("weapon_grip", Vector2.ZERO)
+	var pose := _hero_pose()
+	var hand := center + Vector2(float(pose.get("x", 16.0)) - 16.0, float(pose.get("y", 20.0)) - 20.0) * s
+	# Transform is absolute: rebuild the sheet transform around the hand.
+	var wp: float = HERO_WEAPON_PX * s * _scale
+	draw_set_transform(_off + hand * _scale, float(pose.get("a", 0.0)), Vector2(wp, wp))
+	draw_texture(tex, -grip)
+	draw_set_transform(_off, 0.0, Vector2(_scale, _scale))
 
 func _connector(a: Vector2, b: Vector2, tgt: Vector2) -> void:
 	draw_polyline(_pp([a, b, Vector2(b.x, tgt.y), tgt]), _ta(PARCH_D, 0.85), 2.0, true)

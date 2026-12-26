@@ -708,6 +708,29 @@ func _t_parchment_inventory() -> void:
 		if menu.is_open() or menu.inv_root.visible or menu.panel.visible:
 			bad += "close "
 	ok(bad == "", "bag: parchment inventory opens, selects a tile, equips it and closes cleanly", bad)
+	# Stage 35: the Bag card shows Ayla in her worn gear instead of the plain silhouette
+	var hbad := ""
+	for gid in ["leather", "warden_helm", "pendant"]:
+		State.give_item(gid)
+	for gid2 in ["leather", "warden_helm", "pendant"]:
+		if not State.equip(gid2):
+			hbad += "equip:%s " % gid2
+	menu.show_inventory(0)
+	await _frames(1)
+	var hv = menu.inv_view
+	if hv == null:
+		hbad += "view "
+	else:
+		var hero: Dictionary = hv.model.get("hero", {})
+		if str(hero.get("armor", "")) != "leather" or str(hero.get("weapon_kind", "")) != "spear":
+			hbad += "model(%s,%s) " % [str(hero.get("armor", "")), str(hero.get("weapon_kind", ""))]
+		if str(hero.get("helmet", "")) != "warden_helm" or str(hero.get("accessory", "")) != "pendant":
+			hbad += "slots "
+		var art: Dictionary = hv._hero_art()
+		if art.get("body", null) == null or art.get("helmet", null) == null or art.get("accessory", null) == null or art.get("weapon", null) == null:
+			hbad += "art "
+	menu.close()
+	ok(hbad == "", "bag: the parchment card shows Ayla with the armor, weapon, helmet and accessory she wears", hbad)
 	# Stage 33: the shop uses the same parchment sheet with a gold display and Buy
 	State.data["gold"] = 100
 	State.data["items"]["potion"] = 1
