@@ -651,10 +651,10 @@ func ending_title(id: String) -> String:
 # spoken by a character from that ending's cast; the lines before it are the
 # ending epilogue, so previous decisions still change what is shown.
 const ENDING_CINE := {
-	"ending_earth": {"speaker": "Elder Maren", "char": "maren", "expr": "happy", "line": "Whatever comes next, Ayla, you will not face it as an apprentice. The Hollow will keep its lanterns lit."},
-	"ending_water": {"speaker": "Archivist Sera", "char": "sera", "expr": "happy", "line": "Every name is written down now. The water is still, and I think it has finally stopped hurting."},
-	"ending_fire": {"speaker": "Ashe the Forgekeeper", "char": "ashe", "expr": "happy", "line": "The forge sings again. A hundred small fires, and every one of them yours."},
-	"ending_wind": {"speaker": "Pip", "char": "pip", "expr": "surprised", "line": "You found the wind! I always knew there was one more secret behind the sky. Where do we go first?"},
+	"ending_earth": {"char": "maren", "expr": "happy", "line": "Whatever comes next, Ayla, you will not face it as an apprentice. The Hollow will keep its lanterns lit."},
+	"ending_water": {"char": "sera", "expr": "happy", "line": "Every name is written down now. The water is still, and I think it has finally stopped hurting."},
+	"ending_fire": {"char": "ashe", "expr": "happy", "line": "The forge sings again. A hundred small fires, and every one of them yours."},
+	"ending_wind": {"char": "pip", "expr": "surprised", "line": "You found the wind! I always knew there was one more secret behind the sky. Where do we go first?"},
 }
 
 func ending_cine(id: String) -> Dictionary:
@@ -669,10 +669,9 @@ func ending_cine(id: String) -> Dictionary:
 	if id == ENDING_SECRET:
 		title += "  -  Secret Ending"
 	return {
-		"chapter": title, "motto": str(e.get("motto", "")),
-		"speaker": str(c.get("speaker", "")), "char": str(c.get("char", "")),
+		"chapter": title, "char": str(c.get("char", "")),
 		"expr": str(c.get("expr", "happy")), "accent": color_of(int(e.get("accent", 0xffffff))),
-		"lines": lines, "secret": id == ENDING_SECRET,
+		"lines": lines,
 	}
 
 func ending_option_label(id: String) -> String:

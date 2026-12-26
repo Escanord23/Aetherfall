@@ -263,9 +263,21 @@ func _is_chapter_title(title: String) -> bool:
 	var t := title.to_lower()
 	return t.contains("prologue") or t.begins_with("chapter") or t.contains(" - ")
 
-func _cine_say(title: String, lines: Array, done: Callable, expr: String, chapter: String) -> void:
+# Shared opener for the three cinematic forms: hide the text panel and the
+# parchment layer, show the dialogue view and hold world input.
+func _open_cine(speaker: String, lines: Array, done: Callable, cid: String, expr: String, chap: String, accent: Color, keep_open: bool, choices: Array) -> void:
 	if dlg == null:
 		return
+	_layout()
+	panel.visible = false
+	if inv_root != null:
+		inv_root.visible = false
+	dlg.open(speaker, lines, done, cid, expr, chap, accent, keep_open, choices)
+	open = true
+	if world != null:
+		world.ui_open = true
+
+func _cine_say(title: String, lines: Array, done: Callable, expr: String, chapter: String) -> void:
 	var chap := chapter
 	var speaker := title
 	var cid := PortraitArt.char_for_title(title)
@@ -273,18 +285,9 @@ func _cine_say(title: String, lines: Array, done: Callable, expr: String, chapte
 		chap = title
 		speaker = ""
 		cid = ""
-	_layout()
-	panel.visible = false
-	if inv_root != null:
-		inv_root.visible = false
-	dlg.open(speaker, lines, done, cid, expr, chap, Color(0, 0, 0, 0), false, [])
-	open = true
-	if world != null:
-		world.ui_open = true
+	_open_cine(speaker, lines, done, cid, expr, chap, Color(0, 0, 0, 0), false, [])
 
 func _cine_choose(title: String, text: String, opts: Array, add_cancel: bool, expr: String) -> void:
-	if dlg == null:
-		return
 	var choices: Array = []
 	for o in opts:
 		choices.append([str(o[0]), o[1]])
@@ -295,32 +298,16 @@ func _cine_choose(title: String, text: String, opts: Array, add_cancel: bool, ex
 	if _is_chapter_title(title):
 		speaker = ""
 		cid = ""
-	_layout()
-	panel.visible = false
-	if inv_root != null:
-		inv_root.visible = false
-	dlg.open(speaker, [text], Callable(), cid, expr, "", Color(0, 0, 0, 0), false, choices)
-	open = true
-	if world != null:
-		world.ui_open = true
+	_open_cine(speaker, [text], Callable(), cid, expr, "", Color(0, 0, 0, 0), false, choices)
 
 func _cine_ending(ending_id: String) -> void:
-	if dlg == null:
-		return
 	var cine: Dictionary = Data.ending_cine(ending_id)
 	if cine.is_empty():
 		return
-	_layout()
 	# The ending screen waits hidden behind the epilogue conversation and is
 	# revealed by _after_ending_cine() when the conversation closes. The
 	# narration pages carry no nameplate; the ending title is the chapter banner.
-	dlg.open("", cine["lines"], Callable(), str(cine["char"]), str(cine["expr"]), str(cine["chapter"]), cine["accent"], true, [])
-	panel.visible = false
-	if inv_root != null:
-		inv_root.visible = false
-	open = true
-	if world != null:
-		world.ui_open = true
+	_open_cine("", cine["lines"], Callable(), str(cine["char"]), str(cine["expr"]), str(cine["chapter"]), cine["accent"], true, [])
 
 func _after_ending_cine() -> void:
 	panel.visible = true

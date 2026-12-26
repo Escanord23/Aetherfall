@@ -44,13 +44,7 @@ var _max_lines := 1
 var _choice_rects: Array = []
 var _choice_hover := -1
 var _p_tx := 0.0
-var _p_tw := 300.0
-var _p_py := 0.0
-var _p_ph := 100.0
-var _p_u := 1.0
 var _p_tall := false
-var _p_fs := 14
-var _p_lh := 19
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -63,10 +57,6 @@ func _on_resized() -> void:
 	_wrap_all()
 	queue_redraw()
 
-func is_active() -> bool:
-	return active or closing
-
-# ------------------------------------------------------------------ open API
 func open(p_speaker: String, p_lines: Array, p_done: Callable, p_char: String, p_expr: String, p_chapter: String = "", p_accent: Color = Color(0, 0, 0, 0), keep_open: bool = false, p_choices: Array = []) -> void:
 	speaker = p_speaker
 	chapter = p_chapter
@@ -419,13 +409,7 @@ func _draw() -> void:
 	var tw := float(m["tw"])
 	var fs := int(m["fs"])
 	var lh := int(m["lh"])
-	_p_u = u
 	_p_tall = tall
-	_p_py = py
-	_p_ph = ph
-	_p_fs = fs
-	_p_lh = lh
-	_p_tw = tw
 	_p_tx = px + W * (0.045 if tall else 0.030)
 	var anim: float = (1.0 - _fade) if closing else _t
 	anim = clampf(anim, 0.0, 1.0)
