@@ -89,7 +89,9 @@ const HERO_KEY := "ayla_idle_down_0"
 const HERO_WEAPON_PX := 3.2
 const HELD_ART := {
 	"spear": {"key": "wp_spear", "grip": Vector2(16, 5)},
-	"scythe": {"key": "wp_scythe", "grip": Vector2(15, 18)},
+	# The scythe blade is long; draw it a little smaller in the card so it stays
+	# clear of the card frame and the slot tiles while the grip stays in her hand.
+	"scythe": {"key": "wp_scythe", "grip": Vector2(15, 18), "card_scale": 0.75},
 }
 var _action_rect := Rect2(920.0, 537.0, 72.0, 30.0)
 var _action_visible: bool = false
@@ -512,7 +514,7 @@ func _hero_art() -> Dictionary:
 		"armor": armor, "weapon_kind": wk, "key": HERO_KEY,
 		"body": Data.skin_tex(armor, HERO_KEY, wk != "sword"),
 		"helmet": null, "helmet_meta": {}, "accessory": null, "accessory_meta": {},
-		"weapon": null, "weapon_grip": Vector2.ZERO,
+		"weapon": null, "weapon_grip": Vector2.ZERO, "weapon_scale": 1.0,
 	}
 	for slot in ["helmet", "accessory"]:
 		var item := str(hero.get(slot, ""))
@@ -527,6 +529,7 @@ func _hero_art() -> Dictionary:
 		if not art.is_empty():
 			out["weapon"] = Data.tex(str(art["key"]))
 			out["weapon_grip"] = art["grip"]
+			out["weapon_scale"] = float(art.get("card_scale", 1.0))
 	return out
 
 func _hero_pose() -> Dictionary:
@@ -569,7 +572,7 @@ func _draw_hero_weapon(art: Dictionary, center: Vector2, s: float) -> void:
 	var pose := _hero_pose()
 	var hand := center + Vector2(float(pose.get("x", 16.0)) - 16.0, float(pose.get("y", 20.0)) - 20.0) * s
 	# Transform is absolute: rebuild the sheet transform around the hand.
-	var wp: float = HERO_WEAPON_PX * s * _scale
+	var wp: float = HERO_WEAPON_PX * float(art.get("weapon_scale", 1.0)) * s * _scale
 	draw_set_transform(_off + hand * _scale, float(pose.get("a", 0.0)), Vector2(wp, wp))
 	draw_texture(tex, -grip)
 	draw_set_transform(_off, 0.0, Vector2(_scale, _scale))
