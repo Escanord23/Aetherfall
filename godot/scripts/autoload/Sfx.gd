@@ -31,6 +31,12 @@ func _ready() -> void:
 	_gen("elem_water", 600, 350, 0.14, "tri", 0.06)
 	_gen("elem_earth", 140, 70, 0.14, "square", 0.06)
 	_gen("elem_wind", 900, 500, 0.14, "sine", 0.06)
+	# Stage 38: cinematic dialogue sounds (open, advance, choice, close, typewriter tick)
+	_gen("dlg_open", 420, 660, 0.16, "tri", 0.05)
+	_gen("dlg_advance", 640, 860, 0.07, "tri", 0.04)
+	_gen("dlg_choice", 760, 1080, 0.12, "tri", 0.055)
+	_gen("dlg_close", 560, 320, 0.12, "tri", 0.04)
+	_gen("dlg_text", 880, 900, 0.028, "sine", 0.018)
 
 func _gen(name: String, f1: float, f2: float, dur: float, wave: String, vol: float) -> void:
 	var n := int(dur * RATE)

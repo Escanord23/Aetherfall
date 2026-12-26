@@ -208,27 +208,32 @@ func _joystick_zone_x() -> float:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			# Joystick: only claim touches that start in the left zone, and only
-			# when no joystick touch is already active.
-			if joystick_touch == -1 and event.position.x < _joystick_zone_x() and event.position.y > _view.y * 0.30:
+			# A dialogue or menu is open: new touches belong to that UI, never to
+			# the joystick or the action buttons.
+			if world != null and world.ui_open:
+				return
+			# Stage 38: action buttons always win over the joystick zone. On
+			# narrow screens a button can sit inside the left zone; the finger must
+			# still press the button it touched, never the stick underneath it.
+			var hit_action := ""
+			for b in buttons:
+				var rect: Rect2 = b["rect"]
+				if rect.has_point(event.position):
+					hit_action = str(b["action"])
+					break
+			if hit_action != "":
+				# Do not let a button already held by another finger re-trigger.
+				if not button_touches.values().has(hit_action):
+					button_touches[event.index] = hit_action
+					_press_action(hit_action)
+					_set_button_visual(hit_action, true)
+			elif joystick_touch == -1 and event.position.x < _joystick_zone_x() and event.position.y > _view.y * 0.30:
+				# Joystick: only claim touches that start in the left zone, and only
+				# when no joystick touch is already active.
 				joystick_touch = event.index
 				joystick_origin = event.position
 				_base.position = joystick_origin - Vector2(joystick_radius + 4.0, joystick_radius + 4.0)
 				_update_joystick(event.position)
-			else:
-				# Action buttons: find the button whose rect contains the touch.
-				# Do not let a button already held by another finger re-trigger.
-				for b in buttons:
-					var rect: Rect2 = b["rect"]
-					if not rect.has_point(event.position):
-						continue
-					var action: String = str(b["action"])
-					if button_touches.values().has(action):
-						break
-					button_touches[event.index] = action
-					_press_action(action)
-					_set_button_visual(action, true)
-					break
 		else:
 			# Release handling is per touch index: one finger releasing must not
 			# affect any other active control.

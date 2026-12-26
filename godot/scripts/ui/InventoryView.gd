@@ -217,17 +217,88 @@ func _map_node_entry(id: String) -> Dictionary:
 			return nd
 	return {}
 
+# Stage 38: tall / narrow screens. Instead of shrinking the whole 1120x640 sheet
+# until the text is tiny, the sheet reflows: the hero card becomes a compact
+# header, the item area keeps the full width below it, and the four tabs sit in
+# their own strip at the bottom. Landscape screens keep the original layout.
+var _tall := false
+var _card_s := 1.0
+var _card_off := Vector2.ZERO
+var _right_s := 1.0
+var _right_off := Vector2.ZERO
+var _tab_s := 1.0
+var _tab_off := Vector2.ZERO
+var _close_screen := Rect2()
+
 func _fit() -> void:
 	var w: float = maxf(size.x, 1.0)
 	var h: float = maxf(size.y, 1.0)
-	_scale = minf(w / DW, h / DH)
-	_off = Vector2((w - DW * _scale) * 0.5, (h - DH * _scale) * 0.5)
+	_tall = w < h * 1.08
+	if not _tall:
+		_scale = minf(w / DW, h / DH)
+		_off = Vector2((w - DW * _scale) * 0.5, (h - DH * _scale) * 0.5)
+		_close_screen = Rect2()
+		return
+	_tab_s = minf(w / 700.0, 1.6)
+	_tab_off = Vector2((w - 632.0 * _tab_s) * 0.5 - 64.0 * _tab_s, h - 76.0 * _tab_s - 2.0 - 562.0 * _tab_s)
+	var avail_h: float = h - 76.0 * _tab_s - 10.0
+	_card_s = minf(w * 0.92 / 400.0, avail_h * 0.36 / 560.0)
+	_card_off = Vector2((w - 400.0 * _card_s) * 0.5 - 60.0 * _card_s, 4.0 - 20.0 * _card_s)
+	var card_bottom: float = 4.0 + 560.0 * _card_s
+	var r_avail: float = maxf(avail_h - (card_bottom - 4.0) - 6.0, 80.0)
+	_right_s = minf(w * 0.97 / 580.0, r_avail / 590.0)
+	_right_off = Vector2((w - 580.0 * _right_s) * 0.5 - 520.0 * _right_s, card_bottom + 6.0 - 20.0 * _right_s)
+	_close_screen = Rect2(w - 44.0, 2.0, 40.0, 40.0)
+
+func tall_layout() -> bool:
+	_fit()
+	return _tall
+
+func right_scale() -> float:
+	_fit()
+	return _right_s if _tall else _scale
+
+func _design_to_screen(d: Vector2) -> Vector2:
+	if _tall:
+		return _right_off + d * _right_s
+	return _off + d * _scale
+
+func _screen_to_right(pos: Vector2) -> Vector2:
+	if _tall:
+		return (pos - _right_off) / _right_s
+	return (pos - _off) / _scale
+
+func tile_screen_rect(id: String) -> Rect2:
+	_fit()
+	for t in _tile_rects:
+		var td: Dictionary = t
+		if str(td.get("id", "")) == id:
+			var r: Rect2 = td["rect"]
+			return Rect2(_design_to_screen(r.position), r.size * right_scale())
+	return Rect2()
+
+func action_screen_rect() -> Rect2:
+	_fit()
+	return Rect2(_design_to_screen(_action_rect.position), _action_rect.size * right_scale())
+
+func close_screen_rect() -> Rect2:
+	_fit()
+	if _tall:
+		return _close_screen
+	return Rect2(_design_to_screen(_close_rect.position), _close_rect.size * _scale)
+
+func tab_screen_rect(i: int) -> Rect2:
+	_fit()
+	var r := Rect2(TAB_X0 + i * TAB_STEP - 76.0, 562.0, 152.0, 76.0)
+	if _tall:
+		return Rect2(_tab_off + r.position * _tab_s, r.size * _tab_s)
+	return Rect2(_off + r.position * _scale, r.size * _scale)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if mode == "map":
 			_fit()
-			var d0: Vector2 = (event.position - _off) / _scale
+			var d0: Vector2 = _screen_to_right(event.position)
 			var h := _map_node_at(d0)
 			if h != _hover_node:
 				_hover_node = h
@@ -242,6 +313,9 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	accept_event()
 	_fit()
+	if _tall:
+		_tall_click(pos)
+		return
 	var d: Vector2 = (pos - _off) / _scale
 	# bottom tab bar: Shop, Inventory, Log, Map
 	for i in TAB_MODES.size():
@@ -277,7 +351,53 @@ func _gui_input(event: InputEvent) -> void:
 			if bool(ne.get("open", false)) and _travel_cb.is_valid():
 				_travel_cb.call(hit)
 		return
-	if _action_visible and _action_rect.has_point(d):
+	if _action_ready() and _action_rect.has_point(d):
+		_do_action()
+		return
+	if _close_rect.has_point(d):
+		if on_close.is_valid():
+			on_close.call()
+		return
+	for t in _tile_rects:
+		var tr: Dictionary = t
+		var r: Rect2 = tr["rect"]
+		if r.has_point(d):
+			selected = str(tr["id"])
+			queue_redraw()
+			return
+
+func _tall_click(pos: Vector2) -> void:
+	if _close_screen.has_point(pos):
+		if on_close.is_valid():
+			on_close.call()
+		return
+	var td: Vector2 = (pos - _tab_off) / _tab_s
+	for i in TAB_MODES.size():
+		if Rect2(TAB_X0 + i * TAB_STEP - 76.0, 562.0, 152.0, 76.0).has_point(td):
+			var tm := str(TAB_MODES[i])
+			if tm != mode:
+				_go_mode(tm)
+			return
+	var d: Vector2 = (pos - _right_off) / _right_s
+	if mode == "log":
+		for qr in _quest_rects:
+			var qd: Dictionary = qr
+			var rq: Rect2 = qd["rect"]
+			if rq.has_point(d):
+				_sel_quest = str(qd["id"])
+				queue_redraw()
+				return
+		return
+	if mode == "map":
+		var hit := _map_node_at(d)
+		if hit != "":
+			_sel_node = hit
+			queue_redraw()
+			var ne := _map_node_entry(hit)
+			if bool(ne.get("open", false)) and _travel_cb.is_valid():
+				_travel_cb.call(hit)
+		return
+	if _action_ready() and _action_rect.has_point(d):
 		_do_action()
 		return
 	if _close_rect.has_point(d):
@@ -312,6 +432,18 @@ func _selected_entry() -> Dictionary:
 		if str(ed.get("id", "")) == selected:
 			return ed
 	return {}
+
+# Whether the detail strip has an action (Equip / Use / Buy) for the current
+# selection. Kept independent of painting so taps work on the first frame.
+func _action_ready() -> bool:
+	if mode == "log" or mode == "map":
+		return false
+	var sel := _selected_entry()
+	if sel.is_empty():
+		return false
+	if mode == "shop":
+		return not bool(sel.get("owned", false))
+	return str(sel.get("type", "")) in ["weapon", "armor", "helmet", "accessory", "consumable"]
 
 func _do_action() -> void:
 	var ed := _selected_entry()
@@ -372,6 +504,9 @@ func _draw() -> void:
 	_fit()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.045, 0.84))
+	if _tall:
+		_draw_tall()
+		return
 	draw_set_transform(_off, 0.0, Vector2(_scale, _scale))
 	_draw_sheet()
 	match mode:
@@ -390,6 +525,45 @@ func _draw() -> void:
 	_draw_tabs()
 	_draw_close()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# Stage 38: responsive tall-screen layout (compact hero card, full-width item
+# area below it, bottom tab strip), drawn with the same artwork as landscape.
+func _draw_tall() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), PARCH)
+	draw_rect(Rect2(6, 6, size.x - 12, size.y - 12), Color(0.35, 0.25, 0.15, 0.10))
+	_rr(Rect2(6, 6, size.x - 12, size.y - 12), Color(0, 0, 0, 0), 6, Color(0.43, 0.33, 0.21, 0.55), 2)
+	draw_set_transform(_card_off, 0.0, Vector2(_card_s, _card_s))
+	match mode:
+		"shop":
+			_draw_shop_card()
+		"log":
+			_draw_log_left()
+		"map":
+			_draw_map_left()
+		_:
+			_draw_left_card()
+	# the right-area backdrop is in screen space: reset the card transform first
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var rp := Rect2(_right_off + Vector2(520.0, 20.0) * _right_s, Vector2(580.0, 590.0) * _right_s)
+	_rr(rp.grow(4.0), Color(0.68, 0.58, 0.42, 0.55), 8, PARCH_D, 2)
+	draw_set_transform(_right_off, 0.0, Vector2(_right_s, _right_s))
+	match mode:
+		"shop":
+			_draw_right()
+		"log":
+			_draw_log_right()
+		"map":
+			_draw_map_right()
+		_:
+			_draw_right()
+	draw_set_transform(_tab_off, 0.0, Vector2(_tab_s, _tab_s))
+	_draw_tabs()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var cc := Vector2(size.x - 24.0, 22.0)
+	draw_circle(cc, 17.0, Color(0.12, 0.11, 0.13))
+	draw_arc(cc, 17.0, 0.0, TAU, 24, Color(0.52, 0.50, 0.56), 2.0, true)
+	draw_line(cc + Vector2(-6, -6), cc + Vector2(6, 6), Color(0.94, 0.88, 0.74), 3.0, true)
+	draw_line(cc + Vector2(6, -6), cc + Vector2(-6, 6), Color(0.94, 0.88, 0.74), 3.0, true)
 
 func _draw_sheet() -> void:
 	_rr(Rect2(0, 0, DW, DH), PARCH, 6, Color(0.16, 0.13, 0.10), 6)
@@ -571,11 +745,14 @@ func _draw_hero_weapon(art: Dictionary, center: Vector2, s: float) -> void:
 	var grip: Vector2 = art.get("weapon_grip", Vector2.ZERO)
 	var pose := _hero_pose()
 	var hand := center + Vector2(float(pose.get("x", 16.0)) - 16.0, float(pose.get("y", 20.0)) - 20.0) * s
-	# Transform is absolute: rebuild the sheet transform around the hand.
-	var wp: float = HERO_WEAPON_PX * float(art.get("weapon_scale", 1.0)) * s * _scale
-	draw_set_transform(_off + hand * _scale, float(pose.get("a", 0.0)), Vector2(wp, wp))
+	# Transform is absolute: rebuild the current card transform around the hand.
+	# Tall screens draw the card with its own transform (_card_off/_card_s).
+	var base_off: Vector2 = _card_off if _tall else _off
+	var base_s: float = _card_s if _tall else _scale
+	var wp: float = HERO_WEAPON_PX * float(art.get("weapon_scale", 1.0)) * s * base_s
+	draw_set_transform(base_off + hand * base_s, float(pose.get("a", 0.0)), Vector2(wp, wp))
 	draw_texture(tex, -grip)
-	draw_set_transform(_off, 0.0, Vector2(_scale, _scale))
+	draw_set_transform(base_off, 0.0, Vector2(base_s, base_s))
 
 func _connector(a: Vector2, b: Vector2, tgt: Vector2) -> void:
 	draw_polyline(_pp([a, b, Vector2(b.x, tgt.y), tgt]), _ta(PARCH_D, 0.85), 2.0, true)

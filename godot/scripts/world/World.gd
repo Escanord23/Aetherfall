@@ -1637,7 +1637,7 @@ func boss_down(kind: String) -> void:
 		schedule(900.0, func():
 			toast("The Veil Magister is defeated. The Skyward Temple stair opens. +250 gold")
 			if menu != null:
-				menu.say("Orsolo Vane", Data.VEIL_EPILOGUE))
+				menu.say("Orsolo Vane", Data.VEIL_EPILOGUE, Callable(), "sad"))
 		var vp := Vector2(500, 260)
 		if player != null:
 			vp = player.position
@@ -1659,7 +1659,7 @@ func boss_down(kind: String) -> void:
 		schedule(900.0, func():
 			toast("The Ashen Warden is quelled. +180 gold")
 			if menu != null:
-				menu.say("The Ashen Warden", Data.WARDEN_EPILOGUE))
+				menu.say("The Ashen Warden", Data.WARDEN_EPILOGUE, Callable(), "serious"))
 		var pp := Vector2(400, 260)
 		if player != null:
 			pp = player.position
@@ -1675,7 +1675,7 @@ func boss_down(kind: String) -> void:
 	State.commit()
 	schedule(900.0, func():
 		if menu != null:
-			menu.say("", ["The Gloomroot shudders and the rot drains from its bark. A violet spiral eye flares in the wood, then fades.", "You found the Earthheart Shard: +10% damage to all attacks. (+100 gold)", "The Gloomroot also left a Rootscythe. Open BAG (B) to equip it."]))
+			menu.say("", ["The Gloomroot shudders and the rot drains from its bark. A violet spiral eye flares in the wood, then fades.", "You found the Earthheart Shard: +10% damage to all attacks. (+100 gold)", "The Gloomroot also left a Rootscythe. Open BAG (B) to equip it."], Callable(), "", "The Gloomroot Cleansed"))
 	var pp2 := Vector2(400, 260)
 	if player != null:
 		pp2 = player.position
@@ -1931,7 +1931,7 @@ func _interact_well(o: Dictionary) -> void:
 		for k in Data.wishes.keys():
 			opts.append([Data.wishes[k]["label"], func(): _pick_wish(k, o)])
 		if menu != null:
-			menu.choose("The Aether Well", "The old stones hum as you lean over the bucket. A wish rises in you before you can stop it. What do you ask of the Well?", opts)
+			menu.choose("The Aether Well", "The old stones hum as you lean over the bucket. A wish rises in you before you can stop it. What do you ask of the Well?", opts, true, "serious")
 		return
 	_well_blessing(o)
 
@@ -2232,34 +2232,38 @@ func _open_vane_talk() -> void:
 	State.commit()
 	var lines := ["The spiral eye on the Gloomroot was no accident. Orsolo Vane means to drain every Well to open the Veil Gate.", "When the Order comes for the Water and the Fire, he may come himself. Ayla... when you face him, what will you hold to?"]
 	if menu != null:
-		menu.say("Elder Maren", lines, func(): _vane_choose())
+		menu.say("Elder Maren", lines, func(): _vane_choose(), "serious")
 
 func _vane_choose() -> void:
 	var opts: Array = []
 	for k in Data.stances.keys():
 		opts.append([Data.stances[k]["label"], func(): _pick_stance(k)])
 	if menu != null:
-		menu.choose("Elder Maren", "What will you hold to when you face Orsolo Vane?", opts)
+		menu.choose("Elder Maren", "What will you hold to when you face Orsolo Vane?", opts, true, "worried")
 
 func _pick_stance(k: String) -> void:
 	Timeline.record_choice("vane_stance", k, {"area": area_id})
 	if menu != null:
-		menu.say("Elder Maren", [str(Data.stances[k]["reply"])], func(): _talk_quest_menu("maren"))
+		menu.say("Elder Maren", [str(Data.stances[k]["reply"])], func(): _talk_quest_menu("maren"), "happy" if k == "words" else "serious")
+
+# Stage 38: the expression each quest giver wears in the cinematic dialogue.
+const QUEST_EXPR := {"maren": "serious", "tobin": "happy", "pip": "happy", "hask": "serious", "sera": "worried", "ashe": "worried", "ayla": "serious"}
 
 func _talk_quest_menu(id: String) -> void:
 	var S: Dictionary = Data.dialogue.get(id, {})
 	var q := str(S["q"])
 	var st = State.data["quests"].get(q, null)
 	var Q: Dictionary = Data.quest_meta(q)
+	var ex := str(QUEST_EXPR.get(id, ""))
 	if st == null:
 		if menu != null:
-			menu.say(str(S["who"]), S["offer"], func(): _quest_choose(id))
+			menu.say(str(S["who"]), S["offer"], func(): _quest_choose(id), ex)
 	elif st is Dictionary and st.get("s", "") == "active" and not bool(Data.quest_goal(q)["ok"]):
 		if menu != null:
-			menu.say(str(S["who"]), S["active"])
+			menu.say(str(S["who"]), S["active"], Callable(), "worried")
 	elif st is Dictionary and st.get("s", "") == "active":
 		if menu != null:
-			menu.say(str(S["who"]), S["done"], func(): _turn_in(q))
+			menu.say(str(S["who"]), S["done"], func(): _turn_in(q), "happy")
 	else:
 		if menu != null:
 			menu.say(str(S["who"]), Data.after_lines(id))
@@ -2271,7 +2275,7 @@ func _quest_choose(id: String) -> void:
 		menu.choose(str(S["who"]), str(S["ask"]), [
 			["Accept", func(): _accept_quest(id)],
 			["Later", func(): _defer_quest(id)],
-		])
+		], true, str(QUEST_EXPR.get(id, "")))
 
 func _accept_quest(id: String) -> void:
 	var S: Dictionary = Data.dialogue.get(id, {})
@@ -2316,7 +2320,7 @@ func _turn_in(id: String) -> void:
 	if id == "flicker":
 		schedule(900.0, func():
 			if menu != null:
-				menu.say("Chapter 1 complete", Data.FAREWELL_EARTH))
+				menu.say("Chapter 1 complete", Data.FAREWELL_EARTH, Callable(), "", "Chapter 1 Complete"))
 
 # ================================================================== frame update
 func _physics_process(delta: float) -> void:

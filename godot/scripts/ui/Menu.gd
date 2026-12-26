@@ -5,6 +5,7 @@ extends CanvasLayer
 
 const MapViewScript := preload("res://scripts/ui/MapView.gd")
 const InventoryViewScript := preload("res://scripts/ui/InventoryView.gd")
+const DialogueViewScript := preload("res://scripts/ui/DialogueView.gd")
 
 var world = null
 var hud = null
@@ -16,6 +17,9 @@ var _done: Callable
 var _root: Control
 var inv_root: Control
 var inv_view: Control
+# Stage 38: cinematic visual-novel dialogue presentation (the vbox list stays
+# in sync behind it for the tests and accessibility).
+var dlg: Control
 
 func _ready() -> void:
 	layer = 20
@@ -49,6 +53,10 @@ func _build() -> void:
 	add_child(inv_root)
 	inv_view = InventoryViewScript.new()
 	inv_root.add_child(inv_view)
+	dlg = DialogueViewScript.new()
+	dlg.name = "DialogueView"
+	dlg.menu = self
+	add_child(dlg)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -82,6 +90,9 @@ func _layout() -> void:
 	if inv_view != null:
 		inv_view.position = Vector2.ZERO
 		inv_view.size = Vector2(W, H)
+	if dlg != null:
+		dlg.position = Vector2.ZERO
+		dlg.size = Vector2(W, H)
 
 func is_open() -> bool:
 	return open
@@ -89,6 +100,8 @@ func is_open() -> bool:
 func _show() -> void:
 	open = true
 	_layout()
+	if dlg != null:
+		dlg.hide_now()
 	panel.visible = true
 	if inv_root != null:
 		inv_root.visible = false
@@ -99,6 +112,8 @@ func _show() -> void:
 
 func close() -> void:
 	open = false
+	if dlg != null:
+		dlg.hide_now()
 	panel.visible = false
 	if inv_root != null:
 		inv_root.visible = false
@@ -219,7 +234,7 @@ func _add_button(text: String, cb: Callable) -> Button:
 	vbox.add_child(b)
 	return b
 
-func say(title: String, lines: Array, done: Callable = Callable()) -> void:
+func say(title: String, lines: Array, done: Callable = Callable(), expr: String = "", chapter: String = "") -> void:
 	_clear()
 	if title != "":
 		_add_heading("say", title, 18)
@@ -228,8 +243,9 @@ func say(title: String, lines: Array, done: Callable = Callable()) -> void:
 	_done = done
 	_add_button("OK", func(): if _done.is_valid(): _done.call())
 	_show()
+	_cine_say(title, lines, done, expr, chapter)
 
-func choose(title: String, text: String, opts: Array, add_cancel: bool = true) -> void:
+func choose(title: String, text: String, opts: Array, add_cancel: bool = true, expr: String = "") -> void:
 	_clear()
 	if title != "":
 		_add_heading("say", title, 18)
@@ -240,6 +256,77 @@ func choose(title: String, text: String, opts: Array, add_cancel: bool = true) -
 	if add_cancel:
 		_add_button("Cancel", Callable())
 	_show()
+	_cine_choose(title, text, opts, add_cancel, expr)
+
+# ------------------------------------------------------------------ cinematic dialogue (Stage 38)
+func _is_chapter_title(title: String) -> bool:
+	var t := title.to_lower()
+	return t.contains("prologue") or t.begins_with("chapter") or t.contains(" - ")
+
+func _cine_say(title: String, lines: Array, done: Callable, expr: String, chapter: String) -> void:
+	if dlg == null:
+		return
+	var chap := chapter
+	var speaker := title
+	var cid := PortraitArt.char_for_title(title)
+	if chapter == "" and _is_chapter_title(title):
+		chap = title
+		speaker = ""
+		cid = ""
+	_layout()
+	panel.visible = false
+	if inv_root != null:
+		inv_root.visible = false
+	dlg.open(speaker, lines, done, cid, expr, chap, Color(0, 0, 0, 0), false, [])
+	open = true
+	if world != null:
+		world.ui_open = true
+
+func _cine_choose(title: String, text: String, opts: Array, add_cancel: bool, expr: String) -> void:
+	if dlg == null:
+		return
+	var choices: Array = []
+	for o in opts:
+		choices.append([str(o[0]), o[1]])
+	if add_cancel:
+		choices.append(["Cancel", Callable()])
+	var speaker := title
+	var cid := PortraitArt.char_for_title(title)
+	if _is_chapter_title(title):
+		speaker = ""
+		cid = ""
+	_layout()
+	panel.visible = false
+	if inv_root != null:
+		inv_root.visible = false
+	dlg.open(speaker, [text], Callable(), cid, expr, "", Color(0, 0, 0, 0), false, choices)
+	open = true
+	if world != null:
+		world.ui_open = true
+
+func _cine_ending(ending_id: String) -> void:
+	if dlg == null:
+		return
+	var cine: Dictionary = Data.ending_cine(ending_id)
+	if cine.is_empty():
+		return
+	_layout()
+	# The ending screen waits hidden behind the epilogue conversation and is
+	# revealed by _after_ending_cine() when the conversation closes. The
+	# narration pages carry no nameplate; the ending title is the chapter banner.
+	dlg.open("", cine["lines"], Callable(), str(cine["char"]), str(cine["expr"]), str(cine["chapter"]), cine["accent"], true, [])
+	panel.visible = false
+	if inv_root != null:
+		inv_root.visible = false
+	open = true
+	if world != null:
+		world.ui_open = true
+
+func _after_ending_cine() -> void:
+	panel.visible = true
+	open = true
+	if world != null:
+		world.ui_open = true
 
 func _shop_priced() -> Array:
 	# Stage 24: the shop sells potions (25g) and tonics (20g) again, as in the HTML reference,
@@ -409,6 +496,8 @@ func _parchment_nav(m: String) -> void:
 func _show_parchment() -> void:
 	open = true
 	_layout()
+	if dlg != null:
+		dlg.hide_now()
 	panel.visible = false
 	inv_root.visible = true
 	if world != null:
@@ -615,6 +704,9 @@ func show_ending(ending_id: String, rec: Dictionary = {}) -> void:
 	_add_label("Timeline: " + tid + "  -  saved for Myravel II: Convergence. Every ending is its own timeline.", 10)
 	_add_button("Continue exploring", Callable())
 	_show()
+	# Stage 38: the ending plays as a cinematic epilogue conversation first; the
+	# ending screen waits behind it and is revealed when the conversation closes.
+	_cine_ending(ending_id)
 
 func _quests_done() -> int:
 	var n := 0

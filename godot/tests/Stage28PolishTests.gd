@@ -682,7 +682,7 @@ func _t_parchment_inventory() -> void:
 			var tr: Dictionary = t
 			if str(tr.get("id", "")) == "gale_spear":
 				var r: Rect2 = tr["rect"]
-				var pos: Vector2 = iv._off + r.get_center() * iv._scale
+				var pos: Vector2 = iv._design_to_screen(r.get_center())
 				var ev := InputEventMouseButton.new()
 				ev.button_index = MOUSE_BUTTON_LEFT
 				ev.pressed = true
@@ -752,7 +752,7 @@ func _t_parchment_inventory() -> void:
 				var ev2 := InputEventMouseButton.new()
 				ev2.button_index = MOUSE_BUTTON_LEFT
 				ev2.pressed = true
-				ev2.position = sv._off + r2.get_center() * sv._scale
+				ev2.position = sv._design_to_screen(r2.get_center())
 				sv._gui_input(ev2)
 				hit2 = true
 		if not hit2 or str(sv.selected) != "potion":
@@ -800,7 +800,7 @@ func _t_parchment_inventory() -> void:
 				var ev3 := InputEventMouseButton.new()
 				ev3.button_index = MOUSE_BUTTON_LEFT
 				ev3.pressed = true
-				ev3.position = lv._off + rq.get_center() * lv._scale
+				ev3.position = lv._design_to_screen(rq.get_center())
 				lv._gui_input(ev3)
 				hit_q = true
 		if not hit_q or str(lv._sel_quest) != "glow":
@@ -841,7 +841,7 @@ func _t_parchment_inventory() -> void:
 			var ev4 := InputEventMouseButton.new()
 			ev4.button_index = MOUSE_BUTTON_LEFT
 			ev4.pressed = true
-			ev4.position = mpv._off + forest_pos * mpv._scale
+			ev4.position = mpv._design_to_screen(forest_pos)
 			mpv._gui_input(ev4)
 			await _frames(3)
 			if world.area_id != "forest" or menu.is_open():
