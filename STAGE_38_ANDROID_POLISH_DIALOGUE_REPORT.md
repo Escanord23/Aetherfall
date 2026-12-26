@@ -85,8 +85,8 @@ I looked at these images. The dialogue panel, portraits, choices, banners and en
 
 `godot/build/Aetherfall.apk`
 - Package: `com.aetherfall.game`, versionName 2.0.0, versionCode 1.
-- Size: 82,774,463 bytes (about 78.9 MiB).
-- SHA-256: `8c56266ca2a30c3eef7ec2670d537869c27aac2836d3cfd739063517510226fe`.
+- Size: 82,770,367 bytes (about 78.9 MiB).
+- SHA-256: `adaeec2f3e23687867bcf43809b225d39c60be8a3294560f7f1585a1ff4aca24`.
 - `apksigner verify --verbose`: Verifies. v1 true, v2 true, v3 true, v3.1 false, v4 false.
 
 ## 10. Not done in this stage
