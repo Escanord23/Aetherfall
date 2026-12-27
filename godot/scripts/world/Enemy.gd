@@ -307,6 +307,12 @@ func step(delta_ms: float) -> void:
 		face_x = -1 if cos(aim) < 0 else 1
 	sprite.flip_h = face_x < 0
 	move_and_slide()
+	# Stage 39: enemies share the world boundary with Ayla, so knockback, lunges and
+	# dashes can never push them out of the area.
+	var pb: Rect2 = world.play_bounds
+	var bm: float = min(float(r), 32.0) + 2.0
+	position.x = clamp(position.x, pb.position.x + bm, pb.end.x - bm)
+	position.y = clamp(position.y, pb.position.y + bm, pb.end.y - bm)
 
 func _normal_step(delta_ms: float, t: float) -> void:
 	var T: Dictionary = Data.types[type]

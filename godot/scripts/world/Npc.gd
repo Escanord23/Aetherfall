@@ -214,6 +214,10 @@ func step(delta_ms: float) -> void:
 		flip = vt.x < 0.0
 	velocity = vt
 	move_and_slide()
+	# Stage 39: villagers stay inside the area like Ayla (and slide along its objects).
+	var pb: Rect2 = world.play_bounds
+	position.x = clamp(position.x, pb.position.x + 20.0, pb.end.x - 20.0)
+	position.y = clamp(position.y, pb.position.y + 30.0, pb.end.y - 30.0)
 	# visuals
 	var ts: float = t / 1000.0
 	var bob := 0.0
