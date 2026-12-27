@@ -521,6 +521,8 @@ const SORT_Z := 500
 func _sort_z(bottom_y: float) -> int:
 	return SORT_Z + int(bottom_y - 15.0)
 
+# Shared by scenery, chests, pickups, glints, vines, sealstones and door markers:
+# each one gets a wrapper at its foot line so Ayla sorts against it the same way.
 func _add_sorted_sprite(key: String, x: float, y: float) -> Sprite2D:
 	var t := Data.tex(key)
 	if t == null:
@@ -658,10 +660,10 @@ func _build_area() -> void:
 	for l in area.get("leaves", []):
 		if State.data["taken"].has(l[0]):
 			continue
-		var sp := _add_sprite(ents, "leaf", float(l[1]), float(l[2]))
+		var sp := _add_sorted_sprite("leaf", float(l[1]), float(l[2]))
 		if sp != null:
 			sp.set_meta("bob", true)
-			_bob(sp, float(l[2]))
+			_bob(sp)
 		pois.append({"kind": "item", "id": str(l[0]), "item": "glowleaf", "x": float(l[1]), "y": float(l[2]), "sprite": sp, "auto": 20.0})
 	# vines / grotto chest
 	if area.has("vines"):
@@ -669,25 +671,25 @@ func _build_area() -> void:
 		var vy := float(area["vines"][1])
 		if not State.data["flags"].get("grotto", false):
 			if State.data["flags"].get("vines", false):
-				var ch := _add_sprite(ents, "chest", vx, vy)
+				var ch := _add_sorted_sprite("chest", vx, vy)
 				pois.append({"kind": "grotto", "x": vx, "y": vy, "sprite": ch, "label": "Open the hidden chest"})
 			else:
-				var vs := _add_sprite(ents, "vines", vx, vy)
+				var vs := _add_sorted_sprite("vines", vx, vy)
 				pois.append({"kind": "vines", "x": vx, "y": vy, "sprite": vs, "label": "Tangled vines"})
 	# pickups (Tide Pearls / Emberstones)
 	for l in area.get("pickups", []):
 		if State.data["taken"].has(l[0]):
 			continue
 		var pkey := "pearl" if str(l[1]) == "tidepearl" else "ember_stone"
-		var ps := _add_sprite(ents, pkey, float(l[2]), float(l[3]))
+		var ps := _add_sorted_sprite(pkey, float(l[2]), float(l[3]))
 		if ps != null:
-			_bob(ps, float(l[3]))
+			_bob(ps)
 		pois.append({"kind": "item", "id": str(l[0]), "item": str(l[1]), "x": float(l[2]), "y": float(l[3]), "sprite": ps, "auto": 20.0})
 	# chests
 	for c in area.get("chests", []):
 		if State.data["opened"].get(str(c["id"]), false):
 			continue
-		var cs := _add_sprite(ents, "chest", float(c["x"]), float(c["y"]))
+		var cs := _add_sorted_sprite("chest", float(c["x"]), float(c["y"]))
 		if cs != null:
 			if c.has("lock"):
 				cs.modulate = Color(0.42, 0.42, 0.55)
@@ -706,22 +708,24 @@ func _build_area() -> void:
 	# stage 16 finds (hidden collectibles)
 	_build_s16_pois()
 
-func _bob(sp: Sprite2D, base_y: float) -> void:
+func _bob(sp: Sprite2D) -> void:
+	# Bob around the sprite's rest position inside its sort wrapper.
+	var rest := sp.position.y
 	var tw := sp.create_tween().set_loops()
-	tw.tween_property(sp, "position:y", base_y - 3.0, 0.7).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(sp, "position:y", base_y, 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sp, "position:y", rest - 3.0, 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sp, "position:y", rest, 0.7).set_trans(Tween.TRANS_SINE)
 
 func _build_s18_pois() -> void:
 	var sd = Data.seals.get(area_id, null)
 	if sd != null:
-		var seal_sprite := _add_sprite(ents, "s18_sealstone", float(sd["x"]), float(sd["y"]) - 6.0)
+		var seal_sprite := _add_sorted_sprite("s18_sealstone", float(sd["x"]), float(sd["y"]) - 6.0)
 		if seal_sprite != null:
 			seal_sprite.modulate = Color(1, 1, 1, 0.35 if State.data["flags"].get("s18_seal_" + str(sd["id"]), false) else 1.0)
 		pois.append({"kind": "seal", "def": sd, "x": float(sd["x"]), "y": float(sd["y"]), "sprite": seal_sprite, "label": str(sd["label"])})
 	for fd in Data.finds.get(area_id, []):
 		if State.data["flags"].get("s18_f_" + str(fd["id"]), false):
 			continue
-		var fs := _add_sprite(ents, "s16_glint", float(fd["x"]), float(fd["y"]))
+		var fs := _add_sorted_sprite("s16_glint", float(fd["x"]), float(fd["y"]))
 		if fs != null:
 			fs.modulate.a = 0.25
 		pois.append({"kind": "find", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "shown": false, "label": str(fd["label"])})
@@ -782,7 +786,7 @@ func _build_s16_pois() -> void:
 	for fd in Data.finds16.get(area_id, []):
 		if State.data["flags"].get("s16_" + str(fd["id"]), false):
 			continue
-		var fs := _add_sprite(ents, "s16_glint", float(fd["x"]), float(fd["y"]))
+		var fs := _add_sorted_sprite("s16_glint", float(fd["x"]), float(fd["y"]))
 		if fs != null:
 			fs.modulate.a = 0.14
 		pois.append({"kind": "find16", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "shown": false, "label": str(fd["label"])})
@@ -946,7 +950,7 @@ func _build_dressing() -> void:
 		if area_id == "village" and Data.areas.get(str(d["to"]), {}).has("walls"):
 			continue
 		var marker_y := _interior_exit_y() if _is_interior_exit(d) else float(d["y"]) - 6.0
-		_add_sprite(ents, str(d["door_tex"]), float(d["x"]), marker_y)
+		_add_sorted_sprite(str(d["door_tex"]), float(d["x"]), marker_y)
 	if area_id == "lantern_rest":
 		var hg := _add_sprite(fx_layer, "lf_glow", 320, 112)
 		if hg != null:
@@ -1981,7 +1985,7 @@ func interact(o: Dictionary) -> void:
 					o["sprite"].queue_free()
 				o["gone"] = true
 				pois.erase(o)
-				var ch := _add_sprite(ents, "chest", float(o["x"]), float(o["y"]))
+				var ch := _add_sorted_sprite("chest", float(o["x"]), float(o["y"]))
 				var np := {"kind": "grotto", "x": o["x"], "y": o["y"], "sprite": ch, "label": "Open the hidden chest"}
 				pois.append(np)
 				near = np

@@ -185,7 +185,10 @@ func _t_houses() -> void:
 	# interiors have their door marker and label built by the world
 	var has_door_tex := false
 	for c in world.ents.get_children():
+		# Stage 39: door markers sit inside a foot-line sort wrapper.
 		if c is Sprite2D and c.texture == Data.tex("door_wood"):
+			has_door_tex = true
+		elif c.get_child_count() == 1 and c.get_child(0) is Sprite2D and c.get_child(0).texture == Data.tex("door_wood"):
 			has_door_tex = true
 	ok(has_door_tex, "houses: the interior exit is marked with a door sprite on the bottom wall")
 	ok(not near_exit and world.area_id == "tobin_shop", "houses: standing near the exit does not loop the player back", world.area_id)

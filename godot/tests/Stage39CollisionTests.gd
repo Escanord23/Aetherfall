@@ -272,6 +272,7 @@ func _run_all() -> void:
 	await _t_enemy_and_npc()
 	await _t_diagonal()
 	await _t_sort_order()
+	await _t_object_sort()
 	await _t_layouts()
 
 # ------------------------------------------------------------------ 1 every area
@@ -963,6 +964,79 @@ func _t_sort_order() -> void:
 	await _frames(1)
 	var front_z: int = player.z_index
 	ok(behind_z < tree_z and front_z > tree_z, "sort: Ayla behind the canopy draws behind the tree; below the trunk she draws in front", "behind=%d tree=%d front=%d tree@%s" % [behind_z, tree_z, front_z, str(tp)])
+
+# ------------------------------------------------------------------ 9c object sort
+func _poi_sprite(kind: String, id_key: String = "", id_val: String = "") -> Array:
+	for o: Dictionary in world.pois:
+		if str(o.get("kind", "")) != kind:
+			continue
+		if id_key != "" and str(o.get(id_key, "")) != id_val:
+			continue
+		var sp = o.get("sprite")
+		if sp != null and is_instance_valid(sp):
+			return [o, sp]
+	return []
+
+func _t_object_sort() -> void:
+	print("\n-- draw order (chests, pickups, glints, door markers) --")
+	# Every interactive sprite must use the same foot-line key as the scenery:
+	# it sits in a wrapper whose z is SORT_Z plus its foot line.
+	var bad := ""
+	var checked := 0
+	for aid in ["village", "forest", "ruins", "caves", "tobin_shop", "veilgate"]:
+		await _fresh(aid)
+		for o: Dictionary in world.pois:
+			var sp = o.get("sprite")
+			if sp == null or not is_instance_valid(sp):
+				continue
+			var wrap = sp.get_parent()
+			if wrap == null or wrap == world.ents:
+				bad += "%s:%s:no-wrap " % [aid, str(o.get("kind", ""))]
+				continue
+			var want: int = 500 + int(wrap.position.y)
+			if wrap.z_index != want or wrap.z_index <= 500 or sp.z_index != 0:
+				bad += "%s:%s:z=%d want=%d " % [aid, str(o.get("kind", "")), wrap.z_index, want]
+			checked += 1
+	ok(bad == "" and checked >= 12, "sort: chests, pickups, glints and the vines use a foot-line wrapper key", "checked=%d %s" % [checked, bad])
+	# Ayla above an object draws behind it; below it she draws in front.
+	# Village chest v1, ruins pearl p1 and the ruins Veil Gate arch door marker.
+	await _fresh("village")
+	var ch := _poi_sprite("chest2")
+	if ch.size() == 2:
+		var cx: float = float(ch[0]["x"])
+		var cw = ch[1].get_parent()
+		await _place(cx, cw.position.y - 12.0)
+		var cz: int = cw.z_index
+		var c_behind: bool = player.z_index < cz
+		await _place(cx, cw.position.y + 12.0)
+		ok(c_behind and player.z_index > cz, "sort: Ayla behind a chest draws behind it; below it she draws in front", "chest@%.1f pz=%d cz=%d" % [cw.position.y, player.z_index, cz])
+	else:
+		ok(false, "sort: Ayla behind a chest draws behind it; below it she draws in front", "no village chest")
+	await _fresh("ruins")
+	var pk := _poi_sprite("item", "item", "tidepearl")
+	if pk.size() == 2:
+		var px: float = float(pk[0]["x"]) + 40.0
+		var pw = pk[1].get_parent()
+		await _place(px, pw.position.y - 12.0)
+		var pz: int = pw.z_index
+		var p_behind: bool = player.z_index < pz and not bool(pk[0].get("gone", false))
+		await _place(px, pw.position.y + 12.0)
+		ok(p_behind and not bool(pk[0].get("gone", false)) and player.z_index > pz, "sort: Ayla behind a pickup draws behind it; below it she draws in front", "pickup@%.1f pz=%d wz=%d gone=%s" % [pw.position.y, player.z_index, pz, str(pk[0].get("gone", false))])
+	else:
+		ok(false, "sort: Ayla behind a pickup draws behind it; below it she draws in front", "no ruins pickup")
+	var door_wrap = null
+	for c in world.ents.get_children():
+		if c.get_child_count() == 1 and c.get_child(0) is Sprite2D and c.get_child(0).texture != null and str(c.get_child(0).texture.resource_path).contains("door_arch"):
+			door_wrap = c
+			break
+	if door_wrap != null:
+		await _place(500.0, door_wrap.position.y - 12.0)
+		var dz: int = door_wrap.z_index
+		var d_behind: bool = player.z_index < dz
+		await _place(500.0, door_wrap.position.y + 12.0)
+		ok(d_behind and player.z_index > dz, "sort: Ayla above the gate arch draws behind the door marker; below it she draws in front", "door@%.1f pz=%d dz=%d" % [door_wrap.position.y, player.z_index, dz])
+	else:
+		ok(false, "sort: Ayla above the gate arch draws behind the door marker; below it she draws in front", "no arch door sprite")
 
 # ------------------------------------------------------------------ 10 layouts
 func _t_layouts() -> void:

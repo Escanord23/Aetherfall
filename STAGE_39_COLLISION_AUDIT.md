@@ -36,6 +36,18 @@ signs, lamps, gardens, fence, bell, dummies, rack, forest log and ruins
 braziers now use `_add_sorted_sprite`; leaves, pickups, chests and glints stay
 on the plain sprite path.
 
+Follow-up fix (draw order of interactive sprites): chests (plain, locked,
+hidden and the grotto chest), pickups (Tide Pearl, Emberstone), Glowleaves,
+glints (stage 16 and stage 18 finds), vines, sealstones and door markers
+(`door_wood` interior exits, `door_arch` gate arches) were still added as plain
+sprites to `ents`, so their z stayed at 0 and they always drew behind Ayla.
+They now use the same `_add_sorted_sprite` wrapper as the scenery. The sprite
+keeps its art position; the wrapper sits at the sprite bottom minus 15 px and
+carries `z_index = 500 + int(foot line)`. The bob tween moves the sprite inside
+its wrapper, so the sort key stays fixed. Ayla above an object now draws
+behind it, and below it she draws in front. No other sprite is added directly
+to `ents` with the old path.
+
 ## Collision layers and masks
 
 | Part | Layer | Mask | Shape | Note |
@@ -108,7 +120,7 @@ was changed.
 
 ## Automated tests
 
-`godot/tests/Stage39CollisionTests.gd` / `.tscn` — **98 checks, 0 failed**:
+`godot/tests/Stage39CollisionTests.gd` / `.tscn` — **102 checks, 0 failed**:
 
 | Group | Coverage |
 | --- | --- |
@@ -123,6 +135,7 @@ was changed.
 | NPC collision | Ayla blocked by a villager from left, right, front and back (no overlap, gap ≥ 6.8 px); diagonal slide around a villager; villager walking at a house wall never enters it; chasing enemy stops at a villager. |
 | Enemy obstacles | Enemy chasing across a house and across the pond never enters those solids. |
 | Draw order | Player z = 500 + y; `ents.y_sort_enabled`; behind-roof and behind-canopy draw behind the house/tree; front of the house draws in front. |
+| Object draw order | Every chest, pickup, glint, leaf, vine and sealstone sprite in village, forest, ruins, caves, shop and veilgate sits in a wrapper with z = 500 + foot line (12 or more sprites checked); Ayla placed above/below a village chest, a ruins pearl and the ruins gate arch door marker draws behind it above and in front of it below. |
 | Diagonal and layouts | House corner slide; fence-end pass; interior corner; landscape (1280x720) and portrait (720x1280) walls, trunks, interior walls, doors, temple arch. |
 
 NPCs are parked far away in generic walk tests so they do not block test
@@ -132,7 +145,7 @@ lanes; the all-area inventory/flood pass keeps them in place.
 
 | Suite | Result |
 | --- | --- |
-| Stage 39 collision | 98 passed, 0 failed |
+| Stage 39 collision | 102 passed, 0 failed |
 | Stage 22 core | 270 passed, 0 failed |
 | Stage 23 gear | 51 passed, 0 failed |
 | Stage 24 shop/potions | 47 passed, 0 failed |
@@ -148,9 +161,9 @@ lanes; the all-area inventory/flood pass keeps them in place.
 - File: `godot/build/Aetherfall.apk`
 - Package: `com.aetherfall.game`, version `2.0.0`, version code `1`
 - Size: 82,770,367 bytes (about 78.9 MiB)
-- SHA-256: `8603b1a61831ab8ff6b5513f9e5a4d678eee6b37431d0e1edd02ebbfa7537c27`
+- SHA-256: `1dee9fc338eba96130e785ff761d247a08ccfa9efcad702e88bcd34696eab936`
 - `apksigner verify --verbose`: Verifies; v1 true, v2 true, v3 true, v3.1 false
-- Rebuilt after the final test pass.
+- Rebuilt after the draw-order follow-up and the final test pass.
 
 ## Remaining issues
 
@@ -160,7 +173,10 @@ lanes; the all-area inventory/flood pass keeps them in place.
 2. **No screenshots.** This pass was checked with headless tests only; the new
    draw order and footprints have not been viewed rendered. Check: Ayla behind
    a house roof, behind a tree canopy, in front of a door, next to the stall
-   posts and the well; walk into them diagonally.
+   posts and the well; walk into them diagonally. Also check Ayla passing a
+   chest, a pearl, a glint and the gate arch: behind them above, in front
+   below. The exit door marker of each interior now sorts by its foot line, so
+   Ayla draws behind it when she stands at the bottom doorway.
 3. **Doorway slot.** The house doorway is a 20 px slot over the door trigger
    (Ayla's body is 14 px wide, so 2.6 px clearance per side with the 0.4 px test
    shrink). A player who approaches the door at an angle may slide along the
