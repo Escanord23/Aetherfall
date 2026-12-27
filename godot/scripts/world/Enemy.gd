@@ -129,7 +129,7 @@ func setup(w, t: String, e: String, px: float, py: float, wave_n: int = 0, is_el
 
 func _setup_nodes() -> void:
 	collision_layer = 4
-	collision_mask = 2
+	collision_mask = 2 | 8
 	var cs := CollisionShape2D.new()
 	var shape := CircleShape2D.new()
 	shape.radius = min(r, 32.0)
@@ -313,6 +313,7 @@ func step(delta_ms: float) -> void:
 	var bm: float = min(float(r), 32.0) + 2.0
 	position.x = clamp(position.x, pb.position.x + bm, pb.end.x - bm)
 	position.y = clamp(position.y, pb.position.y + bm, pb.end.y - bm)
+	z_index = 500 + int(clamp(position.y, -3900.0, 3500.0))
 
 func _normal_step(delta_ms: float, t: float) -> void:
 	var T: Dictionary = Data.types[type]

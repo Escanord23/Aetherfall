@@ -466,24 +466,24 @@ func _add_static_circle(x: float, y: float, r: float, meta: Dictionary = {}) -> 
 # [shape, a, b, y offset]: rect uses a=width b=height; circle uses a=radius.
 # Shapes follow the visible base of each sprite, never the full art bounds.
 const PROP_SOLID := {
-	"pillar": ["rect", 14.0, 14.0, 22.0], "rock": ["circle", 12.0, 0.0, 2.0],
+	"pillar": ["rect", 16.0, 14.0, 17.0], "rock": ["circle", 12.0, 0.0, 2.0],
 	# Stage 24 interior furniture
-	"s16_rack": ["rect", 30.0, 14.0, 4.0], "s16_bench": ["rect", 26.0, 12.0, 4.0], "s16_planter": ["rect", 24.0, 12.0, 4.0],
-	"s16_brazier": ["circle", 9.0, 0.0, 8.0], "s18_barrel": ["circle", 8.0, 0.0, 4.0], "s18_crate": ["rect", 22.0, 16.0, 4.0], "s18_basket": ["circle", 7.0, 0.0, 3.0],
+	"s16_rack": ["rect", 34.0, 12.0, 12.0], "s16_bench": ["rect", 26.0, 12.0, 4.0], "s16_planter": ["rect", 24.0, 12.0, 4.0],
+	"s16_brazier": ["circle", 8.0, 0.0, 14.0], "s18_barrel": ["circle", 8.0, 0.0, 5.0], "s18_crate": ["rect", 22.0, 16.0, 4.0], "s18_basket": ["circle", 6.0, 0.0, 1.0],
 	# Stage 25 Veil Gate and temple props
-	"s16_menhir": ["rect", 24.0, 16.0, 0.0], "s16_gatepost": ["rect", 12.0, 14.0, 0.0],
-	# Stage 29 interior furniture and decoration
-	"in_bookshelf": ["rect", 54.0, 26.0, 28.0], "in_potionshelf": ["rect", 54.0, 26.0, 28.0],
-	"in_bed_red": ["rect", 50.0, 34.0, 24.0], "in_bed_green": ["rect", 50.0, 34.0, 24.0],
-	"in_fireplace": ["rect", 96.0, 24.0, 32.0], "in_hearth_cottage": ["rect", 76.0, 22.0, 28.0],
-	"in_counter_shop": ["rect", 168.0, 28.0, 12.0], "in_ledger_desk": ["rect", 50.0, 18.0, 10.0],
-	"in_rack": ["rect", 38.0, 14.0, 22.0], "in_sacks": ["rect", 32.0, 16.0, 8.0],
-	"in_table": ["rect", 38.0, 16.0, 10.0], "in_chair": ["rect", 16.0, 10.0, 9.0], "in_chair_teal": ["rect", 16.0, 10.0, 9.0],
-	"in_armchair": ["rect", 34.0, 16.0, 10.0], "in_armchair_red": ["rect", 34.0, 16.0, 10.0],
-	"in_wardrobe": ["rect", 54.0, 28.0, 28.0], "in_dresser": ["rect", 58.0, 18.0, 12.0],
-	"in_plant_fern": ["circle", 9.0, 0.0, 16.0], "in_plant_flowers": ["circle", 6.0, 0.0, 11.0],
-	"in_herb_rack": ["rect", 40.0, 14.0, 16.0], "in_clock": ["rect", 20.0, 10.0, 30.0],
-	"s16_mosslamp": ["circle", 6.0, 0.0, 16.0],
+	"s16_menhir": ["rect", 34.0, 18.0, 33.0], "s16_gatepost": ["rect", 12.0, 12.0, 15.0],
+	# Stage 29 interior furniture and decoration (base aligned to the art bottom)
+	"in_bookshelf": ["rect", 54.0, 26.0, 33.0], "in_potionshelf": ["rect", 54.0, 26.0, 33.0],
+	"in_bed_red": ["rect", 50.0, 34.0, 28.0], "in_bed_green": ["rect", 50.0, 34.0, 28.0],
+	"in_fireplace": ["rect", 96.0, 24.0, 34.0], "in_hearth_cottage": ["rect", 76.0, 22.0, 30.0],
+	"in_counter_shop": ["rect", 168.0, 28.0, 16.0], "in_ledger_desk": ["rect", 50.0, 18.0, 14.0],
+	"in_rack": ["rect", 38.0, 14.0, 29.0], "in_sacks": ["rect", 32.0, 16.0, 11.0],
+	"in_table": ["rect", 38.0, 16.0, 16.0], "in_chair": ["rect", 16.0, 10.0, 11.0], "in_chair_teal": ["rect", 16.0, 10.0, 11.0],
+	"in_armchair": ["rect", 34.0, 16.0, 13.0], "in_armchair_red": ["rect", 34.0, 16.0, 13.0],
+	"in_wardrobe": ["rect", 54.0, 28.0, 33.0], "in_dresser": ["rect", 58.0, 18.0, 15.0],
+	"in_plant_fern": ["circle", 9.0, 0.0, 19.0], "in_plant_flowers": ["circle", 6.0, 0.0, 12.0],
+	"in_herb_rack": ["rect", 40.0, 14.0, 22.0], "in_clock": ["rect", 20.0, 10.0, 32.0],
+	"s16_mosslamp": ["circle", 6.0, 0.0, 17.0],
 }
 
 func _add_prop_solid(key: String, x: float, y: float, kind: String = "prop") -> void:
@@ -510,6 +510,32 @@ func _solid_hit(pos: Vector2, radius: float) -> bool:
 			if Vector2(cx, cy).distance_to(pos) < radius:
 				return true
 	return false
+
+# Stage 39 correction: render order for world objects. Ayla and every solid
+# object are sorted by their foot line: the player uses position.y, an object
+# uses its sprite bottom minus 15 px (the player's foot offset in its body).
+# This lets Ayla pass behind a trunk or roof and still draw in front when she
+# stands below it. SORT_Z keeps the keys above the ground/deco layers.
+const SORT_Z := 500
+
+func _sort_z(bottom_y: float) -> int:
+	return SORT_Z + int(bottom_y - 15.0)
+
+func _add_sorted_sprite(key: String, x: float, y: float) -> Sprite2D:
+	var t := Data.tex(key)
+	if t == null:
+		return null
+	var half := t.get_height() * 0.5
+	var base_y := y + half
+	var wrap := Node2D.new()
+	wrap.position = Vector2(x, base_y - 15.0)
+	wrap.z_index = _sort_z(base_y)
+	ents.add_child(wrap)
+	var s := Sprite2D.new()
+	s.texture = t
+	s.position = Vector2(0.0, -(half - 15.0))
+	wrap.add_child(s)
+	return s
 
 func _add_sprite(layer: Node, key: String, x: float, y: float, offset_centered: bool = true) -> Sprite2D:
 	var t := Data.tex(key)
@@ -550,12 +576,8 @@ func _build_area() -> void:
 		if bad or _in_rects(x, y, blocked):
 			continue
 		tree_points.append(Vector2(x, y))
-		var t := Data.tex("tree")
-		if t != null:
-			var ts := Sprite2D.new()
-			ts.texture = t
-			ts.position = Vector2(x, y)
-			ents.add_child(ts)
+		var ts := _add_sorted_sprite("tree", x, y)
+		if ts != null:
 			# Stage 39: a circle on the trunk base, not a box around the canopy.
 			# Ayla can walk behind the canopy above the trunk.
 			_add_static_circle(x, y + 16.0, 7.0, {"kind": "tree"})
@@ -567,17 +589,19 @@ func _build_area() -> void:
 	for h in area.get("houses", []):
 		var hx := float(h[0])
 		var hy := float(h[1])
-		_add_sprite(ents, hsel[hi % 3], hx, hy)
+		_add_sorted_sprite(hsel[hi % 3], hx, hy)
 		hi += 1
-		# Stage 39: the house walls, not the roof. 78x28 covers the lower wall band
-		# (sprite is 96x78, bottom edge at hy+39), so the door step stays reachable
-		# and Ayla can pass behind the roof line above the walls.
-		_add_static_rect(hx, hy + 24.0, 78.0, 28.0, {"kind": "house"})
+		# Stage 39 correction: the whole house is solid (roof, walls, chimney).
+		# The 96x78 sprite spans x hx±48, y hy-39..hy+39. Three boxes leave only a
+		# 20 px doorway slot at the front centre, wide enough for Ayla's 14 px body.
+		_add_static_rect(hx, hy - 8.0, 92.0, 56.0, {"kind": "house"})
+		_add_static_rect(hx - 28.0, hy + 28.0, 36.0, 22.0, {"kind": "house"})
+		_add_static_rect(hx + 28.0, hy + 28.0, 36.0, 22.0, {"kind": "house"})
 	# props
 	for q in area.get("props", []):
 		var px := float(q[1])
 		var py := float(q[2])
-		_add_sprite(ents, str(q[0]), px, py)
+		_add_sorted_sprite(str(q[0]), px, py)
 		_add_prop_solid(str(q[0]), px, py)
 	# random deco (flowers, mushrooms, puddles, lava)
 	for dc in area.get("deco", []):
@@ -607,10 +631,10 @@ func _build_area() -> void:
 	if area.has("shrine"):
 		var sx := float(area["shrine"][0])
 		var sy := float(area["shrine"][1])
-		_add_sprite(ents, "shrine", sx, sy)
+		_add_sorted_sprite("shrine", sx, sy)
 		if Data.tex("s16_shrine") != null:
 			var acc := {"village": 0x9fe8ff, "forest": 0xa8f0c0, "ruins": 0x8fdcff, "caves": 0xffb36a}
-			var sh2 := _add_sprite(ents, "s16_shrine", sx, sy - 2.0)
+			var sh2 := _add_sorted_sprite("s16_shrine", sx, sy - 2.0)
 			if sh2 != null:
 				sh2.modulate = Color(1, 1, 1, 0.0)
 			var glow := _add_sprite(fx_layer, "lf_glow", sx, sy - 14.0)
@@ -619,7 +643,7 @@ func _build_area() -> void:
 				glow.scale = Vector2(0.9, 0.9)
 		if area_id != "yard":
 			var tkey := "s18_plaque"
-			var tb := _add_sprite(ents, tkey, sx + 34.0, sy + 14.0)
+			var tb := _add_sorted_sprite(tkey, sx + 34.0, sy + 14.0)
 			if tb != null:
 				tb.z_index = 0
 			pois.append({"kind": "tablet", "x": sx + 34.0, "y": sy + 20.0, "label": "Read the shrine tablet", "title": str(Data.plaques.get(area_id, {}).get("title", "Shrine Tablet"))})
@@ -628,7 +652,7 @@ func _build_area() -> void:
 	for sg in area.get("signs", []):
 		var sx2 := float(sg["x"])
 		var sy2 := float(sg["y"])
-		_add_sprite(ents, str(sg.get("tex", "board")), sx2, sy2)
+		_add_sorted_sprite(str(sg.get("tex", "board")), sx2, sy2)
 		pois.append({"kind": "sign", "x": sx2, "y": sy2 + 12.0, "title": str(sg["label"]), "lines": sg["lines"], "label": "Read: " + str(sg["label"])})
 	# leaves (Glowleaves)
 	for l in area.get("leaves", []):
@@ -771,20 +795,21 @@ func _build_dressing() -> void:
 	var fl: Dictionary = State.data["flags"]
 	if area_id == "village":
 		_add_sprite(deco_layer, "af_plaza", 120, 300)
-		var well := _add_sprite(ents, "af_well", 62, 262)
-		if well != null:
-			well.position = Vector2(62, 250)
-		_add_static_circle(62, 264, 18, {"kind": "well"})
+		_add_sorted_sprite("af_well", 62, 250)
+		# Stage 39 correction: roof, frame and stone base of the well are all solid
+		# (the 56x64 sprite spans x 34..90, y 218..282).
+		_add_static_rect(62, 251, 52, 62, {"kind": "well"})
 		pois.append({"kind": "aetherwell", "x": 62.0, "y": 287.0, "label": "Aether Well: make a wish" if Timeline.get_choice("well_wish") == "" else ("Aether Well: make an offering (10 gold)" if fl.get("wellBlessing", false) else "Aether Well: make a wish")})
 		# Stage 39: the pond is deep water. Three overlapping circles fill the oval
 		# water surface (about 124x66 inside the 150x92 sprite) and leave the bank walkable.
 		_add_sprite(deco_layer, "af_pond", 640, 410)
 		for cx in [611.0, 640.0, 669.0]:
 			_add_static_circle(cx, 412.0, 33.0, {"kind": "water"})
-		_add_sprite(ents, "af_stall", 520, 190)
-		_add_static_rect(520, 208, 72, 26, {"kind": "stall"})
+		_add_sorted_sprite("af_stall", 520, 190)
+		# Stage 39 correction: counter, roof and posts block as one body (78x64 art).
+		_add_static_rect(520, 190, 74, 62, {"kind": "stall"})
 		for lp in [[332, 232], [726, 232], [280, 360], [560, 360]]:
-			_add_sprite(ents, "af_lamp", float(lp[0]), float(lp[1]))
+			_add_sorted_sprite("af_lamp", float(lp[0]), float(lp[1]))
 			_add_static_circle(float(lp[0]), float(lp[1]) + 17.0, 5.0, {"kind": "lamp"})
 		# lantern string beads above the central path
 		for i in 9:
@@ -796,16 +821,14 @@ func _build_dressing() -> void:
 				bead.scale = Vector2(1.7, 1.7)
 				bead.modulate = Data.color_of([0xffd27a, 0xff9a7a, 0x9fe8ff, 0xffe6a8][i % 4], 0.92)
 		# Stage 18 dressing: gardens, market clutter, blossoms, petals
-		var g1 := _add_sprite(ents, "s18_garden_g" if fl.get("boss1", false) else "s18_garden", 268, 472)
-		if g1 != null:
-			g1.offset = Vector2(0, -22)
-		_add_static_rect(268, 476, 64, 24, {"kind": "garden"})
-		var g2 := _add_sprite(ents, "s18_herb_g" if fl.get("boss1", false) else "s18_herb", 716, 118)
-		if g2 != null:
-			g2.offset = Vector2(0, -22)
-		_add_static_rect(716, 122, 64, 24, {"kind": "garden"})
+		# Garden beds: the art was drawn 22 px above the data point; the bed itself
+		# spans 72x44, so the collider follows the visible bed, not the data point.
+		_add_sorted_sprite("s18_garden_g" if fl.get("boss1", false) else "s18_garden", 268, 450)
+		_add_static_rect(268, 457, 66, 30, {"kind": "garden"})
+		_add_sorted_sprite("s18_herb_g" if fl.get("boss1", false) else "s18_herb", 716, 96)
+		_add_static_rect(716, 103, 66, 30, {"kind": "garden"})
 		for q in [["s18_barrel", 492, 224], ["s18_crate", 548, 232], ["s18_basket", 506, 214], ["s18_basket", 552, 216]]:
-			_add_sprite(ents, q[0], float(q[1]), float(q[2]))
+			_add_sorted_sprite(q[0], float(q[1]), float(q[2]))
 			_add_prop_solid(str(q[0]), float(q[1]), float(q[2]))
 		if fl.get("boss1", false):
 			for bp in [[220, 440], [640, 300], [330, 110]]:
@@ -829,13 +852,13 @@ func _build_dressing() -> void:
 				if sb2 != null:
 					sb2.modulate = Color(1, 0.85, 0.5, 0.8)
 	elif area_id == "yard":
-		_add_sprite(ents, "s16_fence", 400, 60)
-		_add_static_rect(400, 62, 64, 10, {"kind": "fence"})
-		_add_sprite(ents, "s18_bell", 470, 98)
-		_add_static_circle(470, 103, 6.0, {"kind": "bell"})
+		_add_sorted_sprite("s16_fence", 400, 60)
+		_add_static_rect(400, 61, 64, 12, {"kind": "fence"})
+		_add_sorted_sprite("s18_bell", 470, 98)
+		_add_static_circle(470, 111, 6.0, {"kind": "bell"})
 		for dp in [[300, 250], [500, 250], [300, 380]]:
-			_add_sprite(ents, "s16_dummy", float(dp[0]), float(dp[1]))
-			_add_static_rect(float(dp[0]), float(dp[1]) + 18.0, 16, 12, {"kind": "dummy"})
+			_add_sorted_sprite("s16_dummy", float(dp[0]), float(dp[1]))
+			_add_static_rect(float(dp[0]), float(dp[1]) + 20.0, 20, 12, {"kind": "dummy"})
 		for i in 6:
 			var pen := _add_sprite(deco_layer, "s20_bunting", 220.0 + i * 72.0, 44.0)
 			if pen != null:
@@ -851,11 +874,11 @@ func _build_dressing() -> void:
 				var pn2 := _add_sprite(deco_layer, "s20_bunting", float(pp[0]), float(pp[1]))
 				if pn2 != null:
 					pn2.modulate = Color(0.72, 0.29, 0.24)
-		_add_sprite(ents, "s16_rack", 350, 300)
+		_add_sorted_sprite("s16_rack", 350, 300)
 		_add_prop_solid("s16_rack", 350, 300)
 	elif area_id == "forest":
-		_add_sprite(deco_layer, "s16_fallenlog", 770, 655)
-		_add_static_rect(770, 657, 76, 20, {"kind": "log"})
+		_add_sorted_sprite("s16_fallenlog", 770, 655)
+		_add_static_rect(770, 660, 76, 22, {"kind": "log"})
 		_add_sprite(deco_layer, "s16_glowshroom", 360, 455)
 		_add_sprite(deco_layer, "s16_glowshroom", 880, 610)
 		if fl.get("boss1", false):
@@ -871,7 +894,7 @@ func _build_dressing() -> void:
 		# Stage 39: both ruin pools are deep water (the sprite water is about 50x20).
 		for pc2 in [[727.0, 126.0], [753.0, 126.0], [277.0, 556.0], [303.0, 556.0]]:
 			_add_static_circle(float(pc2[0]), float(pc2[1]), 11.0, {"kind": "water"})
-		_add_sprite(deco_layer, "s16_brazier", 560, 96)
+		_add_sorted_sprite("s16_brazier", 560, 96)
 		_add_prop_solid("s16_brazier", 560, 96)
 		for pp in [[300, 150], [380, 150], [620, 150], [700, 150], [250, 520], [760, 500], [500, 440]]:
 			_add_sprite(deco_layer, "s16_ruinspire", float(pp[0]), float(pp[1]) - 14.0)

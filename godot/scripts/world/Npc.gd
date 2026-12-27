@@ -56,12 +56,15 @@ func setup(w, id: String, px: float, py: float, nm: String) -> void:
 	if rt != null and rt.has("spot"):
 		spot = Vector2(rt["spot"][0], rt["spot"][1])
 	collision_layer = 8
-	collision_mask = 2
+	# Stage 39 correction: villagers collide with walls, Ayla and enemies.
+	collision_mask = 2 | 1 | 4
 	var cs := CollisionShape2D.new()
 	var shape := CircleShape2D.new()
-	shape.radius = 6.0
+	# The 32x40 art has its feet at position.y + 3 (sprite offset -foot); the
+	# collider sits on those feet, not 12 px below them.
+	shape.radius = 7.0
 	cs.shape = shape
-	cs.position = Vector2(0, 12)
+	cs.position = Vector2.ZERO
 	add_child(cs)
 	shadow = Sprite2D.new()
 	shadow.texture = Data.tex("lf_soft")
@@ -218,6 +221,7 @@ func step(delta_ms: float) -> void:
 	var pb: Rect2 = world.play_bounds
 	position.x = clamp(position.x, pb.position.x + 20.0, pb.end.x - 20.0)
 	position.y = clamp(position.y, pb.position.y + 30.0, pb.end.y - 30.0)
+	z_index = 500 + int(clamp(position.y - 12.0, -3900.0, 3500.0))
 	# visuals
 	var ts: float = t / 1000.0
 	var bob := 0.0

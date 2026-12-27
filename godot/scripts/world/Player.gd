@@ -89,7 +89,7 @@ var _tex_cache_local: Dictionary = {}
 
 func _ready() -> void:
 	collision_layer = 1
-	collision_mask = 2 | 4
+	collision_mask = 2 | 4 | 8
 	var cs := CollisionShape2D.new()
 	var rs := RectangleShape2D.new()
 	rs.size = Vector2(14, 12)
@@ -270,7 +270,10 @@ func _now() -> float:
 	return world.now_ms
 
 func _sync_depth() -> void:
-	z_index = int(clamp(position.y, -4096.0, 4096.0))
+	# Stage 39 correction: sort with the world by Ayla's foot line. World sprites
+	# use the same 500 offset (see World._sort_z), so she draws behind trunks,
+	# roofs, stalls and wells while standing above them, and in front below them.
+	z_index = 500 + int(clamp(position.y, -3900.0, 3500.0))
 
 # ------------------------------------------------------------------ actions
 func try_jump() -> void:

@@ -57,7 +57,7 @@ func ok(cond: bool, name: String, detail: String = "") -> void:
 		fails.append(line)
 		print("FAIL  " + line)
 
-func _fresh(area: String = "village", sp = null, flags: bool = false, keep_foes: bool = false) -> void:
+func _fresh(area: String = "village", sp = null, flags: bool = false, keep_foes: bool = false, park_npcs: bool = true) -> void:
 	if menu.is_open():
 		menu.close()
 	if menu.dlg != null:
@@ -76,6 +76,16 @@ func _fresh(area: String = "village", sp = null, flags: bool = false, keep_foes:
 		# Walk tests need a quiet room: the area's own foes would knock Ayla away.
 		for e in world.enemies.duplicate():
 			world.remove_enemy(e)
+	if park_npcs:
+		# Walk tests need clear lanes: villagers also collide with Ayla now.
+		for n in world.npcs:
+			n.state = "idle"
+			n.position = Vector2(-600, -600)
+			n.home = Vector2(-600, -600)
+			n.spot = Vector2(-600, -600)
+			n.next_at = 1e15
+			n.routine_next = 1e15
+			n.look_at = 1e15
 	await _frames(2)
 	player = world.player
 	world.use_pressed = false
@@ -261,6 +271,7 @@ func _run_all() -> void:
 	await _t_boundaries()
 	await _t_enemy_and_npc()
 	await _t_diagonal()
+	await _t_sort_order()
 	await _t_layouts()
 
 # ------------------------------------------------------------------ 1 every area
@@ -274,7 +285,7 @@ func _t_all_areas() -> void:
 	var walk_ok := true
 	var walk_detail := ""
 	for aid: String in ids:
-		await _fresh(aid, null, false, true)
+		await _fresh(aid, null, false, true, false)
 		if world.solids.is_empty():
 			inv_ok = false
 			inv_detail += "%s:no-solids " % aid
@@ -306,7 +317,7 @@ func _t_all_areas() -> void:
 			if k == "tree" and (str(s["shape"]) != "circle" or float(s["r"]) > 8.0):
 				inv_ok = false
 				inv_detail += "%s:tree-shape " % aid
-			if k == "house" and (float(s["size"].x) > 82.0 or float(s["size"].y) > 32.0):
+			if k == "house" and (float(s["size"].x) > 92.0 or float(s["size"].y) > 56.0):
 				inv_ok = false
 				inv_detail += "%s:house-box " % aid
 			if k == "water" and (str(s["shape"]) != "circle" or float(s["r"]) > 34.0):
@@ -329,7 +340,7 @@ func _t_all_areas() -> void:
 				spawn_ok = false
 				spawn_detail += "%s:enemy-in-solid " % aid
 		for n in world.npcs:
-			if is_instance_valid(n) and world._solid_hit(n.position + Vector2(0, 12.0), 2.0):
+			if is_instance_valid(n) and world._solid_hit(n.position, 2.0):
 				spawn_ok = false
 				spawn_detail += "%s:npc-in-solid " % aid
 		# flood fill from the spawn: every door trigger and every interaction point is reachable
@@ -358,9 +369,25 @@ func _t_all_areas() -> void:
 
 	# per-area solid inventories match the scenery that was placed
 	await _fresh("village")
-	var v_ok: bool = _count("house") == 3 and _count("water") == 3 and _count("well") == 1 and _count("stall") == 1 and _count("garden") == 2 and _count("lamp") == 4
+	var v_ok: bool = _count("house") == 9 and _count("water") == 3 and _count("well") == 1 and _count("stall") == 1 and _count("garden") == 2 and _count("lamp") == 4
 	v_ok = v_ok and world.tree_points.size() >= 3 and _count("tree") == world.tree_points.size()
-	ok(v_ok, "village: 3 houses, pond water, well, stall, both gardens, 4 lamps and every tree are solid", "h=%d w=%d well=%d stall=%d garden=%d lamp=%d tree=%d" % [_count("house"), _count("water"), _count("well"), _count("stall"), _count("garden"), _count("lamp"), _count("tree")])
+	# each house: roof, upper wall and side walls are solid; only the front doorway slot is free
+	var hdoor_ok := true
+	var hd := ""
+	for h in world.area.get("houses", []):
+		var hx: float = float(h[0])
+		var hy: float = float(h[1])
+		if not _player_hits(Vector2(hx, hy - 30.0)):
+			hdoor_ok = false
+			hd += "roof "
+		if not _player_hits(Vector2(hx - 28.0, hy + 28.0)) or not _player_hits(Vector2(hx + 28.0, hy + 28.0)) or not _player_hits(Vector2(hx, hy + 10.0)):
+			hdoor_ok = false
+			hd += "wall "
+		if _player_hits(Vector2(hx, hy + 28.0)):
+			hdoor_ok = false
+			hd += "door-slot-blocked@%s " % str(h)
+	ok(v_ok, "village: 3 houses (roof, walls and side boxes), pond water, well, stall, both gardens, 4 lamps and every tree are solid", "h=%d w=%d well=%d stall=%d garden=%d lamp=%d tree=%d" % [_count("house"), _count("water"), _count("well"), _count("stall"), _count("garden"), _count("lamp"), _count("tree")])
+	ok(hdoor_ok, "village houses: roof, walls and chimney are solid; only the 20 px front doorway slot is free", hd)
 	await _fresh("forest")
 	ok(_count("log") == 1 and _count("tree") == world.tree_points.size() and world.tree_points.size() >= 15, "forest: fallen log and all tree trunks are solid", "log=%d tree=%d/%d" % [_count("log"), _count("tree"), world.tree_points.size()])
 	await _fresh("ruins")
@@ -389,24 +416,27 @@ func _t_all_areas() -> void:
 # ------------------------------------------------------------------ 2 walls and houses
 func _t_walls_and_houses() -> void:
 	print("\n-- walking into walls and buildings --")
-	# village house at (620, 130): solid walls x 581..659, y 140..168
-	await _fresh("village", [560, 150])
-	await _place(560, 150)
+	# village house at (620, 130): whole footprint solid (x 574..666, roof y 94..150,
+	# side walls y 147..169) with one 20 px doorway slot at x 610..630, y 147..169.
+	await _fresh("village", [540, 160])
+	var roof_solid: bool = _player_hits(Vector2(620, 110)) and _player_hits(Vector2(580, 100)) and _player_hits(Vector2(660, 100)) and _player_hits(Vector2(620, 145))
+	ok(roof_solid, "house: roof, chimney and upper walls are solid, so Ayla can no longer stand on the roof")
+	await _place(540, 160)
 	await _walk(Vector2(1, 0), 30)
 	var lx: float = player.position.x
-	ok(lx >= 564.0 and lx <= 576.0 and not _player_hits(player.position), "house: walking right into the left wall stops Ayla at the wall", "x=%.1f" % lx)
-	await _place(690, 150)
+	ok(lx >= 559.0 and lx <= 572.0 and not _player_hits(player.position), "house: walking right into the left wall stops Ayla at the wall", "x=%.1f" % lx)
+	await _place(700, 160)
 	await _walk(Vector2(-1, 0), 34)
 	var rx: float = player.position.x
-	ok(rx >= 664.0 and rx <= 676.0 and not _player_hits(player.position), "house: walking left into the right wall stops Ayla at the wall", "x=%.1f" % rx)
-	await _place(620, 105)
+	ok(rx >= 667.0 and rx <= 679.0 and not _player_hits(player.position), "house: walking left into the right wall stops Ayla at the wall", "x=%.1f" % rx)
+	await _place(620, 60)
 	await _walk(Vector2(0, 1), 30)
 	var ty: float = player.position.y
-	ok(ty >= 117.0 and ty <= 127.0 and not _player_hits(player.position), "house: walking down from behind the roof stops Ayla at the back wall", "y=%.1f" % ty)
-	await _place(590, 200)
+	ok(ty >= 72.0 and ty <= 85.0 and not _player_hits(player.position), "house: walking down into the back roof stops Ayla at the roof edge", "y=%.1f" % ty)
+	await _place(592, 205)
 	await _walk(Vector2(0, -1), 30)
 	var by: float = player.position.y
-	ok(by >= 163.0 and by <= 172.0 and not _player_hits(player.position), "house: walking up into the front wall (beside the door) stops Ayla", "y=%.1f" % by)
+	ok(by >= 160.0 and by <= 171.0 and not _player_hits(player.position), "house: walking up into the front wall (beside the door) stops Ayla", "y=%.1f" % by)
 
 	# interior walls: tobin_shop dynamic bands (top 36, bottom 24, sides 16).
 	# The room fills the viewport, so expectations come from play_bounds.
@@ -442,16 +472,16 @@ func _t_walls_and_houses() -> void:
 	await _walk(Vector2(0, -1), 30)
 	var sy: float = player.position.y
 	ok(sy >= 215.0 and sy <= 226.0 and not _player_hits(player.position), "village: the market stall blocks Ayla", "y=%.1f" % sy)
-	await _fresh("forest", [770, 700])
+	await _fresh("forest", [770, 690])
 	await _walk(Vector2(0, -1), 30)
 	var ly: float = player.position.y
-	ok(ly >= 661.0 and ly <= 680.0 and not _player_hits(player.position), "forest: the fallen log blocks Ayla", "y=%.1f" % ly)
-	# walking behind buildings and trees: the roof band above the wall collider is free
-	await _fresh("village", [560, 120])
-	await _place(560, 120)
-	await _walk(Vector2(1, 0), 40)
+	ok(ly >= 662.0 and ly <= 674.0 and not _player_hits(player.position), "forest: the fallen log blocks Ayla", "y=%.1f" % ly)
+	# walking behind a building: the lane above the roof is free; the roof itself is not
+	await _fresh("village", [540, 70])
+	await _place(540, 70)
+	await _walk(Vector2(1, 0), 60)
 	var bx: float = player.position.x
-	ok(bx > 640.0 and abs(player.position.y - 120.0) < 2.0, "house: Ayla can pass behind the roof line above the solid walls", "x=%.1f y=%.1f" % [bx, player.position.y])
+	ok(bx > 680.0 and abs(player.position.y - 70.0) < 2.0 and not _player_hits(player.position), "house: Ayla can walk in the lane behind the building above the roof", "x=%.1f y=%.1f" % [bx, player.position.y])
 
 # ------------------------------------------------------------------ 3 trees
 func _t_trees() -> void:
@@ -598,19 +628,40 @@ func _t_rocks_and_props() -> void:
 	await _place(62, 320)
 	await _walk(Vector2(0, -1), 30)
 	var wy: float = player.position.y
-	ok(wy >= 275.0 and wy <= 287.0 and not _player_hits(player.position), "village: the Aether Well is solid", "y=%.1f" % wy)
+	ok(wy >= 272.0 and wy <= 287.0 and not _player_hits(player.position), "village: the Aether Well blocks from below (roof, frame and stone base)", "y=%.1f" % wy)
+	await _place(10, 251)
+	await _walk(Vector2(1, 0), 20)
+	var wlx: float = player.position.x
+	ok(wlx >= 22.0 and wlx <= 35.0 and not _player_hits(player.position), "village: the Aether Well blocks from the side", "x=%.1f" % wlx)
+	await _place(62, 190)
+	await _walk(Vector2(0, 1), 20)
+	var wty: float = player.position.y
+	ok(wty >= 195.0 and wty <= 209.0 and not _player_hits(player.position), "village: the Aether Well roof blocks from above", "y=%.1f" % wty)
+	# market stall: solid counter, roof and posts (x 483..557, y 159..221)
+	var stall_solid: bool = _player_hits(Vector2(520, 170)) and _player_hits(Vector2(520, 210)) and _player_hits(Vector2(492, 190)) and _player_hits(Vector2(548, 190))
+	ok(stall_solid, "village: the market stall roof, counter and posts are all solid, so Ayla can no longer stand on it")
+	await _fresh("village", [450, 190])
+	await _place(450, 190)
+	await _walk(Vector2(1, 0), 26)
+	var stx: float = player.position.x
+	ok(stx >= 467.0 and stx <= 480.0 and not _player_hits(player.position), "village: the market stall blocks from the left", "x=%.1f" % stx)
+	await _fresh("village", [520, 120])
+	await _place(520, 120)
+	await _walk(Vector2(0, 1), 30)
+	var sty: float = player.position.y
+	ok(sty >= 136.0 and sty <= 150.0 and not _player_hits(player.position), "village: the market stall roof blocks from above", "y=%.1f" % sty)
 	await _fresh("village", [492, 250])
 	await _place(492, 250)
 	await _walk(Vector2(0, -1), 24)
-	ok(player.position.y >= 230.0 and not _player_hits(player.position), "village: the market clutter (barrels, crates, baskets) is solid", "y=%.1f" % player.position.y)
-	await _fresh("village", [280, 440])
-	await _place(280, 440)
+	ok(player.position.y >= 228.0 and player.position.y <= 240.0 and not _player_hits(player.position), "village: the market clutter (barrels, crates, baskets) is solid", "y=%.1f" % player.position.y)
+	await _fresh("village", [280, 400])
+	await _place(280, 400)
 	await _walk(Vector2(0, 1), 30)
-	ok(player.position.y >= 446.0 and player.position.y <= 453.0 and not _player_hits(player.position), "village: the vegetable garden bed blocks Ayla", "y=%.1f" % player.position.y)
+	ok(player.position.y >= 420.0 and player.position.y <= 433.0 and not _player_hits(player.position), "village: the vegetable garden bed blocks Ayla", "y=%.1f" % player.position.y)
 	await _fresh("village", [690, 249])
 	await _place(690, 249)
 	await _walk(Vector2(1, 0), 26)
-	ok(player.position.x <= 718.0 and not _player_hits(player.position), "village: a lamp post is solid", "x=%.1f" % player.position.x)
+	ok(player.position.x <= 718.0 and player.position.x >= 707.0 and not _player_hits(player.position), "village: a lamp post is solid", "x=%.1f" % player.position.x)
 	await _fresh("temple", [240, 213])
 	await _place(240, 213)
 	await _walk(Vector2(-1, 0), 30)
@@ -778,9 +829,75 @@ func _t_enemy_and_npc() -> void:
 	var npen := false
 	for i in 120:
 		await get_tree().physics_frame
-		if world._solid_hit(npc.position + Vector2(0, 12.0), 4.0):
+		if world._solid_hit(npc.position, 4.0):
 			npen = true
 	ok(not npen and npc.position.x <= 240.0 and npc.position.x >= 100.0, "npc: a villager walking at a house wall never enters it", "npc@%s" % str(npc.position))
+	await _t_npc_collision()
+
+# ------------------------------------------------------------------ 8b NPC character collision
+func _npc_gap(npc_pos: Vector2) -> float:
+	var sh := 0.4
+	var r := Rect2(player.position.x - 7.0 + sh, player.position.y + 3.0 + sh, 14.0 - 2.0 * sh, 12.0 - 2.0 * sh)
+	var q := Vector2(clamp(npc_pos.x, r.position.x, r.end.x), clamp(npc_pos.y, r.position.y, r.end.y))
+	return q.distance_to(npc_pos)
+
+func _t_npc_collision() -> void:
+	# Ayla is blocked by a villager (collider circle r7 on the feet) on every side.
+	await _fresh("village", [400, 230])
+	var npc = world.npcs[0]
+	npc.position = Vector2(400, 300)
+	npc.home = npc.position
+	npc.spot = npc.position
+	npc.state = "idle"
+	npc.next_at = 1e15
+	npc.look_at = 1e15
+	var res := true
+	var det := ""
+	for probe in [
+		[Vector2(360, 300), Vector2(1, 0), "x", 386.0],
+		[Vector2(440, 300), Vector2(-1, 0), "x", 414.0],
+		[Vector2(400, 268), Vector2(0, 1), "y", 278.0],
+		[Vector2(400, 334), Vector2(0, -1), "y", 304.0],
+	]:
+		await _place(probe[0].x, probe[0].y)
+		await _walk(probe[1], 26)
+		var v: float = player.position.x if str(probe[2]) == "x" else player.position.y
+		if abs(v - float(probe[3])) > 7.0 or _npc_gap(npc.position) < 6.8:
+			res = false
+			det += "%s=%.1f want %.1f gap=%.1f " % [str(probe[1]), v, float(probe[3]), _npc_gap(npc.position)]
+	ok(res, "npc: Ayla is blocked by a villager from the left, right, front and back", det)
+	# diagonal slide around the villager
+	await _place(360, 270)
+	var npen := false
+	world.joystick_vec = Vector2(1, 1).normalized()
+	for i in 46:
+		await get_tree().physics_frame
+		if _npc_gap(npc.position) < 6.7:
+			npen = true
+	world.joystick_vec = Vector2.ZERO
+	player.velocity = Vector2.ZERO
+	var nmv: float = player.position.distance_to(Vector2(360, 270))
+	ok(not npen and nmv > 15.0, "npc: diagonal input slides around a villager without entering her", "moved=%.1f gap=%.1f" % [nmv, _npc_gap(npc.position)])
+	# an enemy chasing Ayla stops at a villager instead of walking through her
+	await _fresh("village", [600, 300])
+	player.position = Vector2(600, 300)
+	var npc2 = world.npcs[0]
+	npc2.position = Vector2(450, 300)
+	npc2.home = npc2.position
+	npc2.spot = npc2.position
+	npc2.state = "idle"
+	npc2.next_at = 1e15
+	npc2.look_at = 1e15
+	var e2 = world.spawn_enemy("earth", "slime", 380, 300)
+	await _frames(1)
+	e2.stun = 0.0
+	e2.state = "chase"
+	var min_d := 999.0
+	for i in 120:
+		await get_tree().physics_frame
+		if is_instance_valid(e2):
+			min_d = min(min_d, e2.position.distance_to(npc2.position))
+	ok(min_d >= 14.0 and is_instance_valid(e2), "enemy: a chasing enemy stops at a villager and never overlaps her", "min=%.1f enemy@%s" % [min_d, str(e2.position) if is_instance_valid(e2) else "gone"])
 
 # ------------------------------------------------------------------ 9 diagonal movement
 func _t_diagonal() -> void:
@@ -822,6 +939,30 @@ func _t_diagonal() -> void:
 	world.joystick_vec = Vector2.ZERO
 	player.velocity = Vector2.ZERO
 	ok(not pen, "diagonal: pushing into an interior corner never penetrates the walls or leaves the bounds", "pos=%s" % str(player.position))
+
+# ------------------------------------------------------------------ 9b draw order
+func _t_sort_order() -> void:
+	print("\n-- draw order (foot-line sort) --")
+	await _fresh("village", [540, 70])
+	await _place(540, 70)
+	var house_z := 500 + int(130.0 + 39.0 - 15.0)
+	ok(player.z_index == 500 + int(player.position.y), "sort: Ayla's z follows her foot line with the shared 500 offset", "z=%d y=%.1f" % [player.z_index, player.position.y])
+	ok(world.ents.y_sort_enabled, "sort: the entity layer keeps y-sort enabled")
+	await _walk(Vector2(1, 0), 60)
+	ok(player.z_index < house_z, "sort: Ayla in the lane behind the roof draws behind the house", "pz=%d hz=%d y=%.1f" % [player.z_index, house_z, player.position.y])
+	await _place(620, 190)
+	await _frames(1)
+	ok(player.z_index > house_z and not _player_hits(player.position), "sort: Ayla at the front door step draws in front of the house", "pz=%d hz=%d" % [player.z_index, house_z])
+	# tree: behind the canopy vs in front of the trunk
+	var tp: Vector2 = world.tree_points[0]
+	var tree_z := 500 + int(tp.y + 24.0 - 15.0)
+	await _place(tp.x, tp.y - 8.0)
+	await _frames(1)
+	var behind_z: int = player.z_index
+	await _place(tp.x, tp.y + 30.0)
+	await _frames(1)
+	var front_z: int = player.z_index
+	ok(behind_z < tree_z and front_z > tree_z, "sort: Ayla behind the canopy draws behind the tree; below the trunk she draws in front", "behind=%d tree=%d front=%d tree@%s" % [behind_z, tree_z, front_z, str(tp)])
 
 # ------------------------------------------------------------------ 10 layouts
 func _t_layouts() -> void:
