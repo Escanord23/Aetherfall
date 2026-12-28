@@ -11,6 +11,15 @@ const PLAYER_SCRIPT := preload("res://scripts/world/Player.gd")
 const ENEMY_SCRIPT := preload("res://scripts/world/Enemy.gd")
 const NPC_SCRIPT := preload("res://scripts/world/Npc.gd")
 const HAZARD_SCRIPT := preload("res://scripts/world/HazardLayer.gd")
+# Stage 40: reusable effect scripts (transformation circle, four special attacks,
+# sword trail). Each script sorts itself into the world depth layers.
+const FX_KIT := preload("res://scripts/fx/FxKit.gd")
+const MAGIC_CIRCLE_SCRIPT := preload("res://scripts/fx/MagicCircle.gd")
+const INFERNO_FX_SCRIPT := preload("res://scripts/fx/InfernoFx.gd")
+const TIDAL_FX_SCRIPT := preload("res://scripts/fx/TidalWaveFx.gd")
+const STONE_GUARD_FX_SCRIPT := preload("res://scripts/fx/StoneGuardFx.gd")
+const GALE_DASH_FX_SCRIPT := preload("res://scripts/fx/GaleDashFx.gd")
+const SWORD_TRAIL_SCRIPT := preload("res://scripts/fx/SwordTrail.gd")
 
 # layers
 var ground_layer: Node2D
@@ -84,6 +93,11 @@ const EMB_TSZ := {"emb_dot": 32.0, "emb_star": 32.0, "emb_bubble": 24.0, "emb_le
 var _fx_anims: Array = []
 var _fx_parts: Array = []
 var _fx_last_ms := 0.0
+# Stage 40: live transformation circle (at most one), special-attack effects and
+# sword trails. All are children of fx_layer; area loads clear them.
+var magic_circle = null
+var special_fx_nodes: Array = []
+var sword_trails: Array = []
 
 # control flags written by the HUD / Main
 var ui_open := false
@@ -171,6 +185,9 @@ func load_area(id: String, spawn_override = null) -> void:
 	_dummy_sprites.clear()
 	_fx_anims.clear()
 	_fx_parts.clear()
+	magic_circle = null
+	special_fx_nodes.clear()
+	sword_trails.clear()
 	boss = null
 	near = null
 	wave_busy = false
@@ -1175,28 +1192,19 @@ func boss_spawned(e) -> void:
 		hud.set_boss(e)
 
 func element_switch_fx(elm: String) -> void:
-	ring_fx(player.position.x, player.position.y + 4, int(Data.el[elm]["col"]), 40, true)
-	var glow := _add_sprite(fx_layer, "lf_glow", player.position.x, player.position.y + 4)
-	if glow != null:
-		glow.modulate = Data.color_of(int(Data.el[elm]["col"]), 0.8)
-		glow.scale = Vector2(0.6, 0.6)
-		var tw := glow.create_tween()
-		tw.set_parallel(true)
-		tw.tween_property(glow, "scale", Vector2(1.4, 1.4), 0.4)
-		tw.tween_property(glow, "modulate:a", 0.0, 0.4)
-		tw.chain().tween_callback(glow.queue_free)
-	# Stage 26: the element sigil (emblem core) flashes around Ayla as the emblem turns
-	var sig := _add_sprite(fx_layer, "emb_core_" + elm, player.position.x, player.position.y - 2)
-	if sig != null:
-		sig.modulate = Data.color_of(int(Data.el[elm]["col"]), 0.95)
-		sig.scale = Vector2(0.2, 0.2)
-		sig.rotation = -0.5
-		var tw2 := sig.create_tween()
-		tw2.set_parallel(true)
-		tw2.tween_property(sig, "scale", Vector2(0.95, 0.95), 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw2.tween_property(sig, "rotation", 0.35, 0.42)
-		tw2.tween_property(sig, "modulate:a", 0.0, 0.42).set_delay(0.14)
-		tw2.chain().tween_callback(sig.queue_free)
+	# Stage 40: restore the detailing magic circle under Ayla. One live circle
+	# is kept; a repeated switch retargets and cross-fades it, so circles never
+	# overlap or stick, and the old pop / ring / sigil flash are now part of the
+	# circle's appear -> activate -> fade timeline.
+	if player == null or fx_layer == null:
+		return
+	if magic_circle != null and is_instance_valid(magic_circle) and magic_circle.is_alive():
+		magic_circle.retarget(elm)
+		return
+	var c = MAGIC_CIRCLE_SCRIPT.new()
+	c.setup(self, player, elm)
+	magic_circle = c
+	fx_layer.add_child(c)
 
 # ------------------------------------------------------------------ combat FX engine
 func _fx_out_cubic(v: float) -> float:
@@ -1214,6 +1222,18 @@ func _fx_add_material() -> CanvasItemMaterial:
 	var m := CanvasItemMaterial.new()
 	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	return m
+
+# Stage 40 depth modes for combat FX (so attacks sort with the characters):
+#   ""        -> depth relative to fx_layer (legacy behaviour)
+#   "ground"  -> absolute z 499, on the floor below every y-sorted character
+#   "player"  -> absolute z = Ayla's z + dz (in front of her, or behind for dz < 0)
+func _fx_z_for(mode: String, depth: int, dz: int) -> int:
+	if mode == "ground":
+		return int(round(FX_KIT.GROUND_ABS_Z)) - int(fx_layer.z_index)
+	if mode == "player":
+		var pz: int = player.z_index if player != null else 500
+		return pz + dz - int(fx_layer.z_index)
+	return depth
 
 # World position an FX entry follows. "h" = the weapon grip in Ayla's hand,
 # "c" = Ayla's centre, "f" = her ground spot (+16.6 px, like the reference).
@@ -1263,6 +1283,8 @@ func fx_anim(o: Dictionary) -> Node2D:
 	q["fin"] = max(0.0001, float(o.get("fin", 0.1)))
 	q["fp"] = float(o.get("fp", 1.0))
 	q["fade"] = bool(o.get("fade", true))
+	q["z_mode"] = str(o.get("z_mode", ""))
+	q["dz"] = int(o.get("dz", 0))
 	q["tint_c"] = Data.color_of(int(o.get("tint", 0xffffff)), float(q["a"]))
 	_fx_anims.append(q)
 	var delayed: bool = float(o.get("delay", 0.0)) > 0.0
@@ -1279,6 +1301,7 @@ func _pose_fx_anim(q: Dictionary, k: float, visible_now: bool = true) -> void:
 	var sp: Sprite2D = q["sprite"]
 	if not is_instance_valid(node) or not is_instance_valid(sp):
 		return
+	node.z_index = _fx_z_for(str(q.get("z_mode", "")), int(q.get("depth", 0)), int(q.get("dz", 0)))
 	node.visible = visible_now
 	if not visible_now:
 		return
@@ -1318,6 +1341,7 @@ func fx_part(o: Dictionary) -> void:
 		"a0": float(o.get("a0", 1.0)), "fl": int(o.get("fl", 0)),
 		"sz0": float(o.get("sz0", 6.0)), "sz1": float(o.get("sz1", 1.0)),
 		"col": Data.color_of(int(o.get("col", 0xffffff)), 1.0),
+		"dep": int(o.get("dep", 0)), "z_mode": str(o.get("z_mode", "")), "dz": int(o.get("dz", 0)),
 	}
 	_fx_parts.append(q)
 	_update_fx_part(q, 0.0)
@@ -1360,6 +1384,7 @@ func _update_fx_part(q: Dictionary, dms: float) -> void:
 	sp.rotation = float(q["rot"])
 	sp.scale = Vector2(sz, sz) / float(q["tsz"])
 	sp.modulate = col
+	sp.z_index = _fx_z_for(str(q["z_mode"]), int(q["dep"]), int(q["dz"]))
 
 # Elemental slash sweep (reference slashFx): layered crescents centred on the weapon
 # grip, sweeping along the facing direction, plus per-element particles on the arc.
@@ -1370,7 +1395,10 @@ func slash_fx(elm: String, f: float, rng: float, big: bool, dir: int) -> void:
 	var P: Dictionary = EMB_FX.get(elm, {"acc": int(E["col"])})
 	var s: float = rng / 124.0
 	var bright: int = _lerp_hex(int(E["col"]), 0xffffff, 0.4)
-	var base := {"tag": "slash", "fol": "h", "depth": 0, "dur": 150.0 if elm == "wind" else 190.0, "rot0": f - dir * 0.4, "rot1": f + dir * 0.3, "flip_y": dir < 0, "ogx": 0.0, "ogy": 0.5, "fin": 0.12, "fp": 1.4}
+	# Stage 40 layering: the slash sorts with the characters, in front of Ayla
+	# except when she swings upward (the arc then passes behind her).
+	var z_dz: int = -1 if Data.dir_name(f) == "up" else 1
+	var base := {"tag": "slash", "fol": "h", "depth": 0, "z_mode": "player", "dz": z_dz, "dur": 150.0 if elm == "wind" else 190.0, "rot0": f - dir * 0.4, "rot1": f + dir * 0.3, "flip_y": dir < 0, "ogx": 0.0, "ogy": 0.5, "fin": 0.12, "fp": 1.4}
 	if elm == "wind":
 		# fine, fast, double-edged cut
 		_slash_layer(base, {"tex": "fx_slash_thin", "tint": int(P["acc"]), "add": true, "sx0": s * 0.9, "sx1": s * 1.05, "a": 0.95})
@@ -1396,30 +1424,30 @@ func slash_fx(elm: String, f: float, rng: float, big: bool, dir: int) -> void:
 			var th: float = q[2]
 			var tg: float = th + dir * PI * 0.5
 			var sp: float = 40.0 + randf() * 60.0
-			fx_part({"tex": "emb_star" if randf() < 0.35 else "emb_dot", "x": q[0], "y": q[1], "vx": cos(tg) * sp + cos(th) * 20.0, "vy": sin(tg) * sp + sin(th) * 20.0 - 18.0, "drag": 2.2, "life": 380.0 + randf() * 260.0, "sz0": 7.0 + randf() * 3.0, "sz1": 1.5, "col": _lerp_hex(int(E["col"]), int(P["acc"]), randf()), "a0": 0.95, "fl": 1, "dep": 5})
+			fx_part({"tex": "emb_star" if randf() < 0.35 else "emb_dot", "x": q[0], "y": q[1], "vx": cos(tg) * sp + cos(th) * 20.0, "vy": sin(tg) * sp + sin(th) * 20.0 - 18.0, "drag": 2.2, "life": 380.0 + randf() * 260.0, "sz0": 7.0 + randf() * 3.0, "sz1": 1.5, "col": _lerp_hex(int(E["col"]), int(P["acc"]), randf()), "a0": 0.95, "fl": 1, "dep": 5, "z_mode": "player", "dz": z_dz})
 	elif elm == "water":
 		for i in int(round(5.0 * n)):
 			var q := _arc_pt(gp, f, dir, rng, randf(), 0.9 + 0.1 * randf())
 			var th: float = q[2]
 			var sp: float = 60.0 + randf() * 50.0
 			var bub: bool = randf() < 0.3
-			fx_part({"tex": "emb_bubble" if bub else "emb_dot", "add": not bub, "x": q[0], "y": q[1], "vx": cos(th) * sp, "vy": sin(th) * sp, "drag": 2.5, "life": 320.0 + randf() * 160.0, "sz0": 8.0 if bub else 6.0, "sz1": 9.0 if bub else 2.0, "col": _lerp_hex(int(E["col"]), int(P["acc"]), 0.6), "a0": 0.9, "dep": 5})
+			fx_part({"tex": "emb_bubble" if bub else "emb_dot", "add": not bub, "x": q[0], "y": q[1], "vx": cos(th) * sp, "vy": sin(th) * sp, "drag": 2.5, "life": 320.0 + randf() * 160.0, "sz0": 8.0 if bub else 6.0, "sz1": 9.0 if bub else 2.0, "col": _lerp_hex(int(E["col"]), int(P["acc"]), 0.6), "a0": 0.9, "dep": 5, "z_mode": "player", "dz": z_dz})
 	elif elm == "earth":
 		for i in 4:
 			var q := _arc_pt(gp, f, dir, rng, 0.6 + 0.4 * randf(), 0.85 + 0.15 * randf())
 			var th: float = q[2]
-			fx_part({"tex": "emb_dot", "add": false, "x": q[0], "y": q[1], "vx": cos(th) * (20.0 + randf() * 20.0), "vy": sin(th) * (20.0 + randf() * 20.0), "drag": 2.0, "life": 420.0 + randf() * 180.0, "sz0": 8.0, "sz1": 18.0, "col": _lerp_hex(int(E["col"]), 0xffffff, 0.1), "a0": 0.45, "dep": 4})
+			fx_part({"tex": "emb_dot", "add": false, "x": q[0], "y": q[1], "vx": cos(th) * (20.0 + randf() * 20.0), "vy": sin(th) * (20.0 + randf() * 20.0), "drag": 2.0, "life": 420.0 + randf() * 180.0, "sz0": 8.0, "sz1": 18.0, "col": _lerp_hex(int(E["col"]), 0xffffff, 0.1), "a0": 0.45, "dep": 4, "z_mode": "player", "dz": z_dz})
 		for i in int(round(3.0 * n)):
 			var q := _arc_pt(gp, f, dir, rng, 0.6 + 0.4 * randf(), 0.9 + 0.1 * randf())
 			var th: float = q[2]
 			var sp: float = 80.0 + randf() * 40.0
-			fx_part({"tex": "emb_diamond", "add": false, "x": q[0], "y": q[1], "vx": cos(th) * sp, "vy": sin(th) * sp, "drag": 3.0, "vr": (randf() - 0.5) * 10.0, "life": 300.0 + randf() * 150.0, "sz0": 7.0, "sz1": 4.0, "col": _lerp_hex(int(E["col"]), 0x3a2a14, randf() * 0.6), "a0": 1.0, "dep": 5})
+			fx_part({"tex": "emb_diamond", "add": false, "x": q[0], "y": q[1], "vx": cos(th) * sp, "vy": sin(th) * sp, "drag": 3.0, "vr": (randf() - 0.5) * 10.0, "life": 300.0 + randf() * 150.0, "sz0": 7.0, "sz1": 4.0, "col": _lerp_hex(int(E["col"]), 0x3a2a14, randf() * 0.6), "a0": 1.0, "dep": 5, "z_mode": "player", "dz": z_dz})
 	else:
 		# wind: streaks shoot along the swing direction
 		for i in int(round(4.0 * n)):
 			var q := _arc_pt(gp, f, dir, rng, randf(), 0.7 + 0.3 * randf())
 			var sp: float = 110.0 + randf() * 80.0
-			fx_part({"tex": "emb_streak", "x": q[0], "y": q[1], "vx": cos(f) * sp, "vy": sin(f) * sp, "drag": 3.0, "ao": 0.0, "life": 220.0 + randf() * 100.0, "sz0": 26.0, "sz1": 40.0, "col": int(P["acc"]) if randf() < 0.5 else int(E["col"]), "a0": 0.8, "dep": 5})
+			fx_part({"tex": "emb_streak", "x": q[0], "y": q[1], "vx": cos(f) * sp, "vy": sin(f) * sp, "drag": 3.0, "ao": 0.0, "life": 220.0 + randf() * 100.0, "sz0": 26.0, "sz1": 40.0, "col": int(P["acc"]) if randf() < 0.5 else int(E["col"]), "a0": 0.8, "dep": 5, "z_mode": "player", "dz": z_dz})
 
 func _slash_layer(base: Dictionary, o: Dictionary) -> void:
 	var q := base.duplicate()
@@ -1437,20 +1465,31 @@ func swing_fx(elm: String, f: float, big: bool, dir: int) -> void:
 	if player == null or not Data.el.has(elm):
 		return
 	var wk: String = player.weapon_kind()
-	var held: bool = wk != "sword"
+	if wk == "sword":
+		# Stage 40: no detached sword silhouette any more. The baked sword gets a
+		# short crescent of light that follows the real blade angle frame by frame
+		# (see SwordTrail.gd).
+		var tr = SWORD_TRAIL_SCRIPT.new()
+		tr.setup(self, player, elm, big, dir)
+		fx_layer.add_child(tr)
+		sword_trails.append(tr)
+		return
+	# spear / scythe: faint weapon silhouette sweep, pivoting on the weapon grip.
+	# It is drawn in the character layer (in front of Ayla unless she faces up).
+	var held: bool = true
 	var key := "sword"
 	var ogx := 0.1
 	var ogy := 0.5
-	if held:
-		var art: Dictionary = PLAYER_SCRIPT.WEAPON_ART.get(wk, {})
-		key = str(art.get("key", "wp_" + wk))
-		var tex: Texture2D = Data.tex(key)
-		if tex != null:
-			var grip: Vector2 = art.get("grip", Vector2(tex.get_width() * 0.33, tex.get_height() * 0.5))
-			ogx = grip.x / float(tex.get_width())
-			ogy = grip.y / float(tex.get_height())
-	var sc: float = (1.4 if big else 1.0) * (0.8 if held else 1.0)
-	fx_anim({"tag": "swing", "tex": key, "tint": int(Data.el[elm]["col"]), "a": 0.45 if held else 1.0, "fol": "h", "depth": 0, "dur": 90.0 if elm == "wind" else 130.0, "rot0": f - 0.95 * dir, "rot1": f + 0.95 * dir, "ogx": ogx, "ogy": ogy, "sx0": sc, "sx1": sc, "sy0": sc, "sy1": sc, "fin": 0.0001, "fp": 1.0, "fade": false})
+	var art: Dictionary = PLAYER_SCRIPT.WEAPON_ART.get(wk, {})
+	key = str(art.get("key", "wp_" + wk))
+	var tex: Texture2D = Data.tex(key)
+	if tex != null:
+		var grip: Vector2 = art.get("grip", Vector2(tex.get_width() * 0.33, tex.get_height() * 0.5))
+		ogx = grip.x / float(tex.get_width())
+		ogy = grip.y / float(tex.get_height())
+	var sc: float = (1.4 if big else 1.0) * 0.8
+	var z_dz: int = -1 if Data.dir_name(f) == "up" else 1
+	fx_anim({"tag": "swing", "tex": key, "tint": int(Data.el[elm]["col"]), "a": 0.45, "fol": "h", "depth": 0, "z_mode": "player", "dz": z_dz, "dur": 90.0 if elm == "wind" else 130.0, "rot0": f - 0.95 * dir, "rot1": f + 0.95 * dir, "ogx": ogx, "ogy": ogy, "sx0": sc, "sx1": sc, "sy0": sc, "sy1": sc, "fin": 0.0001, "fp": 1.0, "fade": false})
 
 # Small elemental hit burst (reference elemImpact), kept below the damage numbers.
 func elem_impact(x: float, y: float, elm: String, power: float = 1.0, ang: float = 0.0) -> void:
@@ -1459,77 +1498,61 @@ func elem_impact(x: float, y: float, elm: String, power: float = 1.0, ang: float
 	var E: Dictionary = Data.el[elm]
 	var col := int(E["col"])
 	var strong: bool = power > 1.1
-	fx_anim({"tag": "impact", "tex": "fx_ring_soft", "tint": col, "add": elm != "earth", "depth": 8, "x": x, "y": y - 6.0, "sx0": 0.07, "sx1": 0.24 if elm == "earth" else 0.2, "a": 0.55 if elm == "earth" else 0.65, "dur": 170.0, "fin": 0.14, "fp": 1.4})
+	fx_anim({"tag": "impact", "tex": "fx_ring_soft", "tint": col, "add": elm != "earth", "depth": 8, "z_mode": "player", "dz": 3, "x": x, "y": y - 6.0, "sx0": 0.07, "sx1": 0.24 if elm == "earth" else 0.2, "a": 0.55 if elm == "earth" else 0.65, "dur": 170.0, "fin": 0.14, "fp": 1.4})
 	if strong:
 		# Strong hits get one extra white core flash for weight.
-		fx_anim({"tag": "impact", "tex": "fx_ring_soft", "tint": 0xffffff, "add": true, "depth": 9, "x": x, "y": y - 6.0, "sx0": 0.05, "sx1": 0.16, "a": 0.42, "dur": 120.0, "fin": 0.4, "fp": 1.4})
+		fx_anim({"tag": "impact", "tex": "fx_ring_soft", "tint": 0xffffff, "add": true, "depth": 9, "z_mode": "player", "dz": 3, "x": x, "y": y - 6.0, "sx0": 0.05, "sx1": 0.16, "a": 0.42, "dur": 120.0, "fin": 0.4, "fp": 1.4})
 	match elm:
 		"fire":
 			for i in 4 + (2 if strong else 0):
 				var a: float = ang + (randf() - 0.5) * 2.4
 				var v: float = 34.0 + randf() * 34.0
-				fx_part({"tex": "emb_star" if i < 1 else "emb_dot", "x": x + cos(a) * 4.0, "y": y - 6.0 + sin(a) * 4.0, "vx": cos(a) * v, "vy": sin(a) * v - 22.0, "drag": 2.3, "life": 240.0 + randf() * 140.0, "sz0": 11.0 if i < 1 else 6.5, "sz1": 1.2, "col": 0xffb347 if i % 2 == 1 else 0xff6a2a, "a0": 0.9, "fl": 1, "dep": 7})
+				fx_part({"tex": "emb_star" if i < 1 else "emb_dot", "x": x + cos(a) * 4.0, "y": y - 6.0 + sin(a) * 4.0, "vx": cos(a) * v, "vy": sin(a) * v - 22.0, "drag": 2.3, "life": 240.0 + randf() * 140.0, "sz0": 11.0 if i < 1 else 6.5, "sz1": 1.2, "col": 0xffb347 if i % 2 == 1 else 0xff6a2a, "a0": 0.9, "fl": 1, "dep": 7, "z_mode": "player", "dz": 3})
 		"water":
 			for i in 4 + (1 if strong else 0):
 				var a: float = ang + (randf() - 0.5) * 2.2
 				var v: float = 30.0 + randf() * 32.0
 				if i < 2:
-					fx_part({"tex": "emb_bubble", "add": false, "x": x + cos(a) * 4.0, "y": y - 6.0 + sin(a) * 4.0, "vx": cos(a) * v * 0.5, "vy": sin(a) * v * 0.5 - 18.0, "drag": 1.6, "life": 300.0 + randf() * 120.0, "sz0": 5.0, "sz1": 7.5, "col": 0xbfeaff, "a0": 0.8, "dep": 7})
+					fx_part({"tex": "emb_bubble", "add": false, "x": x + cos(a) * 4.0, "y": y - 6.0 + sin(a) * 4.0, "vx": cos(a) * v * 0.5, "vy": sin(a) * v * 0.5 - 18.0, "drag": 1.6, "life": 300.0 + randf() * 120.0, "sz0": 5.0, "sz1": 7.5, "col": 0xbfeaff, "a0": 0.8, "dep": 7, "z_mode": "player", "dz": 3})
 				else:
-					fx_part({"tex": "emb_dot", "x": x + cos(a) * 4.0, "y": y - 6.0 + sin(a) * 4.0, "vx": cos(a) * v, "vy": sin(a) * v, "drag": 2.5, "life": 220.0 + randf() * 110.0, "sz0": 6.0, "sz1": 1.5, "col": 0x8fe0ff if i % 2 == 1 else 0x4aa8ff, "a0": 0.9, "dep": 7})
+					fx_part({"tex": "emb_dot", "x": x + cos(a) * 4.0, "y": y - 6.0 + sin(a) * 4.0, "vx": cos(a) * v, "vy": sin(a) * v, "drag": 2.5, "life": 220.0 + randf() * 110.0, "sz0": 6.0, "sz1": 1.5, "col": 0x8fe0ff if i % 2 == 1 else 0x4aa8ff, "a0": 0.9, "dep": 7, "z_mode": "player", "dz": 3})
 		"earth":
 			for i in 4 + (2 if strong else 0):
 				var a: float = ang + (randf() - 0.5) * 2.6
 				var v: float = 44.0 + randf() * 34.0
 				if i < 2:
-					fx_part({"tex": "emb_dot", "add": false, "x": x + cos(a) * 4.0, "y": y + sin(a) * 2.0, "vx": cos(a) * 16.0, "vy": sin(a) * 10.0 - 8.0, "drag": 2.2, "life": 300.0 + randf() * 110.0, "sz0": 8.0, "sz1": 16.0, "col": 0xb8a37a, "a0": 0.42, "dep": 6})
+					fx_part({"tex": "emb_dot", "add": false, "x": x + cos(a) * 4.0, "y": y + sin(a) * 2.0, "vx": cos(a) * 16.0, "vy": sin(a) * 10.0 - 8.0, "drag": 2.2, "life": 300.0 + randf() * 110.0, "sz0": 8.0, "sz1": 16.0, "col": 0xb8a37a, "a0": 0.42, "dep": 6, "z_mode": "player", "dz": 3})
 				else:
-					fx_part({"tex": "emb_diamond", "add": false, "x": x, "y": y - 6.0, "vx": cos(a) * v, "vy": sin(a) * v - 26.0, "ay": 300.0, "drag": 0.8, "vr": (randf() - 0.5) * 10.0, "life": 280.0 + randf() * 130.0, "sz0": 5.5, "sz1": 3.0, "col": 0xa08a5e if i % 2 == 1 else 0x6f5d3d, "a0": 1.0, "dep": 7})
+					fx_part({"tex": "emb_diamond", "add": false, "x": x, "y": y - 6.0, "vx": cos(a) * v, "vy": sin(a) * v - 26.0, "ay": 300.0, "drag": 0.8, "vr": (randf() - 0.5) * 10.0, "life": 280.0 + randf() * 130.0, "sz0": 5.5, "sz1": 3.0, "col": 0xa08a5e if i % 2 == 1 else 0x6f5d3d, "a0": 1.0, "dep": 7, "z_mode": "player", "dz": 3})
 		_:
 			for i in 3 + (1 if strong else 0):
 				var a: float = ang + (1.0 if i % 2 == 1 else -1.0) * (0.5 + randf() * 0.25) + (randf() - 0.5) * 0.2
 				var v: float = 70.0 + randf() * 36.0
-				fx_part({"tex": "emb_streak", "x": x, "y": y - 6.0, "vx": cos(a) * v, "vy": sin(a) * v, "drag": 3.4, "ao": 0.0, "life": 160.0 + randf() * 80.0, "sz0": 15.0, "sz1": 25.0, "col": 0xeafff5 if i % 2 == 1 else 0x8fe8d0, "a0": 0.72, "dep": 7})
+				fx_part({"tex": "emb_streak", "x": x, "y": y - 6.0, "vx": cos(a) * v, "vy": sin(a) * v, "drag": 3.4, "ao": 0.0, "life": 160.0 + randf() * 80.0, "sz0": 15.0, "sz1": 25.0, "col": 0xeafff5 if i % 2 == 1 else 0x8fe8d0, "a0": 0.72, "dep": 7, "z_mode": "player", "dz": 3})
 
 func special_fx(elm: String, f: float) -> void:
-	var col := int(Data.el[elm]["col"])
+	# Stage 40: every special attack is its own effect script, with its own
+	# shape, timeline, particles and impact feedback.
+	if player == null or not Data.el.has(elm) or fx_layer == null:
+		return
+	var script = null
 	match elm:
-		"fire":
-			ring_fx(player.position.x, player.position.y, col, 90, true)
-			var fl := _add_sprite(fx_layer, "fx_flame", player.position.x, player.position.y)
-			if fl != null:
-				fl.modulate = Data.color_of(col, 0.9)
-				fl.scale = Vector2(2.0, 2.0)
-				var tw := fl.create_tween()
-				tw.set_parallel(true)
-				tw.tween_property(fl, "scale", Vector2(3.6, 3.6), 0.35)
-				tw.tween_property(fl, "modulate:a", 0.0, 0.35)
-				tw.chain().tween_callback(fl.queue_free)
-		"water":
-			var wv := _add_sprite(fx_layer, "fx_wave", player.position.x + cos(f) * 54.0, player.position.y + sin(f) * 54.0 - 4.0)
-			if wv != null:
-				wv.modulate = Data.color_of(col, 0.9)
-				wv.rotation = f + PI * 0.5
-				wv.scale = Vector2(1.1, 0.8)
-				var tw2 := wv.create_tween()
-				tw2.set_parallel(true)
-				tw2.tween_property(wv, "scale", Vector2(1.8, 1.2), 0.32)
-				tw2.tween_property(wv, "modulate:a", 0.0, 0.32)
-				tw2.chain().tween_callback(wv.queue_free)
-			ring_fx(player.position.x + cos(f) * 40.0, player.position.y + sin(f) * 40.0, col, 60, true)
-		"earth":
-			var dm := _add_sprite(fx_layer, "fx_dome", player.position.x, player.position.y - 4.0)
-			if dm != null:
-				dm.modulate = Data.color_of(col, 0.75)
-				dm.scale = Vector2(1.3, 1.3)
-				var tw3 := dm.create_tween()
-				tw3.set_parallel(true)
-				tw3.tween_property(dm, "modulate:a", 0.0, 0.4)
-				tw3.chain().tween_callback(dm.queue_free)
-			ring_fx(player.position.x, player.position.y, col, 55, true)
-		"wind":
-			ring_fx(player.position.x, player.position.y, col, 70, true)
-	sparks(player.position.x, player.position.y, col, 10, 40.0)
+		"fire": script = INFERNO_FX_SCRIPT
+		"water": script = TIDAL_FX_SCRIPT
+		"earth": script = STONE_GUARD_FX_SCRIPT
+		"wind": script = GALE_DASH_FX_SCRIPT
+	if script == null:
+		return
+	var node = script.new()
+	node.setup(self, player, f, elm)
+	fx_layer.add_child(node)
+	special_fx_nodes.append(node)
+
+func _forget_special_fx(node) -> void:
+	special_fx_nodes.erase(node)
+
+func _forget_sword_trail(node) -> void:
+	sword_trails.erase(node)
 
 func spawn_afterimage(pos: Vector2, texture: Texture2D, color_hex: int, alpha: float) -> void:
 	if texture == null:
@@ -1540,7 +1563,11 @@ func spawn_afterimage(pos: Vector2, texture: Texture2D, color_hex: int, alpha: f
 	s.scale = Vector2(0.25, 0.25)
 	s.modulate = Data.color_of(color_hex, alpha)
 	fx_layer.add_child(s)
+	# Stage 40: afterimages sort with the characters, just behind Ayla
+	var pz: int = player.z_index if player != null else 500
+	s.z_index = pz - 1 - int(fx_layer.z_index)
 	var tw := s.create_tween()
+	tw.set_parallel(true)
 	tw.tween_property(s, "modulate:a", 0.0, 0.25)
 	tw.chain().tween_callback(s.queue_free)
 
@@ -1607,6 +1634,50 @@ func gale_hit(p, gale_id: int, radius: float, dmg: float, t: float) -> void:
 		if is_instance_valid(e) and not e.dying and e.gale_id != gale_id and p.position.distance_to(e.position) < radius:
 			e.gale_id = gale_id
 			e.take_hit((e.position - p.position).angle(), dmg, false, "wind", {"kb": 280.0})
+			# Stage 40: Gale Dash impact feedback where the dash clips an enemy
+			gale_impact_fx(e.position.x, e.position.y - 6.0, e.z_index + 1)
+
+# Small wind impact burst (ring + four radial streaks) on enemies hit by Gale Dash.
+func gale_impact_fx(x: float, y: float, abs_z: int) -> void:
+	if fx_layer == null:
+		return
+	var ring_tex: Texture2D = Data.tex("fx_ring_soft")
+	if ring_tex == null:
+		return
+	var rel: int = abs_z - int(fx_layer.z_index)
+	var s := Sprite2D.new()
+	s.texture = ring_tex
+	s.position = Vector2(x, y)
+	s.modulate = Data.color_of(0xe6ffff, 0.85)
+	s.material = _fx_add_material()
+	s.z_index = rel
+	s.scale = Vector2(0.10, 0.10)
+	fx_layer.add_child(s)
+	var tw := s.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(s, "scale", Vector2(0.42, 0.42), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "modulate:a", 0.0, 0.22)
+	tw.chain().tween_callback(s.queue_free)
+	var stex: Texture2D = Data.tex("emb_streak")
+	if stex == null:
+		return
+	var base: float = randf() * TAU
+	for i in 4:
+		var a: float = base + float(i) * TAU / 4.0
+		var st := Sprite2D.new()
+		st.texture = stex
+		st.position = Vector2(x, y)
+		st.rotation = a
+		st.scale = Vector2(0.34, 0.34)
+		st.modulate = Data.color_of(0xe6ffff, 0.8)
+		st.material = _fx_add_material()
+		st.z_index = rel
+		fx_layer.add_child(st)
+		var tw2 := st.create_tween()
+		tw2.set_parallel(true)
+		tw2.tween_property(st, "position", Vector2(x, y) + Vector2(cos(a), sin(a)) * 24.0, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw2.tween_property(st, "modulate:a", 0.0, 0.2)
+		tw2.chain().tween_callback(st.queue_free)
 
 func hurt_player(p, from_pos, dmg: float) -> void:
 	if p != null:
@@ -2629,6 +2700,7 @@ func _update_fx() -> void:
 			_fx_anims.remove_at(i)
 			continue
 		if age < 0.0:
+			node.z_index = _fx_z_for(str(q.get("z_mode", "")), int(q.get("depth", 0)), int(q.get("dz", 0)))
 			continue
 		var k: float = age / float(q["dur"])
 		if k >= 1.0:

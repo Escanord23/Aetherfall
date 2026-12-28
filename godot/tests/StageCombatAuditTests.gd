@@ -99,6 +99,12 @@ func _combo_attack(big: bool) -> void:
 	player.combo_at = world.now_ms if big else -99999.0
 	player.attack()
 
+func tex_key_of(p) -> String:
+	var wk: String = p.weapon_kind()
+	if wk == "sword":
+		return "sword"
+	return "wp_" + wk
+
 func _fx(tag: String) -> Array:
 	var out: Array = []
 	for q in world._fx_anims:
@@ -117,6 +123,26 @@ func _drop_fx() -> void:
 		if is_instance_valid(sp):
 			sp.queue_free()
 	world._fx_parts.clear()
+	# Stage 40: sword trails and special-attack effects live in their own arrays
+	for n in world.sword_trails.duplicate():
+		if is_instance_valid(n):
+			n.queue_free()
+	world.sword_trails.clear()
+	for n in world.special_fx_nodes.duplicate():
+		if is_instance_valid(n):
+			n.queue_free()
+	world.special_fx_nodes.clear()
+
+func _trails() -> Array:
+	var out: Array = []
+	for n in world.sword_trails:
+		if is_instance_valid(n) and not n.done:
+			out.append(n)
+	return out
+
+func _col_close(c: Color, hexv: int) -> bool:
+	var e: Color = Data.color_of(hexv)
+	return abs(c.r - e.r) < 0.02 and abs(c.g - e.g) < 0.02 and abs(c.b - e.b) < 0.02
 
 func _count_text(text: String) -> int:
 	var n := 0
@@ -171,11 +197,18 @@ func _t_slash_geometry() -> void:
 				var s: float = rng / 124.0
 				var sl: Array = _fx("slash")
 				var sw: Array = _fx("swing")
+				var tr: Array = _trails()
+				var is_sword: bool = player.weapon_kind() == "sword"
 				var pose: Dictionary = Data.poses["attack"][dn][0]
-				var exp_grip: Vector2 = player.position + Vector2(float(pose["x"]) - 16.0, float(pose["y"]) - 20.0)
+				var bx: float = player.sprite.scale.x / 0.25
+				var by: float = player.sprite.scale.y / 0.25
+				var exp_grip: Vector2 = player.position + Vector2((float(pose["x"]) - 16.0) * bx, (float(pose["y"]) - 20.0) * by)
 				var exp_layers: int = 3 if elm == "wind" else 4 + (1 if elm == "water" else 0) + (1 if elm == "earth" else 0) + (1 if big else 0)
 				ok(sl.size() == exp_layers, tagline + ": reference layer count", str(sl.size()))
-				ok(sw.size() == 1, tagline + ": one weapon swing trail", str(sw.size()))
+				if is_sword:
+					ok(tr.size() == 1 and sw.is_empty(), tagline + ": one blade-hugging trail, no detached sword silhouette", "trails=%d swing=%d" % [tr.size(), sw.size()])
+				else:
+					ok(sw.size() == 1 and tr.is_empty(), tagline + ": one held-weapon swing trail", "trails=%d swing=%d" % [tr.size(), sw.size()])
 				var attach_ok := true
 				var flip_ok := true
 				var body_ok := false
@@ -234,10 +267,20 @@ func _t_slash_geometry() -> void:
 					var ssp: Sprite2D = qs["sprite"]
 					ok(sn.position.distance_to(exp_grip) < 0.51, tagline + ": swing trail starts at the weapon grip")
 					ok(abs(float(qs["rot0"]) - (f - dir * 0.95)) < 0.001 and abs(float(qs["rot1"]) - (f + dir * 0.95)) < 0.001, tagline + ": swing trail sweeps from -0.95 to +0.95 rad across the facing")
-					ok(int(qs["tint"]) == col and str(qs["tex"]) == "sword", tagline + ": sword trail is the blade silhouette in the emblem colour", str(qs["tex"]))
+					ok(int(qs["tint"]) == col and str(qs["tex"]) == tex_key_of(player), tagline + ": held weapon trail is the weapon art in the emblem colour", str(qs["tex"]))
 					ok(abs(float(qs["dur"]) - (90.0 if elm == "wind" else 130.0)) < 0.01, tagline + ": swing trail timing matches the attack")
 					if ssp == null:
 						flip_ok = false
+				if tr.size() == 1:
+					var stn: Node2D = tr[0]
+					var bright_hex: int = world._lerp_hex(col, 0xffffff, 0.45)
+					ok(stn.position.distance_to(exp_grip) < 0.51 and abs(stn.rotation - player.blade_angle()) < 0.001, tagline + ": blade trail starts at the hand and matches the baked blade angle", "pos=%s vs %s rot=%.3f vs %.3f" % [str(stn.position), str(exp_grip), stn.rotation, player.blade_angle()])
+					ok(str(tr[0].trail.texture.resource_path).contains("fx_slash_thin") and _col_close(tr[0].trail.modulate, bright_hex), tagline + ": blade trail is a short light arc in the emblem colour")
+					var reach: float = tr[0].trail.scale.x * 124.0
+					ok(reach <= 31.0 and reach >= 13.0 and tr[0].glint.position.length() <= 12.01, tagline + ": blade trail reach sits on the sword, not oversized", "reach=%.1f glint=%.1f" % [reach, tr[0].glint.position.length()])
+					var tz_abs: int = stn.z_index + int(world.fx_layer.z_index)
+					var want_dz: int = -1 if dn == "up" else 1
+					ok(tz_abs == player.z_index + want_dz, tagline + ": blade trail sorts in the character layer", "z=%d player=%d" % [tz_abs, player.z_index])
 				# arc particles
 				var parts: Array = world._fx_parts.slice(part0)
 				var nmul: float = 1.6 if big else 1.0
@@ -306,7 +349,7 @@ func _t_follow_lifetime() -> void:
 		if is_instance_valid(q["node"]):
 			still += 1
 	ok(still == 0 and _fx("slash").is_empty(), "slash layers are freed when the attack animation ends", "still=" + str(still))
-	ok(_fx("swing").is_empty(), "weapon swing trail is gone after its sweep")
+	ok(_fx("swing").is_empty() and _trails().is_empty(), "weapon trail is gone after its sweep")
 	ok(player.anim != "attack" or world.now_ms > player.attack_anim_until, "attack animation has ended")
 	await _frames(42)
 	ok(world._fx_parts.is_empty(), "slash particles expire; no FX leak", str(world._fx_parts.size()))
@@ -358,53 +401,81 @@ func _t_weapons_and_frames() -> void:
 					squash_ok = false
 		ok(attach_ok, wid + ": weapon grip and rotation match the pose data for all 4 facings x 4 attack frames", detail)
 		ok(squash_ok, wid + ": weapon and hand anchor follow the squash pulse")
-		# all four facings: swing trail uses this weapon's art and grip
+		# all four facings: the trail follows this weapon's art, grip and (for the
+		# baked sword) the real blade angle of the attack frame
 		var swing_ok := true
 		var sdetail := ""
 		player.position = Vector2(400, 330)
 		for di in DIRS.size():
 			var f: float = DIRS[di][0]
+			var dn: String = str(DIRS[di][1])
 			player.face = f
 			_ready_attack()
 			player.combo = 0
 			player.combo_at = -99999.0
 			_drop_fx()
 			player.attack()
-			var sw: Array = _fx("swing")
-			if sw.size() != 1:
-				swing_ok = false
-				sdetail = "no swing"
-				continue
-			var q: Dictionary = sw[0]
-			var sp: Sprite2D = q["sprite"]
-			var tex: Texture2D = sp.texture
-			if tex == null or not tex.resource_path.contains(tex_key):
-				swing_ok = false
-				sdetail = "texture"
-			var pose0: Dictionary = Data.poses["attack"][str(DIRS[di][1])][0]
-			var exp_p0: Vector2 = player.position + Vector2(float(pose0["x"]) - 16.0, float(pose0["y"]) - 20.0)
-			if q["node"].position.distance_to(exp_p0) > 0.01:
-				swing_ok = false
-				sdetail = "pivot %s vs %s" % [str(q["node"].position), str(exp_p0)]
-			var exp_alpha: float = 0.45 if held else 1.0
-			var ecol := Data.color_of(int(Data.el[player.el]["col"]), 1.0)
-			if abs(float(q["a"]) - exp_alpha) > 0.001 or abs(sp.modulate.r - ecol.r) > 0.02 or abs(sp.modulate.g - ecol.g) > 0.02 or abs(sp.modulate.b - ecol.b) > 0.02:
-				swing_ok = false
-				sdetail = "alpha %.2f / tint %s" % [float(q["a"]), str(sp.modulate)]
-			if abs(float(q["dur"]) - (90.0 if player.el == "wind" else 130.0)) > 0.01:
-				swing_ok = false
-		ok(swing_ok, wid + ": swing trail uses " + tex_key + " in all four facings", sdetail)
-		# finisher widens the swing trail
+			var pose0: Dictionary = Data.poses["attack"][dn][0]
+			var exp_p0: Vector2 = player.position + Vector2((float(pose0["x"]) - 16.0) * (0.2875 / 0.25), (float(pose0["y"]) - 20.0) * (0.225 / 0.25))
+			if held:
+				var sw: Array = _fx("swing")
+				if sw.size() != 1 or not _trails().is_empty():
+					swing_ok = false
+					sdetail = "no swing"
+					continue
+				var q: Dictionary = sw[0]
+				var sp: Sprite2D = q["sprite"]
+				var tex: Texture2D = sp.texture
+				if tex == null or not tex.resource_path.contains(tex_key):
+					swing_ok = false
+					sdetail = "texture"
+				if q["node"].position.distance_to(exp_p0) > 0.01:
+					swing_ok = false
+					sdetail = "pivot %s vs %s" % [str(q["node"].position), str(exp_p0)]
+				var ecol := Data.color_of(int(Data.el[player.el]["col"]), 1.0)
+				if abs(float(q["a"]) - 0.45) > 0.001 or abs(sp.modulate.r - ecol.r) > 0.02 or abs(sp.modulate.g - ecol.g) > 0.02 or abs(sp.modulate.b - ecol.b) > 0.02:
+					swing_ok = false
+					sdetail = "alpha %.2f / tint %s" % [float(q["a"]), str(sp.modulate)]
+				if abs(float(q["dur"]) - (90.0 if player.el == "wind" else 130.0)) > 0.01:
+					swing_ok = false
+			else:
+				var tr: Array = _trails()
+				var sw2: Array = _fx("swing")
+				if tr.size() != 1 or not sw2.is_empty():
+					swing_ok = false
+					sdetail = "no blade trail"
+					continue
+				var st: Node2D = tr[0]
+				if not str(st.trail.texture.resource_path).contains("fx_slash_thin"):
+					swing_ok = false
+					sdetail = "texture"
+				if not _col_close(st.trail.modulate, world._lerp_hex(int(Data.el[player.el]["col"]), 0xffffff, 0.45)):
+					swing_ok = false
+					sdetail = "tint %s" % str(st.trail.modulate)
+				if st.position.distance_to(exp_p0) > 0.01:
+					swing_ok = false
+					sdetail = "pivot %s vs %s" % [str(st.position), str(exp_p0)]
+				if abs(st.rotation - player.blade_angle()) > 0.001:
+					swing_ok = false
+					sdetail = "blade angle %.3f vs %.3f" % [st.rotation, player.blade_angle()]
+				if str(st.get_parent().name) != "Fx":
+					swing_ok = false
+					sdetail = "parent"
+		ok(swing_ok, wid + ": trail uses " + (tex_key if held else "the blade arc") + " in all four facings", sdetail)
+		# finisher widens the trail
 		player.face = 0.0
 		_ready_attack()
 		_drop_fx()
 		_combo_attack(true)
 		var swb: Array = _fx("swing")
-		if swb.size() == 1:
-			var exp_sc: float = 1.4 * (0.8 if held else 1.0)
+		if held and swb.size() == 1:
+			var exp_sc: float = 1.4 * 0.8
 			ok(abs(float(swb[0]["sx0"]) - exp_sc) < 0.001, wid + ": finisher scales the swing trail x1.4", str(swb[0]["sx0"]))
+		elif not held and _trails().size() == 1:
+			var trb: Array = _trails()
+			ok(abs(trb[0].trail.scale.x - 0.13 * 1.22) < 0.01, wid + ": finisher widens the blade arc", str(trb[0].trail.scale.x))
 		else:
-			ok(false, wid + ": finisher swing trail exists")
+			ok(false, wid + ": finisher trail exists")
 		# full attack animation plays frames 0..3
 		var seen: Dictionary = {}
 		player.anim = ""
@@ -629,9 +700,13 @@ func _t_switch_colour() -> void:
 			cols_ok = false
 			if detail == "":
 				detail = "%s col=%s bright=%s wrong=%s" % [elm, str(has_col), str(has_bright), str(wrong)]
+		var tr: Array = _trails()
 		if sw.size() == 1 and int(sw[0]["tint"]) != col:
 			cols_ok = false
 			detail = "%s swing tint %06x != %06x" % [elm, int(sw[0]["tint"]), col]
+		elif tr.size() == 1 and not _col_close(tr[0].trail.modulate, world._lerp_hex(col, 0xffffff, 0.45)):
+			cols_ok = false
+			detail = "%s blade trail tint %s" % [elm, str(tr[0].trail.modulate)]
 		seen_cols.append(col)
 		# particles carry the element's colour family (fire is warm, water is cool, ...)
 		var warm_ok := true
@@ -694,7 +769,7 @@ func _t_world_cleanup_and_budget() -> void:
 	world.timers.clear()
 	await _frames(2)
 	player = world.player
-	ok(world._fx_anims.is_empty() and world._fx_parts.is_empty(), "area: loading another area clears all combat FX", "%d / %d" % [world._fx_anims.size(), world._fx_parts.size()])
+	ok(world._fx_anims.is_empty() and world._fx_parts.is_empty() and world.sword_trails.is_empty() and world.special_fx_nodes.is_empty(), "area: loading another area clears all combat FX", "%d / %d" % [world._fx_anims.size(), world._fx_parts.size()])
 	var stray := 0
 	for c in world.fx_layer.get_children():
 		if c is Node2D and c.get_child_count() > 0 and c.get_child(0) is Sprite2D:
@@ -708,6 +783,6 @@ func _t_world_cleanup_and_budget() -> void:
 	_ready_attack()
 	player.attack()
 	var p0: Dictionary = Data.poses["attack"]["right"][0]
-	var exp_a: Vector2 = player.position + Vector2(float(p0["x"]) - 16.0, float(p0["y"]) - 20.0)
+	var exp_a: Vector2 = player.position + Vector2((float(p0["x"]) - 16.0) * (0.2875 / 0.25), (float(p0["y"]) - 20.0) * (0.225 / 0.25))
 	ok(_fx("slash").size() > 0 and _fx("slash")[0]["node"].position.distance_to(exp_a) < 0.51, "area: attacks in the new area spawn the slash on the weapon again", str(_fx("slash")[0]["node"].position) if _fx("slash").size() > 0 else "no slash")
 	_drop_fx()

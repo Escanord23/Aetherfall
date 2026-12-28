@@ -145,8 +145,14 @@ func _door_trigger(d: Dictionary) -> Vector2:
 	return Vector2(float(d["x"]), float(d.get("ty", d["y"])))
 
 func _fx_has_sigil(el: String) -> bool:
-	for c in world.fx_layer.get_children():
-		if c is Sprite2D and c.texture != null and c.texture.resource_path.contains("emb_core_" + el):
+	# Stage 40: the sigil now lives inside the transformation MagicCircle node
+	return _has_sigil_in(world.fx_layer, "emb_core_" + el)
+
+func _has_sigil_in(n: Node, key: String) -> bool:
+	if n is Sprite2D and n.texture != null and n.texture.resource_path.contains(key):
+		return true
+	for c in n.get_children():
+		if _has_sigil_in(c, key):
 			return true
 	return false
 

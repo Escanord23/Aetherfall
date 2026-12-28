@@ -11,6 +11,18 @@ const WEAPON_ART := {
 	"spear": {"key": "wp_spear", "grip": Vector2(16, 5)},
 	"scythe": {"key": "wp_scythe", "grip": Vector2(15, 18)},
 }
+# Stage 40: blade angles (degrees, y down) of the sword baked into the hero art
+# for each facing and attack frame 0..3 (same table as the hero frame generator).
+# The left-facing frames are mirrored, so their angle is PI - a.
+const SWORD_SWING_DEG := {
+	"down": [-112.0, -25.0, 38.0, 88.0],
+	"up": [-68.0, -155.0, 142.0, 92.0],
+	"right": [-122.0, -12.0, 48.0, 28.0],
+	"left": [-122.0, -12.0, 48.0, 28.0],
+}
+# Distance in world pixels from the hand to the blade tip (sword art: guard at
+# +2.2, blade 9.8 long).
+const BLADE_LEN := 12.0
 
 var world = null
 var sprite: Sprite2D
@@ -349,13 +361,13 @@ func attack() -> void:
 	lunge_until = t + 90.0
 	velocity = Vector2(cos(face), sin(face)) * step
 	Sfx.elem(el)
+	sprite.scale = Vector2(0.2875, 0.225)
 	world.swing_fx(el, face, big, dir)
 	world.slash_fx(el, face, rng, big, dir)
 	if el == "earth":
 		world.shake(60.0, 0.002)
 	world.player_attack_hit(position, face, rng, dmg, big, el)
 	# tiny squash pulse
-	sprite.scale = Vector2(0.2875, 0.225)
 	var tw := create_tween()
 	tw.tween_property(sprite, "scale", Vector2(0.25, 0.25), 0.09)
 
@@ -395,6 +407,18 @@ func special() -> void:
 	energy_at = t + float(Data.cfg.get("regenDelay", 600))
 	sp_ready[el] = t + float(E["spCd"])
 	Sfx.elem(el)
+	# Stage 40: set up the Gale Dash direction before the effect is created, so
+	# the wind currents and trail ribbon run along the real dash direction.
+	if el == "wind":
+		var dirv := move_input.normalized() if move_input.length() > 0.05 else Vector2(cos(face), sin(face))
+		dodge_dir = dirv
+		dodge_at = t
+		dodge_until = t + 260.0
+		gale_until = dodge_until
+		dodge_ready = dodge_until + 100.0
+		gale_id += 1
+		trail_col = int(Data.el["wind"]["col"])
+		surge_done = true
 	world.special_fx(el, face)
 	match el:
 		"fire":
@@ -408,15 +432,7 @@ func special() -> void:
 			world.popup(position.x, position.y - 34, "GUARD", Data.el["earth"]["css"], 13)
 			world.player_area_hit(position.x, position.y, 55.0, 8.0, "earth", 260.0, false)
 		"wind":
-			var dirv := move_input.normalized() if move_input.length() > 0.05 else Vector2(cos(face), sin(face))
-			dodge_dir = dirv
-			dodge_at = t
-			dodge_until = t + 260.0
-			gale_until = dodge_until
-			dodge_ready = dodge_until + 100.0
-			gale_id += 1
-			trail_col = int(Data.el["wind"]["col"])
-			surge_done = true
+			pass
 
 func dodge() -> void:
 	var t := _now()
@@ -721,6 +737,22 @@ func _grip_local() -> Vector2:
 
 func grip_point() -> Vector2:
 	return position + _grip_local()
+
+# Stage 40: direction the sword blade points in for the current facing and
+# attack frame. Uses the baked sword angles so effects follow the real weapon.
+func blade_angle() -> float:
+	if not SWORD_SWING_DEG.has(anim_dir):
+		return face
+	var arr: Array = SWORD_SWING_DEG[anim_dir]
+	var fr: int = clampi(anim_frame, 0, arr.size() - 1)
+	var a: float = deg_to_rad(float(arr[fr]))
+	if anim_dir == "left":
+		a = PI - a
+	return a
+
+func blade_tip() -> Vector2:
+	var a := blade_angle()
+	return grip_point() + Vector2(cos(a), sin(a)) * BLADE_LEN
 
 func _update_held_weapon() -> void:
 	var wk := weapon_kind()
