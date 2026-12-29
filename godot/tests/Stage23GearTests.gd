@@ -12,10 +12,10 @@ const PlayerScript = preload("res://scripts/world/Player.gd")
 const ARMORS := ["tunic", "leather", "barkmail", "tidal_mail"]
 const ACTIONS := [["walk", 8], ["idle", 12], ["run", 8], ["attack", 4], ["dodge", 4], ["jump", 4], ["hurt", 2]]
 const DIRS := ["down", "up", "left", "right"]
-const GEAR_ITEMS := {"helmet": ["hood", "warden_helm", "circlet", "ashen_helm"], "accessory": ["pendant", "ember_charm", "signet", "tidecharm", "warden_heart", "pip_map", "rootseed"]}
+const GEAR_ITEMS := {"helmet": ["hood", "warden_helm", "circlet", "ashen_helm"], "accessory": ["pendant", "ember_charm", "signet", "tidecharm", "warden_heart", "pip_map", "rootseed", "tideglass_charm"]}
 # Frames where the item is completely hidden by the body in the reference art
 # (the item is still correct: it sits behind the limb/armor in those frames).
-const ZERO_FRAME_LIMIT := {"pendant": 1, "ember_charm": 2, "signet": 0, "tidecharm": 0, "hood": 0, "warden_helm": 0, "circlet": 0, "ashen_helm": 0, "warden_heart": 0, "pip_map": 0, "rootseed": 0}
+const ZERO_FRAME_LIMIT := {"pendant": 1, "ember_charm": 2, "signet": 0, "tidecharm": 0, "hood": 0, "warden_helm": 0, "circlet": 0, "ashen_helm": 0, "warden_heart": 0, "pip_map": 0, "rootseed": 0, "tideglass_charm": 0}
 
 var main = null
 var world = null
@@ -197,7 +197,7 @@ func _t_inventory() -> void:
 					if Data.gear_meta(a, id).is_empty():
 						bad += "%s missing meta for %s; " % [id, a]
 		print("  %-14s %-9s %s" % [id, t, visual])
-	ok(int(counts["weapon"]) == 4 and int(counts["armor"]) == 4 and int(counts["helmet"]) == 4 and int(counts["accessory"]) == 7, "inventory: 4 weapons, 4 armors, 4 helmets and 7 accessories are equippable", str(counts))
+	ok(int(counts["weapon"]) == 4 and int(counts["armor"]) == 4 and int(counts["helmet"]) == 4 and int(counts["accessory"]) == 8, "inventory: 4 weapons, 4 armors, 4 helmets and 8 accessories are equippable", str(counts))
 	ok(bad == "", "inventory: every equippable item has its visual asset (skin / weapon art / gear atlas)", bad)
 	var kinds_ok := true
 	for id in weapon_ids:
@@ -378,7 +378,7 @@ func _t_frames_all_armors() -> void:
 				break
 		if bad.length() > 700:
 			break
-	ok(bad == "" and total == 7392, "attachment: every helmet and accessory follows the correct frame, atlas and pixel offset on all 7392 item/armor frames", "checked=%d %s" % [total, bad.substr(0, 700)])
+	ok(bad == "" and total == 8064, "attachment: every helmet and accessory follows the correct frame, atlas and pixel offset on all 8064 item/armor frames", "checked=%d %s" % [total, bad.substr(0, 700)])
 
 # 5. facing changes and animation changes produce different overlay art
 func _t_directions_and_animation() -> void:

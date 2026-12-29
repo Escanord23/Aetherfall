@@ -70,7 +70,7 @@ func _draw() -> void:
 		var b = world.boss
 		var bxz: float = b.position.x
 		var byz: float = b.position.y
-		var colb := Color(1.0, 0.6, 0.2, 0.9) if b.type == "ashenwarden" else Color(0.86, 0.55, 1.0, 0.9)
+		var colb := Color(1.0, 0.6, 0.2, 0.9) if b.type == "ashenwarden" else (Color(0.55, 0.86, 1.0, 0.9) if b.type == "drownedbell" else Color(0.86, 0.55, 1.0, 0.9))
 		if b.state == "windup":
 			var tmp: float = float(b.until - b.cd) if b.cd > 0.0 else 1.0
 			_draw_countdown(Vector2(bxz, byz), b.r + 16.0, t, b.until, b.until, colb, true)
@@ -84,7 +84,7 @@ func _draw() -> void:
 			draw_arc(Vector2(bxz, byz), b.r + 22.0, -PI * 0.5, -PI * 0.5 + TAU * kq, 40, Color(0.56, 0.91, 1.0, 0.9), 3.0, true)
 	# door rectangles and labels
 	for d in world.area.get("doors", []):
-		var req_ok: bool = (not d.has("req")) or State.data["flags"].get(str(d["req"]), false)
+		var req_ok: bool = (not d.has("req")) or Data.cond_met(d["req"])
 		var dc := Color(1.0, 0.95, 0.66, 0.3) if req_ok else Color(1.0, 0.42, 0.42, 0.3)
 		draw_rect(Rect2(float(d["x"]) - float(d["w"]) * 0.5, float(d["y"]) - float(d["h"]) * 0.5, float(d["w"]), float(d["h"])), dc)
 	if world.world_draw_layer != null:

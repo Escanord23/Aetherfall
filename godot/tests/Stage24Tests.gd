@@ -63,6 +63,9 @@ func _fresh(area: String = "village", sp = null, gates: bool = false) -> void:
 	if gates:
 		for g in ALL_GATES:
 			State.data["flags"][g] = true
+		# Stage 43: Region 2 door gates (pearls quest and the Drowned Bell flag)
+		State.data["flags"]["tide_heart"] = true
+		State.data["quests"]["pearls"] = {"s": "done", "base": 0}
 	State.commit()
 	world.joystick_vec = Vector2.ZERO
 	world.load_area(area, sp)

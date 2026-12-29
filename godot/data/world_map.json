@@ -26,7 +26,7 @@
    "cx": 795,
    "cy": 235,
    "terrain": "water",
-   "status": "planned",
+   "status": "implemented",
    "blurb": "Drowned river-city and the Water Well. Tidewatch Landing, Bell Deeps and the Drowned Bell."
   },
   {
@@ -181,7 +181,7 @@
    "y": 264,
    "chapter": 4,
    "implemented": true,
-   "desc": "Drowned city and the Water Well. Sera's camp and the Sealed Gate.",
+   "desc": "Drowned city and the Water Well. Sera's camp, the Bell Deeps stair and the Sealed Gate.",
    "req": "boss1",
    "deny": "Cleanse the Gloomroot in Whisperwood first."
   },
@@ -193,8 +193,8 @@
    "x": 752,
    "y": 372,
    "chapter": 4,
-   "implemented": false,
-   "desc": "Salvagers' landing beside the ruins. Bram's shop and Fen's ferry dock are planned for Chapter 4."
+   "implemented": true,
+   "desc": "Tidewatch Landing. Bram's salvage shop, Fen's ferry dock, Nia's dives and the bunkhouse. Opens Bell Deeps and Saltwind."
   },
   {
    "id": "bell_deeps",
@@ -204,8 +204,8 @@
    "x": 812,
    "y": 320,
    "chapter": 4,
-   "implemented": false,
-   "desc": "The Water Well cistern below the ruins. The Drowned Bell sleeps here. Needs Echoes of the Deep."
+   "implemented": true,
+   "desc": "The Water Well cistern below the ruins. The Tidebound Sentinel guards the stair; the Drowned Bell waits in the deep."
   },
   {
    "id": "saltwind",
@@ -215,8 +215,8 @@
    "x": 838,
    "y": 405,
    "chapter": 4,
-   "implemented": false,
-   "desc": "Optional low-tide shallows east of Tidewatch, with pearl caves and a tide vault. Opens after the Drowned Bell."
+   "implemented": true,
+   "desc": "Low-tide shallows east of Tidewatch. Pearl caves and the Tide Observers' Vault open after the Drowned Bell."
   },
   {
    "id": "caves",
@@ -838,6 +838,30 @@
    "y": 145,
    "icon": "altar",
    "desc": "Four rings of light and the choice of endings."
+  },
+  {
+   "name": "Broken Span",
+   "region": "r2_sunken",
+   "x": 706,
+   "y": 352,
+   "icon": "bridge",
+   "desc": "The shattered bridge between the ruins and the landing."
+  },
+  {
+   "name": "Saltwind Shallows",
+   "region": "r2_sunken",
+   "x": 852,
+   "y": 420,
+   "icon": "pool",
+   "desc": "Low-tide pools east of Tidewatch, hiding pearl caves."
+  },
+  {
+   "name": "Tidewatch Beacon",
+   "region": "r2_sunken",
+   "x": 772,
+   "y": 392,
+   "icon": "tower",
+   "desc": "The landing's beacon tower, relit after the Drowned Bell."
   }
  ]
 }

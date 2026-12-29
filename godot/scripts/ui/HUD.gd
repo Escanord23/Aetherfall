@@ -455,10 +455,10 @@ func sync_world(w) -> void:
 		boss_label.visible = true
 		boss_bar.max_value = boss_node.max_hp
 		boss_bar.value = boss_node.hp
-		boss_label.text = "Ashen Warden" if boss_node.type == "ashenwarden" else ("Veil Magister" if boss_node.type == "veilwarden" else str(boss_node.type).capitalize())
+		boss_label.text = "Ashen Warden" if boss_node.type == "ashenwarden" else ("Veil Magister" if boss_node.type == "veilwarden" else ("The Drowned Bell" if boss_node.type == "drownedbell" else str(boss_node.type).capitalize()))
 		if boss_node.type == "gloomroot":
 			boss_label.text += "  -  Phase " + ("3" if boss_node.p3 else ("2" if boss_node.p2 else "1"))
-		elif boss_node.type in ["ashenwarden", "veilwarden"]:
+		elif boss_node.type in ["ashenwarden", "veilwarden", "drownedbell"]:
 			boss_label.text += "  -  Phase " + ("3" if boss_node.p3 else ("2" if boss_node.p2 else "1"))
 			if boss_node.wd_quench > 0.0:
 				boss_label.text += "   Quench %d%%" % int(boss_node.wd_quench)

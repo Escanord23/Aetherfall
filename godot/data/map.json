@@ -72,6 +72,27 @@
    268,
    36,
    1
+  ],
+  [
+   "tidewatch",
+   "Tidewatch Landing",
+   236,
+   82,
+   0
+  ],
+  [
+   "bell_deeps",
+   "Bell Deeps",
+   248,
+   68,
+   0
+  ],
+  [
+   "saltwind",
+   "Saltwind Shallows",
+   262,
+   90,
+   0
   ]
  ],
  "MAP_LINKS": [
@@ -110,6 +131,18 @@
   [
    8,
    9
+  ],
+  [
+   3,
+   10
+  ],
+  [
+   3,
+   11
+  ],
+  [
+   10,
+   12
   ]
  ]
 }

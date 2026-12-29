@@ -786,6 +786,9 @@ func _build_s18_pois() -> void:
 				{"id": "pool", "x": 740.0, "y": 133.0, "label": "Touch the still pool"},
 				{"id": "pool", "x": 290.0, "y": 563.0, "label": "Touch the still pool"},
 				{"id": "brazier", "x": 560.0, "y": 96.0, "label": "Touch the blue brazier"},
+				{"id": "tide_crate_1", "x": 820.0, "y": 300.0, "label": "Open the marked crate"},
+				{"id": "small_bell_1", "x": 600.0, "y": 430.0, "label": "Still the small bell"},
+				{"id": "small_bell_2", "x": 420.0, "y": 300.0, "label": "Still the small bell"},
 			]
 		"caves":
 			props = [
@@ -816,6 +819,24 @@ func _build_s18_pois() -> void:
 				{"id": "dummy", "x": 500.0, "y": 250.0, "label": "Strike the training dummy"},
 				{"id": "dummy", "x": 300.0, "y": 380.0, "label": "Strike the training dummy"},
 			]
+		"tidewatch":
+			props = [
+				{"id": "tide_crate_2", "x": 350.0, "y": 530.0, "label": "Open the marked crate"},
+				{"id": "tidewatch_beacon", "x": 900.0, "y": 444.0, "label": "Relight the Tidewatch beacon"},
+				{"id": "tidewatch_bunkhouse", "x": 520.0, "y": 506.0, "label": "Inspect the bunkhouse"},
+				{"id": "tidewatch_dock", "x": 740.0, "y": 282.0, "label": "Inspect the ferry dock"},
+			]
+		"bell_deeps":
+			props = [
+				{"id": "small_bell_3", "x": 300.0, "y": 262.0, "label": "Still the small bell"},
+				{"id": "small_bell_4", "x": 700.0, "y": 262.0, "label": "Still the small bell"},
+				{"id": "bell_deeps_cistern", "x": 500.0, "y": 468.0, "label": "Touch the cistern water"},
+			]
+		"saltwind":
+			props = [
+				{"id": "tide_crate_3", "x": 650.0, "y": 162.0, "label": "Open the marked crate"},
+				{"id": "saltwind_tidepool", "x": 520.0, "y": 220.0, "label": "Touch the tide pool"},
+			]
 	for pr in props:
 		pois.append({"kind": "s18prop", "prop": pr, "x": float(pr["x"]), "y": float(pr["y"]), "label": str(pr["label"])})
 
@@ -826,7 +847,7 @@ func _build_s16_pois() -> void:
 		var fs := _add_sorted_sprite("s16_glint", float(fd["x"]), float(fd["y"]))
 		if fs != null:
 			fs.modulate.a = 0.14
-		var nook_hid16: bool = str(fd["id"]) in ["village_nook", "yard_nook"]
+		var nook_hid16: bool = str(fd["id"]) in ["village_nook", "yard_nook", "saltwind_pearl_cave"]
 		pois.append({"kind": "find16", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "hid": nook_hid16, "shown": not nook_hid16, "label": str(fd["label"])})
 
 func _build_dressing() -> void:
@@ -958,6 +979,29 @@ func _build_dressing() -> void:
 		else:
 			for rp2 in [[1012, 430], [1070, 428], [1040, 372]]:
 				_add_sprite(deco_layer, "s16_ruinspire", float(rp2[0]), float(rp2[1]) + 6.0)
+	elif area_id == "tidewatch":
+		if fl.get("tidewatch_beacon", false):
+			_add_sprite(deco_layer, "s20_lamp", 900, 446)
+			var bglow := _add_sprite(fx_layer, "lf_glow", 900, 452)
+			if bglow != null:
+				bglow.modulate = Color(1.0, 0.8, 0.42, 0.42)
+				bglow.scale = Vector2(1.6, 1.4)
+		if Data.quest_done("tidewatch"):
+			for cp in [[300, 160], [850, 250]]:
+				_add_sprite(deco_layer, "s20_lily", float(cp[0]), float(cp[1]))
+	elif area_id == "bell_deeps":
+		if fl.get("tide_heart", false):
+			_add_sprite(deco_layer, "s20_lily", 500, 572)
+			var cglow := _add_sprite(fx_layer, "lf_glow", 500, 540)
+			if cglow != null:
+				cglow.modulate = Color(0.55, 0.85, 1.0, 0.32)
+				cglow.scale = Vector2(1.5, 1.0)
+	elif area_id == "saltwind":
+		if fl.get("opened", {}).get("sw_vault", false):
+			var vglow := _add_sprite(fx_layer, "lf_glow", 780, 112)
+			if vglow != null:
+				vglow.modulate = Color(0.5, 0.86, 1.0, 0.4)
+				vglow.scale = Vector2(1.3, 1.0)
 	elif area_id == "ruins":
 		_add_sprite(deco_layer, "s16_pool", 740, 125)
 		_add_sprite(deco_layer, "s16_pool", 290, 555)
@@ -1056,7 +1100,7 @@ func _build_dressing() -> void:
 		pois.append({"kind": "sign", "x": 120.0, "y": 188.0, "title": "Training Yard", "lines": ["Hask's training posts are patched and re-patched.", "The straw still smells of last season's harvest."], "label": "Inspect the training post"})
 	# door labels and interactable house entrances
 	for d: Dictionary in area.get("doors", []):
-		var ok: bool = (not d.has("req")) or fl.get(str(d["req"]), false)
+		var ok: bool = (not d.has("req")) or Data.cond_met(d["req"])
 		var dx := float(d["x"])
 		var dy := float(d["y"])
 		if _is_interior_exit(d):
@@ -1804,6 +1848,8 @@ func clear_hazards(tag: String) -> void:
 			continue
 		if tag == "wd" and h.has("wd"):
 			continue
+		if tag == "bell" and h.has("bell"):
+			continue
 		if tag == "all":
 			continue
 		out.append(h)
@@ -1859,6 +1905,26 @@ func on_enemy_killed(e) -> void:
 	elif e.type == "bramble_sentinel":
 		gold_gain = 45
 		xp_gain = 55
+	elif e.type == "tidebound_sentinel":
+		gold_gain = 60
+		xp_gain = 80
+	elif e.type == "drownedbell":
+		gold_gain = 220
+		xp_gain = 180
+	elif e.type == "bell_jar":
+		xp_gain = 8
+	elif e.type == "drowned_echo":
+		gold_gain = 4
+		xp_gain = 10
+	elif e.type == "bell_jelly":
+		gold_gain = 4
+		xp_gain = 9
+	elif e.type == "reef_dasher":
+		gold_gain = 3
+		xp_gain = 7
+	elif e.type == "salt_brute":
+		gold_gain = 7
+		xp_gain = 16
 	elif e.type == "thornling":
 		gold_gain = 5
 		xp_gain = 12
@@ -1880,12 +1946,50 @@ func on_enemy_killed(e) -> void:
 	Sfx.play("die")
 	if boss_kind or e.type == "brute" or e.elite or e.type == "bramble_sentinel":
 		shake(240.0 if boss_kind else (150.0 if e.type == "bramble_sentinel" else 120.0), 0.007 if boss_kind else 0.006)
-	if e.type == "gloomroot" or e.type == "ashenwarden" or e.type == "veilwarden":
+	if e.type in ["gloomroot", "ashenwarden", "veilwarden", "drownedbell"]:
 		boss_down(e.type)
-	elif e.type == "bramble_sentinel":
-		boss_down("bramble_sentinel")
+	elif e.type == "bramble_sentinel" or e.type == "tidebound_sentinel":
+		boss_down(e.type)
 
 func boss_down(kind: String) -> void:
+	# Stage 43: the Tidebound Sentinel guards the stair down into Bell Deeps.
+	if kind == "tidebound_sentinel":
+		if State.data["flags"].get("tidebound_down", false):
+			return
+		State.data["flags"]["tidebound_down"] = true
+		State.add_gold(60)
+		Timeline.record_event("miniboss_tidebound_vanquished")
+		State.commit()
+		schedule(900.0, func():
+			toast("The Tidebound Sentinel is laid to rest. +60 gold")
+			if menu != null:
+				menu.say("Tidebound Sentinel", ["The Sentinel's bronze shell cracks along its rune seam. The tide inside it sighs out and is still.", "It was a warden of the Water Well once. Earth gave it the rest it was owed. +60 gold."], Callable(), "serious", "Tidebound Sentinel"))
+		var sp1 := Vector2(500, 300)
+		if player != null:
+			sp1 = player.position
+		popup(sp1.x, sp1.y - 76.0, "TIDEBOUND SENTINEL RESTORED", "#9fe8ff", 18)
+		flash(Color(0.5, 0.78, 0.95), 0.28)
+		Sfx.play("surge")
+		return
+	# Stage 43: the Drowned Bell waits at the bottom of Bell Deeps.
+	if kind == "drownedbell":
+		if State.data["flags"].get("tide_heart", false):
+			return
+		State.data["flags"]["tide_heart"] = true
+		State.give_item("tidal_heart")
+		Timeline.record_event("guardian_drowned_bell_quelled")
+		State.commit()
+		schedule(900.0, func():
+			toast("The Drowned Bell is quelled. +220 gold")
+			if menu != null:
+				menu.say("The Drowned Bell", ["The great bronze bell shudders once, and the note that has rung under the city for a thousand years thins into silence.", "From the still water at its foot rises the Tidal Heart, warm as a pulse. +220 gold.", "Sera waits at the top of Bell Deeps. Tidewatch can begin again."], Callable(), "serious", "The Drowned Bell"))
+		var bp := Vector2(500, 540)
+		if player != null:
+			bp = player.position
+		popup(bp.x, bp.y - 86.0, "DROWNED BELL QUELLED", "#bfeaff", 19)
+		flash(Color(0.5, 0.8, 1.0), 0.3)
+		Sfx.play("surge")
+		return
 	# Stage 42: the Bramble Sentinel mini-boss guards the east clearing of Whisperwood.
 	if kind == "bramble_sentinel":
 		if State.data["flags"].get("bramble_down", false):
@@ -2065,7 +2169,7 @@ func check_world() -> void:
 			tdy = _interior_exit_y() + 6.0
 			tdh = 44.0
 		if abs(ppos.x - float(d["x"])) < float(d["w"]) * 0.5 and abs(ppos.y - tdy) < tdh * 0.5:
-			if d.has("req") and not State.data["flags"].get(str(d["req"]), false):
+			if d.has("req") and not Data.cond_met(d["req"]):
 				if now_ms > door_msg:
 					door_msg = now_ms + 2500.0
 					toast(str(d.get("deny", "The way is blocked.")))
@@ -2113,7 +2217,7 @@ func interact(o: Dictionary) -> void:
 		"npc": talk(str(o["id"]))
 		"door":
 			var dd: Dictionary = o["door"]
-			if dd.has("req") and not State.data["flags"].get(str(dd["req"]), false):
+			if dd.has("req") and not Data.cond_met(dd["req"]):
 				toast(str(dd.get("deny", "The way is blocked.")))
 			else:
 				begin_travel(str(dd["to"]), dd["sp"])
@@ -2532,6 +2636,87 @@ func _interact_s18prop(o: Dictionary) -> void:
 			sparks(float(o["x"]), float(o["y"]) - 6.0, 0xd8c8a0, 6, 22.0)
 			toast("The dummy wobbles and sheds straw.")
 			Sfx.play("hit")
+		"tide_crate_1", "tide_crate_2", "tide_crate_3":
+			if fl.get(pid, false):
+				toast("This marked crate is already recovered.")
+				return
+			fl[pid] = true
+			State.add_gold(15)
+			State.commit()
+			sparks(float(o["x"]), float(o["y"]) - 6.0, 0xffd27a, 12, 26.0)
+			ring_fx(float(o["x"]), float(o["y"]) - 6.0, 0xffd27a, 26, false)
+			Sfx.play("swap")
+			var crates := 0
+			for ck in ["tide_crate_1", "tide_crate_2", "tide_crate_3"]:
+				if fl.get(ck, false):
+					crates += 1
+			if menu != null:
+				menu.say("Marked Crate", ["Bram's chalk mark flakes off the lid. Inside: salvage tools, oilcloth and 15 gold tucked in a tin.", "Salvage crates recovered: %d/3." % crates])
+		"tidewatch_beacon":
+			if fl.get("tidewatch_beacon", false):
+				if menu != null:
+					menu.say("Tidewatch Beacon", ["The beacon burns strong and steady. From here you can see the whole landing, and the far shore beyond."])
+				return
+			if player != null and player.el == "fire":
+				fl["tidewatch_beacon"] = true
+				State.commit()
+				sparks(float(o["x"]), float(o["y"]), 0xffb45a, 20, 38.0)
+				ring_fx(float(o["x"]), float(o["y"]), 0xffc46a, 46, true)
+				Sfx.play("surge")
+				toast("The Tidewatch beacon blazes to life.")
+				if menu != null:
+					menu.say("Tidewatch Beacon", ["A spark of Fire catches the old oil lamp. The beam sweeps out over the water, gold and steady.", "Ships will see Tidewatch from the far shore tonight."])
+			else:
+				if menu != null:
+					menu.say("Tidewatch Beacon", ["The beacon tower is cold and dark, its oil lamp long dry. A spark of Fire would wake it."])
+		"small_bell_1", "small_bell_2", "small_bell_3", "small_bell_4":
+			if fl.get(pid, false):
+				toast("The small bell is silent.")
+				return
+			fl[pid] = true
+			State.commit()
+			sparks(float(o["x"]), float(o["y"]) - 8.0, 0x9fe8ff, 12, 24.0)
+			ring_fx(float(o["x"]), float(o["y"]) - 4.0, 0x9fe8ff, 30, false)
+			Sfx.play("react")
+			var bells_n := 0
+			for bk in ["small_bell_1", "small_bell_2", "small_bell_3", "small_bell_4"]:
+				if fl.get(bk, false):
+					bells_n += 1
+			toast("Small bell stilled (%d/4)." % bells_n)
+		"bell_deeps_cistern":
+			if menu != null:
+				var cl: Array = []
+				if fl.get("tide_heart", false):
+					cl = ["The cistern water lies still as a mirror. For once, nothing rings beneath the city.", "Far above, the stair climbs back to the Sunken Ruins."]
+				else:
+					cl = ["The cistern water trembles with a slow, deep tolling. Something bronze waits below.", "The Tidebound Sentinel keeps the stair down. Earth cracks its shell; the Drowned Bell waits at the bottom."]
+				menu.say("Cistern Water", cl)
+		"tidewatch_dock":
+			if menu != null:
+				var dl: Array = []
+				if fl.get("tide_heart", false):
+					dl = ["Fen's ferry boat rests at the dock, ropes slack. The water is calm enough for the run to Saltmere soon.", "Fen is checking the hull and humming an old tide song."]
+				else:
+					dl = ["Fen's ferry boat knocks against the dock. The dockmaster keeps glancing toward the ruins, where the water still tolls.", "No crossing to Saltmere while the Drowned Bell rings."]
+				menu.say("Ferry Dock", dl)
+		"tidewatch_bunkhouse":
+			if menu != null:
+				var bl: Array = []
+				if Data.quest_done("tidewatch"):
+					bl = ["The bunkhouse has a new roof and clean bunks. A kettle steams over a small stove.", "A slate by the door reads: WELLKEEPER - BERTH 1, ALWAYS READY."]
+				else:
+					bl = ["The old bunkhouse leans on its beams. Bram has tarps ready, but he will not open it until the landing has its feet under it again.", "Three lost crates and a lit beacon would go a long way."]
+				menu.say("Bunkhouse", bl)
+		"saltwind_tidepool":
+			if player != null and player.el == "water":
+				ring_fx(float(o["x"]), float(o["y"]), 0x9fe8ff, 34, true)
+				toast("The tide pool rings in bright circles.")
+			elif player != null and player.el == "fire":
+				sparks(float(o["x"]), float(o["y"]), 0xdff8ff, 8, 22.0)
+				toast("Steam curls off the shallow water.")
+			else:
+				toast("Warm shallows ripple over the pale sand.")
+			Sfx.play("react")
 		_:
 			pass
 
@@ -2554,7 +2739,15 @@ func talk(id: String) -> void:
 	else:
 		var topic := str(Data.LORE_BASE.get(id, {}).get("topic", "the road"))
 		var fl2: Dictionary = State.data["flags"]
-		var opts2: Array = [["Quests", func(): _talk_quest_menu(id)]]
+		var opts2: Array = []
+		if str(S.get("q", "")) != "":
+			opts2.append(["Quests", func(): _talk_quest_menu(id)])
+		# Stage 43: Region 2 quest topics for Sera once the pearls and the Bell are settled.
+		if id == "sera":
+			if Data.quest_done("pearls") and not Data.quest_done("waterheart"):
+				opts2.append(["Ask about the Drowned Bell", func(): _talk_quest_menu("sera_waterheart")])
+			if bool(fl2.get("tide_heart", false)) and not Data.quest_done("bells"):
+				opts2.append(["Ask about the small bells", func(): _talk_quest_menu("sera_bells")])
 		# Stage 42: Region 1 story and side topics (the original topics stay first).
 		if id == "maren" and Data.quest_done("flicker") and fl2.get("s19_vane_done", false) and Timeline.get_choice("vane_stance") != "":
 			opts2.append(["Ask about the old promise", func(): _open_promises_topic()])
@@ -2618,7 +2811,8 @@ func _promises_finish() -> void:
 		_turn_in("promises")
 
 # Stage 38: the expression each quest giver wears in the cinematic dialogue.
-const QUEST_EXPR := {"maren": "serious", "tobin": "happy", "pip": "happy", "hask": "serious", "sera": "worried", "ashe": "worried", "ayla": "serious"}
+const QUEST_EXPR := {"maren": "serious", "tobin": "happy", "pip": "happy", "hask": "serious", "sera": "worried", "ashe": "worried", "ayla": "serious",
+	"sera_waterheart": "worried", "sera_bells": "worried", "bram_tidewatch": "serious", "dockmaster_fen": "serious"}
 
 func _talk_quest_menu(id: String) -> void:
 	var S: Dictionary = Data.dialogue.get(id, {})
@@ -2626,6 +2820,15 @@ func _talk_quest_menu(id: String) -> void:
 	var st = State.data["quests"].get(q, null)
 	var Q: Dictionary = Data.quest_meta(q)
 	var ex := str(QUEST_EXPR.get(id, ""))
+	if q == "" or S.is_empty():
+		if menu != null:
+			menu.say(str(S.get("who", "")), Data.after_lines(id))
+		return
+	# Stage 43: Bram only asks for help once the Drowned Bell is quiet.
+	if id == "bram_tidewatch" and st == null and not State.data["flags"].get("tide_heart", false):
+		if menu != null:
+			menu.say(str(S["who"]), ["The bell under the ruins still tolls. No one rebuilds a landing while the water is angry.", "Quiet the Drowned Bell first, and I will have a proper job for you."], Callable(), "worried")
+		return
 	if st == null:
 		if menu != null:
 			menu.say(str(S["who"]), S["offer"], func(): _quest_choose(id), ex)
@@ -2706,6 +2909,22 @@ func _turn_in(id: String) -> void:
 		schedule(500.0, func():
 			if menu != null:
 				menu.say("Elder Maren", ["That is the promise you carry. Not ours, and not his. Yours."], Callable(), "happy"))
+	elif id == "waterheart":
+		schedule(500.0, func():
+			if menu != null:
+				menu.say("Archivist Sera", ["The Tidal Heart is yours, and the Tidecaller Crest with it. The water in your blood answers it - your Tidal Wave gains one more crest.", "The Drowned Bell is quiet. Come to Tidewatch when you are ready; a landing is waiting to be rebuilt."], Callable(), "happy"))
+	elif id == "tidewatch":
+		schedule(500.0, func():
+			if menu != null:
+				menu.say("Bram Tidewatch", ["Crates found and the beacon lit. Tidewatch has its feet under it again. The bunkhouse is open and the shop is stocked.", "Take the compass and the potions. You always have a berth here, Wellkeeper."], Callable(), "happy"))
+	elif id == "locket":
+		schedule(500.0, func():
+			if menu != null:
+				menu.say("Dockmaster Fen", ["The locket stays with me now. Take the old record to Sera - she is collecting the names of the drowned.", "Some things should not be forgotten."], Callable(), "happy"))
+	elif id == "bells":
+		schedule(500.0, func():
+			if menu != null:
+				menu.say("Archivist Sera", ["Four small bells, all silent. The ruins are quiet enough to hear rain on the old gate now.", "Take the Hushed Bell and the tonics. The city can rest."], Callable(), "happy"))
 
 # ================================================================== frame update
 func _physics_process(delta: float) -> void:
@@ -2967,6 +3186,28 @@ func _build_ambient() -> void:
 				if tg != null:
 					tg.modulate = Color(1.0, 0.82, 0.5, 0.18)
 					tg.scale = Vector2(0.7, 0.7)
+		"tidewatch":
+			_add_particles("lf_glow", 14, 6.0, Color(1.0, 0.82, 0.5, 0.4), Vector2(6.0, -8.0), 0.08, 0.18, 12.0)
+			for tl in [[900, 446], [420, 288], [520, 500]]:
+				var tgl := _add_sprite(deco_layer, "lf_glow", float(tl[0]), float(tl[1]) - 10.0)
+				if tgl != null:
+					tgl.modulate = Color(1.0, 0.82, 0.5, 0.2)
+					tgl.scale = Vector2(0.8, 0.7)
+		"bell_deeps":
+			_add_particles("lf_glow", 20, 7.0, Color(0.55, 0.82, 1.0, 0.45), Vector2(6.0, -6.0), 0.1, 0.22, 12.0)
+			_add_particles("spark", 10, 5.0, Color(0.7, 0.9, 1.0, 0.6), Vector2(0.0, -10.0), 0.1, 0.2, 12.0)
+			for bd in [[500, 540], [300, 260], [700, 260]]:
+				var bgl := _add_sprite(deco_layer, "lf_glow", float(bd[0]), float(bd[1]) - 8.0)
+				if bgl != null:
+					bgl.modulate = Color(0.5, 0.8, 1.0, 0.24)
+					bgl.scale = Vector2(1.2, 0.8)
+		"saltwind":
+			_add_particles("lf_glow", 12, 6.0, Color(0.6, 0.9, 1.0, 0.4), Vector2(8.0, -4.0), 0.08, 0.18, 10.0)
+			_add_particles("lf_leaf", 4, 7.5, Color(0.7, 0.85, 0.6, 0.5), Vector2(16.0, 8.0), 0.18, 0.26, 9.0)
+			var sgl := _add_sprite(deco_layer, "lf_glow", 520, 214)
+			if sgl != null:
+				sgl.modulate = Color(0.55, 0.86, 1.0, 0.24)
+				sgl.scale = Vector2(1.4, 0.7)
 
 func _add_particles(key: String, amount: int, lifetime: float, col: Color, drift: Vector2, s_min: float, s_max: float, speed: float) -> void:
 	var t := Data.tex(key)

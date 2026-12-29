@@ -615,6 +615,32 @@
      "deny": "The Veil Gate is sealed. Sera's three Tide Pearls and a quieted Ashen Warden may wake it.",
      "label": "The Veil Gate",
      "door_tex": "door_arch"
+    },
+    {
+     "x": 990,
+     "y": 380,
+     "w": 30,
+     "h": 90,
+     "to": "tidewatch",
+     "sp": [
+      90,
+      380
+     ],
+     "label": "Tidewatch Landing"
+    },
+    {
+     "x": 500,
+     "y": 632,
+     "w": 100,
+     "h": 24,
+     "to": "bell_deeps",
+     "sp": [
+      500,
+      80
+     ],
+     "req": "quest_pearls",
+     "deny": "Three pearls still sing to the water.",
+     "label": "Bell Deeps"
     }
    ]
   },
@@ -1832,6 +1858,481 @@
      "ty": 40,
      "th": 64,
      "label_y": 60
+    }
+   ]
+  },
+  "tidewatch": {
+   "name": "Tidewatch Landing",
+   "size": [
+    1000,
+    640
+   ],
+   "grass": "grass_r",
+   "trees": 4,
+   "spawn": [
+    90,
+    380
+   ],
+   "tint": [
+    4892927,
+    0.1
+   ],
+   "paths": [
+    [
+     480,
+     380,
+     820,
+     28
+    ],
+    [
+     480,
+     250,
+     28,
+     260
+    ],
+    [
+     740,
+     470,
+     28,
+     200
+    ]
+   ],
+   "deco": [
+    [
+     "puddle",
+     10
+    ]
+   ],
+   "props": [
+    [
+     "s16_brazier",
+     300,
+     300
+    ],
+    [
+     "s18_crate",
+     350,
+     500
+    ],
+    [
+     "s18_barrel",
+     390,
+     520
+    ],
+    [
+     "s16_bench",
+     520,
+     520
+    ],
+    [
+     "s16_menhir",
+     680,
+     480
+    ],
+    [
+     "s18_crate",
+     820,
+     300
+    ],
+    [
+     "s16_brazier",
+     900,
+     460
+    ]
+   ],
+   "npcs": [
+    [
+     "bram_tidewatch",
+     420,
+     300,
+     "Bram Tidewatch"
+    ],
+    [
+     "dockmaster_fen",
+     740,
+     250,
+     "Dockmaster Fen"
+    ],
+    [
+     "nia",
+     600,
+     430,
+     "Nia"
+    ]
+   ],
+   "signs": [
+    {
+     "x": 260,
+     "y": 250,
+     "tex": "board",
+     "label": "Tidewatch Salvage Board",
+     "lines": [
+      "TIDEWATCH LANDING: salvagers, divers and ferry passage to Saltmere. Tide tables are chalked fresh each low tide.",
+      "Scratched below: \"Bells under the water. Do not ring them.\""
+     ]
+    }
+   ],
+   "chests": [
+    {
+     "id": "tw1",
+     "x": 880,
+     "y": 560,
+     "name": "Salvager's Chest",
+     "rew": {
+      "gold": 45,
+      "items": {
+       "potion": 1
+      }
+     },
+     "note": "Bram hides his best finds under the tide line."
+    }
+   ],
+   "doors": [
+    {
+     "x": 10,
+     "y": 380,
+     "w": 30,
+     "h": 90,
+     "to": "ruins",
+     "sp": [
+      900,
+      380
+     ],
+     "label": "Sunken Ruins"
+    },
+    {
+     "x": 990,
+     "y": 520,
+     "w": 30,
+     "h": 90,
+     "to": "saltwind",
+     "sp": [
+      80,
+      520
+     ],
+     "req": "tide_heart",
+     "deny": "Low tide has not yet revealed the shallows.",
+     "label": "Saltwind Shallows"
+    }
+   ]
+  },
+  "bell_deeps": {
+   "name": "Bell Deeps",
+   "size": [
+    1000,
+    700
+   ],
+   "grass": "grass_r",
+   "trees": 0,
+   "spawn": [
+    500,
+    80
+   ],
+   "tint": [
+    2827375,
+    0.28
+   ],
+   "paths": [
+    [
+     500,
+     360,
+     30,
+     600
+    ],
+    [
+     500,
+     620,
+     560,
+     30
+    ]
+   ],
+   "deco": [
+    [
+     "puddle",
+     14
+    ]
+   ],
+   "props": [
+    [
+     "pillar",
+     180,
+     180
+    ],
+    [
+     "pillar",
+     820,
+     180
+    ],
+    [
+     "pillar",
+     180,
+     300
+    ],
+    [
+     "pillar",
+     820,
+     300
+    ],
+    [
+     "pillar",
+     180,
+     560
+    ],
+    [
+     "pillar",
+     820,
+     560
+    ],
+    [
+     "rock",
+     320,
+     620
+    ],
+    [
+     "rock",
+     680,
+     620
+    ],
+    [
+     "s18_bell",
+     300,
+     260
+    ],
+    [
+     "s18_bell",
+     700,
+     260
+    ],
+    [
+     "s16_brazier",
+     400,
+     140
+    ]
+   ],
+   "signs": [
+    {
+     "x": 560,
+     "y": 640,
+     "tex": "board",
+     "label": "Drowned Belfry",
+     "lines": [
+      "A tower stair vanishing into dark water. Ropes hang from the ceiling, swaying though the air is still.",
+      "Below, something bronze turns slowly in the deep."
+     ]
+    }
+   ],
+   "chests": [
+    {
+     "id": "bd1",
+     "x": 900,
+     "y": 620,
+     "name": "Cistern Chest",
+     "rew": {
+      "gold": 55,
+      "items": {
+       "tonic": 1
+      }
+     },
+     "note": "Salt-stained and heavy, but the lock still gives."
+    }
+   ],
+   "foes": [
+    [
+     "drowned_echo",
+     "water",
+     320,
+     180
+    ],
+    [
+     "bell_jelly",
+     "water",
+     680,
+     180
+    ],
+    [
+     "drowned_echo",
+     "water",
+     700,
+     430
+    ],
+    [
+     "bell_jelly",
+     "water",
+     300,
+     430
+    ],
+    [
+     "spitter",
+     "water",
+     850,
+     640
+    ],
+    [
+     "slime",
+     "earth",
+     150,
+     640
+    ]
+   ],
+   "miniboss": {
+    "type": "tidebound_sentinel",
+    "el": "water",
+    "x": 500,
+    "y": 300,
+    "flag": "tidebound_down"
+   },
+   "boss": [
+    500,
+    540
+   ],
+   "bossFlag": "tide_heart",
+   "bossType": "drownedbell",
+   "bossEl": "water",
+   "doors": [
+    {
+     "x": 500,
+     "y": 8,
+     "w": 100,
+     "h": 24,
+     "to": "ruins",
+     "sp": [
+      500,
+      590
+     ],
+     "label": "Sunken Ruins"
+    }
+   ]
+  },
+  "saltwind": {
+   "name": "Saltwind Shallows",
+   "size": [
+    900,
+    600
+   ],
+   "grass": "grass_r",
+   "trees": 2,
+   "spawn": [
+    80,
+    520
+   ],
+   "tint": [
+    4892927,
+    0.14
+   ],
+   "paths": [
+    [
+     450,
+     520,
+     720,
+     28
+    ]
+   ],
+   "deco": [
+    [
+     "puddle",
+     12
+    ]
+   ],
+   "props": [
+    [
+     "s16_menhir",
+     300,
+     140
+    ],
+    [
+     "rock",
+     520,
+     200
+    ],
+    [
+     "pillar",
+     700,
+     420
+    ],
+    [
+     "s18_crate",
+     650,
+     140
+    ],
+    [
+     "s16_brazier",
+     200,
+     320
+    ]
+   ],
+   "signs": [
+    {
+     "x": 140,
+     "y": 180,
+     "tex": "board",
+     "label": "Low-Tide Marks",
+     "lines": [
+      "Chalk marks point east of the landing: \"When the water pulls back, the pearl caves show themselves.\"",
+      "Below it, a tide table and a warning: \"Never dive alone.\""
+     ]
+    }
+   ],
+   "chests": [
+    {
+     "id": "sw_vault",
+     "x": 780,
+     "y": 120,
+     "lock": {
+      "el": "water",
+      "hint": "Tide-runes shimmer on the vault door. Water might wake them."
+     },
+     "name": "Tide Observers' Vault",
+     "rew": {
+      "gold": 90,
+      "eq": "tideglass_charm"
+     },
+     "note": "The vault opens on a tide that fell a thousand years ago."
+    }
+   ],
+   "foes": [
+    [
+     "reef_dasher",
+     "water",
+     360,
+     260
+    ],
+    [
+     "bell_jelly",
+     "water",
+     560,
+     360
+    ],
+    [
+     "salt_brute",
+     "water",
+     700,
+     300
+    ],
+    [
+     "drowned_echo",
+     "water",
+     250,
+     180
+    ],
+    [
+     "reef_dasher",
+     "water",
+     600,
+     160
+    ]
+   ],
+   "doors": [
+    {
+     "x": 10,
+     "y": 520,
+     "w": 30,
+     "h": 90,
+     "to": "tidewatch",
+     "sp": [
+      900,
+      520
+     ],
+     "label": "Tidewatch Landing"
     }
    ]
   }

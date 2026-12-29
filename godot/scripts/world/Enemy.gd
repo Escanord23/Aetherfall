@@ -8,6 +8,9 @@ const GL_NAMES := {"sweep": "ROOT SWEEP", "slam": "GUARDIAN SLAM", "fan": "THORN
 const WD_WIND := {"slam": 760.0, "fan": 680.0, "rain": 820.0, "rush": 760.0, "cataclysm": 1120.0}
 const WD_NAMES := {"slam": "MAGMA SLAM", "fan": "EMBER FAN", "rain": "CINDER RAIN", "rush": "FURNACE RUSH", "cataclysm": "MOLTEN CATACLYSM"}
 const WD_VENTS := [[330.0, 380.0], [670.0, 380.0], [340.0, 570.0], [660.0, 570.0]]
+# Stage 43: Drowned Bell boss (Bell Deeps)
+const BELL_WIND := {"toll": 760.0, "slam": 700.0, "ripple": 640.0, "tide": 780.0}
+const BELL_NAMES := {"toll": "DROWNED TOLL", "slam": "TIDAL SLAM", "ripple": "RIPPLE FAN", "tide": "TIDE RAIN"}
 
 var world = null
 var type := "slime"
@@ -51,6 +54,12 @@ var hop_prev := false
 var sig_regen_at := 0.0
 var mb_adds1 := false
 var mb_adds2 := false
+# Stage 43: Tidebound Sentinel shell window and Drowned Bell phase state.
+var mb_vuln_until := 0.0
+var bell_jars_spawned := false
+var bell_armor_broken := false
+var bell_pix := 0
+var bell_last := ""
 
 # bosses
 var p2 := false
@@ -112,6 +121,12 @@ func setup(w, t: String, e: String, px: float, py: float, wave_n: int = 0, is_el
 		base_scale = 1.35
 	elif type == "bramble_sentinel":
 		base_scale = 1.45
+	elif type == "tidebound_sentinel":
+		base_scale = 1.35
+		r = 26.0
+	elif type == "drownedbell":
+		base_scale = 1.5
+		r = 38.0
 	if boss:
 		hp = float(T["hp"])
 		max_hp = hp
@@ -304,12 +319,26 @@ func step(delta_ms: float) -> void:
 		"thornling": mod_tint = mod_tint * Color(0.72, 0.86, 0.62)
 		"mossback": mod_tint = mod_tint * Color(0.6, 0.86, 0.58)
 		"gloom_moth": mod_tint = mod_tint * Color(0.86, 0.95, 1.0)
+		"tidebound_sentinel": mod_tint = mod_tint * Color(0.68, 0.86, 0.98)
+		"drownedbell": mod_tint = mod_tint * Color(0.66, 0.82, 1.0)
+		"drowned_echo": mod_tint = mod_tint * Color(0.74, 0.86, 1.0)
+		"bell_jelly": mod_tint = mod_tint * Color(0.62, 0.88, 0.96)
+		"reef_dasher": mod_tint = mod_tint * Color(0.7, 0.9, 0.95)
+		"salt_brute": mod_tint = mod_tint * Color(0.76, 0.82, 0.9)
 	sprite.modulate = Color(mod_tint.r, mod_tint.g, mod_tint.b, sprite.modulate.a)
 	if type == "bramble_sentinel":
 		_sentinel_step(delta_ms, t)
+	elif type == "tidebound_sentinel":
+		_tide_sentinel_step(delta_ms, t)
+	elif type == "bell_jar":
+		_stop()
+		_play("idle")
+		_advance(delta_ms)
 	elif boss:
 		if type == "gloomroot":
 			_gloom_step(delta_ms, t)
+		elif type == "drownedbell":
+			_bell_step(delta_ms, t)
 		else:
 			_warden_step(delta_ms, t)
 	else:
@@ -435,10 +464,19 @@ func _normal_step(delta_ms: float, t: float) -> void:
 					until = t + float(T["ms"])
 					velocity = Vector2(cos(aim), sin(aim)) * float(T["lspd"])
 					world.sparks(position.x, position.y + r, 0xd8c8a0, 3, 16)
+					if type == "reef_dasher":
+						world.add_hazard({"t0": t, "x": position.x, "y": position.y + 6.0, "tele": 260.0, "r": 30.0, "dmg": round(dmg * 0.45), "el": "water", "life": 320.0, "kind": "wave"})
+						world.popup(position.x, position.y - r - 14.0, "REEF DASH", "#9fe8ff", 11)
+					elif type == "bell_jelly":
+						world.ring_fx(position.x, position.y + 6.0, 0x9fe8ff, 48, false)
+						world.popup(position.x, position.y - r - 14.0, "BELL RING", "#9fe8ff", 11)
 			_play("prep")
 		"lunge":
 			if d < r + 12.0 and vuln:
 				world.hurt_player(p, position, dmg)
+			if type == "bell_jelly" and d < 58.0 and p != null and not p.dead and vuln:
+				p.slow_until = max(p.slow_until, t + 1600.0)
+				world.ring_fx(position.x, position.y + 6.0, 0x9fe8ff, 48, true)
 			if t >= until:
 				state = "recover"
 				until = t + float(T["rec"])
@@ -568,8 +606,344 @@ func _sentinel_step(delta_ms: float, t: float) -> void:
 			state = "chase"
 	_advance(delta_ms)
 
+# ================================================================== Stage 43: Tidebound Sentinel
+# Mini-boss of Bell Deeps: a bronze water-warden. Earth cracks its shell and opens
+# a 3.6s vulnerable window; at 2/3 and 1/3 HP it calls Bell Jellies.
+func _tide_summon(n: int) -> void:
+	if world == null:
+		return
+	var a0 := randf() * TAU_F
+	for i in n:
+		var ang := a0 + i * TAU_F / float(max(1, n))
+		world.spawn_enemy("water", "bell_jelly", clamp(position.x + cos(ang) * 58.0, 40.0, world.area_w - 40.0), clamp(position.y + sin(ang) * 44.0, 40.0, world.area_h - 40.0), 0, false)
+	world.popup(position.x, position.y - r - 24.0, "BELL JELLIES!", "#9fe8ff", 13)
+	world.ring_fx(position.x, position.y + 6.0, 0x9fe8ff, 58, false)
+	Sfx.play("surge")
+
+func _tide_sentinel_step(delta_ms: float, t: float) -> void:
+	var T: Dictionary = Data.types[type]
+	var pr := _dist_to_player()
+	var d: float = pr[0]
+	var a: float = pr[1]
+	var p = world.player
+	var spd_now := spd * (0.5 if t < slow_until else 1.0)
+	if not mb_adds1 and hp <= max_hp * 0.66:
+		mb_adds1 = true
+		_tide_summon(2)
+	if not mb_adds2 and hp <= max_hp * 0.33:
+		mb_adds2 = true
+		_tide_summon(2)
+	if t < stun:
+		velocity = velocity.move_toward(Vector2.ZERO, 0.35 * delta_ms)
+		_play("hurt")
+		_advance(delta_ms)
+		return
+	var vuln := _vulnerable(t)
+	match state:
+		"idle", "chase":
+			if p == null or p.dead or d > float(T["detect"]) + 80.0:
+				_stop()
+				_play("idle")
+				_advance(delta_ms)
+				return
+			if t >= cd:
+				if d < 170.0:
+					state = "prep_slam"
+					until = t + 560.0
+					aim = a
+					cd = t + 2300.0
+					_stop()
+					world.popup(position.x, position.y - r - 16.0, "TIDE SLAM", "#ffd27a", 12)
+					Sfx.play("warn")
+				elif d < 250.0:
+					state = "prep_ring"
+					until = t + 700.0
+					cd = t + 2600.0
+					_stop()
+					world.popup(position.x, position.y - r - 16.0, "TIDE RING", "#9fe8ff", 12)
+					Sfx.play("warn")
+				else:
+					_go(a, spd_now)
+					_play("move")
+			else:
+				_go(a, spd_now)
+				if d < r + 10.0 and vuln:
+					world.hurt_player(p, position, touch)
+				_play("move")
+		"prep_slam":
+			_stop()
+			if t < until - 140.0:
+				aim = a
+			if t >= until:
+				for i in 4:
+					var dist := 34.0 + i * 34.0
+					world.add_hazard({"t0": t + 40.0 + i * 30.0, "x": position.x + cos(aim) * dist, "y": position.y + 8.0 + sin(aim) * dist, "tele": 420.0, "r": 26.0, "dmg": round(dmg * 0.7), "el": "water", "life": 380.0, "kind": "wave"})
+				world.ring_fx(position.x, position.y + 6.0, 0x9fe8ff, 38, true)
+				world.shake(140.0, 0.006)
+				Sfx.play("hit")
+				state = "recover"
+				until = t + 880.0
+				_play("atk")
+			_play("prep")
+		"prep_ring":
+			_stop()
+			if t >= until:
+				world.ring_fx(position.x, position.y + 6.0, 0x9fe8ff, 96, true)
+				world.sparks(position.x, position.y + 6.0, 0x7fd8ff, 16, 40.0)
+				world.shake(160.0, 0.007)
+				if p != null and position.distance_to(p.position) < 96.0 + 8.0 and vuln:
+					world.hurt_player(p, position, round(dmg * 1.1))
+				state = "recover"
+				until = t + 980.0
+				_play("atk")
+			_play("prep")
+		"recover":
+			_stop()
+			if t >= until:
+				state = "chase"
+			_play("rec")
+		_:
+			state = "chase"
+	_advance(delta_ms)
+
+# ================================================================== Stage 43: Drowned Bell
+# Major boss of Bell Deeps. Fire is resisted; Earth cracks its bronze shell.
+# Phase 2 calls three Chorus jars (bell_jar) that shield it until silenced;
+# phase 3 adds echo rings and Tidal Slams.
+func _bell_haz(t0: float, x: float, y: float, extra: Dictionary) -> void:
+	var h := {"t0": t0, "x": clamp(x, 26.0, world.area_w - 26.0), "y": clamp(y, 26.0, world.area_h - 26.0), "tele": 700.0, "life": 520.0, "r": 34.0, "dmg": round(dmg * 0.42), "el": "water", "kind": "bell", "bell": true}
+	for k in extra.keys():
+		h[k] = extra[k]
+	world.add_hazard(h)
+
+func _bell_pick(d: float) -> String:
+	var list: Array
+	if p3:
+		list = ["toll", "slam", "ripple", "tide", "toll", "ripple"] if d < 150.0 else ["ripple", "tide", "slam", "toll", "ripple", "tide"]
+	elif p2:
+		list = ["toll", "slam", "ripple", "tide", "slam", "toll"] if d < 150.0 else ["ripple", "tide", "toll", "slam", "ripple", "tide"]
+	else:
+		list = ["slam", "toll", "ripple", "tide", "slam"] if d < 140.0 else ["ripple", "tide", "slam", "toll", "ripple"]
+	var n := str(list[bell_pix % list.size()])
+	bell_pix += 1
+	if n == bell_last:
+		n = str(list[bell_pix % list.size()])
+		bell_pix += 1
+	bell_last = n
+	return n
+
+func _bell_phase(t: float, n: int) -> void:
+	state = "phase"
+	until = t + (1500.0 if n == 3 else 1300.0)
+	atk = ""
+	core_open = false
+	_stop()
+	if n == 2 and not p2:
+		p2 = true
+	elif n == 3 and not p3:
+		p3 = true
+	world.clear_hazards("bell")
+	var fx_col := 0xbfeaff if n == 3 else 0x6fb8f0
+	world.ring_fx(position.x, position.y + 8.0, fx_col, 170.0 + n * 20.0, true)
+	world.ring_fx(position.x, position.y + 8.0, 0xffffff, 104, false)
+	world.shake(520.0 if n == 3 else 360.0, 0.014 if n == 3 else 0.009)
+	world.flash(Color(0.55, 0.8, 1.0), 0.3)
+	world.popup(position.x, position.y - 100.0, "THE DEEP ANSWERS!" if n == 3 else "THE CHORUS RISES!", "#dff6ff" if n == 3 else "#9fe8ff", 19)
+	world.sparks(position.x, position.y + 4.0, fx_col, 30, 62)
+	world.sparks(position.x, position.y + 4.0, 0xffffff, 18, 44)
+	Sfx.play("surge")
+	world.toast("Phase 3: the Bell tolls with the full tide. Earth cracks its bronze shell." if n == 3 else "Phase 2: the Chorus jars shield the Bell. Silence all three to break its armor!")
+	if n == 2 and not bell_jars_spawned:
+		bell_jars_spawned = true
+		var spots := [[-72.0, -16.0], [72.0, -16.0], [0.0, 44.0]]
+		for s in spots:
+			var jx: float = clamp(position.x + float(s[0]), 42.0, world.area_w - 42.0)
+			var jy: float = clamp(position.y + float(s[1]), 42.0, world.area_h - 42.0)
+			world.spawn_enemy("water", "bell_jar", jx, jy, 0, false)
+		world.popup(position.x, position.y - 74.0, "CHORUS JARS!", "#bfeaff", 13)
+	var cnt := 12 if n == 3 else 8
+	var rr := 150.0 if n == 3 else 120.0
+	for i in cnt:
+		var ang := i * TAU_F / cnt + (0.2 if n == 3 else 0.0)
+		_bell_haz(t + (1250.0 if n == 3 else 1000.0), position.x + cos(ang) * rr, position.y + 8.0 + sin(ang) * rr, {"tele": 720.0, "r": 32.0, "dmg": round(dmg * 0.45), "life": 520.0})
+
+func _bell_recover(t: float, which: String) -> void:
+	state = "recover"
+	core_open = which in ["toll", "slam"]
+	until = t + (900.0 if p3 else (1000.0 if p2 else 1100.0))
+	cd = until + (650.0 if p3 else (800.0 if p2 else 1100.0))
+	if core_open:
+		world.popup(position.x, position.y - 96.0, "CORE OPEN!", "#dff6ff", 14)
+		world.ring_fx(position.x, position.y + 8.0, 0x9fe8ff, 54, false)
+		Sfx.play("react")
+
+func _bell_execute(t: float, p) -> void:
+	core_open = false
+	match atk:
+		"toll":
+			state = "slam"
+			until = t + 420.0
+			_stop()
+			var R := 140.0 if p3 else (128.0 if p2 else 118.0)
+			world.ring_fx(position.x, position.y + 8.0, 0x9fe8ff, int(R), true)
+			world.ring_fx(position.x, position.y + 8.0, 0xffffff, int(R * 0.55), false)
+			world.shake(220.0 if p3 else 170.0, 0.009 if p3 else 0.007)
+			Sfx.play("hit")
+			if p != null and Vector2(position.x, position.y + 8.0).distance_to(p.position) < R + 6.0 and _vulnerable(t):
+				world.hurt_player(p, position, round(dmg * 0.85))
+			var echoes := 3 if p3 else (2 if p2 else 0)
+			for k in range(1, echoes + 1):
+				for i in 8:
+					var ang := i * TAU_F / 8.0 + k * 0.35
+					var rr := 54.0 + k * 58.0
+					_bell_haz(t + 180.0 + k * 300.0 + i * 18.0, position.x + cos(ang) * rr, position.y + 8.0 + sin(ang) * rr, {"tele": 560.0, "r": 30.0, "dmg": round(dmg * 0.38), "life": 520.0})
+			world.sparks(position.x, position.y + 16.0, 0x9fe8ff, 12, 40)
+		"slam":
+			state = "slam"
+			until = t + 380.0
+			_stop()
+			var ix := position.x + cos(aim) * 42.0
+			var iy := position.y + 10.0 + sin(aim) * 42.0
+			var RS := 96.0
+			world.ring_fx(ix, iy, 0x6fb8f0, int(RS), true)
+			world.ring_fx(ix, iy, 0xdff6ff, int(RS * 0.55), false)
+			world.shake(200.0 if p3 else 160.0, 0.008 if p3 else 0.006)
+			Sfx.play("hit")
+			if p != null and Vector2(ix, iy).distance_to(p.position) < RS + 6.0 and _vulnerable(t):
+				world.hurt_player(p, position, round(dmg * 0.85))
+			var rows: Array = [90.0, 150.0, 210.0, 270.0] if p3 else ([95.0, 165.0, 235.0] if p2 else [95.0, 165.0])
+			for k in rows.size():
+				for j in range(-1, 2):
+					var ang2 := aim + j * (0.42 if p3 else 0.38)
+					_bell_haz(t + 160.0 + k * 230.0 + j * 20.0, ix + cos(ang2) * rows[k], iy + sin(ang2) * rows[k], {"tele": 520.0 + k * 80.0, "r": 32.0, "dmg": round(dmg * 0.42), "life": 620.0})
+			world.sparks(ix, iy, 0x9fe8ff, 12, 40)
+		"ripple":
+			state = "fan"
+			until = t + 360.0
+			_stop()
+			var n := 9 if p3 else (7 if p2 else 5)
+			var spread := 1.25 if p3 else (1.05 if p2 else 0.85)
+			var sdmg: float = round(dmg * 0.42)
+			var ox := position.x + cos(aim) * 30.0
+			var oy := position.y + 6.0 + sin(aim) * 30.0
+			for i in n:
+				var ang3: float = aim + (i - (n - 1) * 0.5) * (spread / max(1, n - 1))
+				world.spawn_shot(ox, oy, ang3, 155.0 + (10.0 if p2 else 0.0) + (10.0 if p3 else 0.0), 2300.0, sdmg, "water", {"boss": 1, "slow": 1})
+			world.sparks(ox, oy, 0x9fe8ff, 10, 34)
+			Sfx.elem("water")
+		_:
+			state = "tide"
+			until = t + 520.0
+			_stop()
+			var n2 := 15 if p3 else (12 if p2 else 9)
+			for i in n2:
+				var px := 0.0
+				var py := 0.0
+				if p != null and i < n2 - 3:
+					px = p.position.x + randf_range(-120.0, 120.0)
+					py = p.position.y + randf_range(-90.0, 90.0)
+				else:
+					px = position.x + randf_range(-230.0, 230.0)
+					py = position.y + randf_range(-160.0, 160.0)
+				_bell_haz(t + 140.0 + i * 55.0, px, py, {"tele": 820.0, "r": 34.0, "dmg": round(dmg * 0.4), "life": 520.0})
+			world.shake(140.0, 0.004)
+			Sfx.play("cast")
+			world.popup(position.x, position.y - 100.0, "TIDE RAIN", "#bfeaff", 15)
+
+func _bell_step(delta_ms: float, t: float) -> void:
+	var T: Dictionary = Data.types[type]
+	var p = world.player
+	var pr := _dist_to_player()
+	var d: float = pr[0]
+	var a: float = pr[1]
+	var hp_r := hp / max_hp
+	if not p2 and hp_r <= 0.66:
+		_bell_phase(t, 2)
+		_advance(delta_ms)
+		return
+	if p2 and not p3 and hp_r <= 0.33:
+		_bell_phase(t, 3)
+		_advance(delta_ms)
+		return
+	spd = float(T["spd"]) * (1.15 if p2 else 1.0) * (1.2 if p3 else 1.0)
+	var vuln := _vulnerable(t)
+	match state:
+		"phase":
+			_stop()
+			core_open = false
+			if t >= until:
+				state = "chase"
+				cd = t + 720.0
+				world.ring_fx(position.x, position.y + 8.0, 0xbfeaff if p3 else 0x6fb8f0, 120, true)
+				world.sparks(position.x, position.y + 4.0, 0xbfeaff if p3 else 0x6fb8f0, 18, 46)
+			_play("phase")
+		"chase":
+			core_open = false
+			if d > 105.0:
+				_go(a, spd)
+			elif d < 74.0:
+				_go(a + PI, spd * 0.45)
+			else:
+				_go(a + PI * 0.5 * dir, spd * 0.35)
+			if d < r + 12.0 and vuln:
+				world.hurt_player(p, position, touch)
+			if t > cd and p != null and not p.dead:
+				atk = _bell_pick(d)
+				aim = a
+				state = "windup"
+				var pace := 0.9 if p3 else (0.95 if p2 else 1.0)
+				until = t + float(BELL_WIND.get(atk, 720.0)) * pace
+				_stop()
+				Sfx.play("warn")
+				world.boss_cast(self, BELL_NAMES.get(atk, "DROWNED STRIKE"), "#dff6ff" if p3 else ("#9fe8ff" if p2 else "#8fd8ff"))
+			_play("move")
+		"windup":
+			_stop()
+			core_open = false
+			if t < until - 170.0:
+				aim = a
+			if t >= until:
+				_bell_execute(t, p)
+			var wa := "slam" if atk in ["toll", "slam"] else ("fan" if atk == "ripple" else "rain")
+			_play("prep_" + wa)
+		"slam", "fan", "rain":
+			_stop()
+			core_open = atk in ["toll", "slam"]
+			if t >= until:
+				_bell_recover(t, atk)
+			_play("slam" if atk in ["toll", "slam"] else ("fan" if atk == "ripple" else "rain"))
+		"recover":
+			_stop()
+			if t >= until:
+				core_open = false
+				if hp <= 0.0:
+					return
+				state = "chase"
+				cd = t + (650.0 if p3 else (800.0 if p2 else 1100.0))
+			_play("rec")
+		_:
+			state = "chase"
+	_advance(delta_ms, 1.0)
+
 func _shoot() -> void:
 	var sp := 200.0 if elm == "wind" else 150.0
+	if type == "drowned_echo":
+		# Stage 43: the echo bolt repeats where Ayla stood when the cast began.
+		var tx := position.x
+		var ty := position.y - 20.0
+		if world.player != null:
+			tx = world.player.position.x
+			ty = world.player.position.y + 6.0
+		world.popup(position.x, position.y - r - 14.0, "ECHO...", "#9fe8ff", 11)
+		world.schedule(420.0, func():
+			if not is_instance_valid(self) or dying or world == null:
+				return
+			var ang2 := atan2(ty - (position.y + 6.0), tx - position.x)
+			world.spawn_shot(position.x, position.y, ang2, sp * 0.8, 2200.0, dmg, elm, {"slow": 1800.0})
+			world.ring_fx(position.x, position.y, 0x9fe8ff, 20, false)
+			Sfx.elem(elm)
+		)
+		return
 	if type == "gloom_moth":
 		# Stage 42 signature: Gloom Moth fires a small fan of pollen rings.
 		for off in [-0.32, 0.0, 0.32]:
@@ -620,6 +994,34 @@ func take_hit(a: float, raw_dmg: float, big: bool, el_hit: String, opts: Diction
 			else:
 				stun = 0.0
 			return
+		elif type == "drownedbell":
+			if state == "phase":
+				if t > world.boss_msg_at:
+					world.boss_msg_at = t + 500.0
+					world.popup(position.x, position.y - 96, "IMMOVABLE", "#ffd27a", 12)
+				return
+			# Stage 43: in phase 2 the Chorus jars shield the Bell until all three are silent.
+			var chorus_live := 0
+			for o2 in world.enemies:
+				if is_instance_valid(o2) and o2 != self and o2.type == "bell_jar" and not o2.dying:
+					chorus_live += 1
+			if p2 and not p3 and chorus_live > 0:
+				if t > world.boss_msg_at:
+					world.boss_msg_at = t + 450.0
+					world.popup(position.x, position.y - 96, "CHORUS ARMOR", "#bfeaff", 12)
+				_apply_hit_core(a, raw_dmg * 0.2, big, el_hit, opts, false, t, 0.15)
+				return
+			if p2 and not p3 and chorus_live == 0:
+				bell_armor_broken = true
+			var bmul := 1.0
+			if el_hit == "earth":
+				bmul = 1.35
+			elif el_hit == "fire":
+				bmul = 0.5
+			elif core_open or state == "recover":
+				bmul = 1.15
+			_apply_hit_core(a, raw_dmg * bmul, big, el_hit, opts, core_open, t, 0.2)
+			return
 		else:
 			if state == "phase":
 				if t > world.boss_msg_at:
@@ -649,6 +1051,22 @@ func take_hit(a: float, raw_dmg: float, big: bool, el_hit: String, opts: Diction
 						world.popup(position.x, position.y - 96, "CORE FLOODED!" if el_hit == "water" else "CORE STRUCK!", "#fff0c0", 12)
 					world.ring_fx(position.x, position.y + 8, 0x8fe0ff if el_hit == "water" else 0xffb347, 34, false)
 			return
+	# Stage 43: the Tidebound Sentinel's shell only breaks to Earth; it then stays open for 3.6s.
+	if type == "tidebound_sentinel":
+		if t < mb_vuln_until:
+			_apply_hit_core(a, raw_dmg * 1.15, big, el_hit, opts, true, t, 1.0)
+		elif el_hit == "earth":
+			mb_vuln_until = t + 3600.0
+			_apply_hit_core(a, raw_dmg * 1.25, big, el_hit, opts, true, t, 0.6)
+			world.popup(position.x, position.y - r - 24.0, "SHELL BROKEN!", "#c8f08a", 14)
+			world.ring_fx(position.x, position.y + 8.0, 0x9fe8ff, 64, true)
+			Sfx.play("react")
+		else:
+			if t > world.boss_msg_at:
+				world.boss_msg_at = t + 420.0
+				world.popup(position.x, position.y - r - 22.0, "SHELL ARMOR", "#9fb8c8", 11)
+			_apply_hit_core(a, raw_dmg * 0.35, big, el_hit, opts, false, t, 0.35)
+		return
 	_apply_hit_core(a, raw_dmg, big, el_hit, opts, true, t, 1.0)
 
 func _apply_hit_core(a: float, raw_dmg: float, big: bool, el_hit: String, opts: Dictionary, full: bool, t: float, kb_boss_mul: float) -> void:
@@ -663,6 +1081,8 @@ func _apply_hit_core(a: float, raw_dmg: float, big: bool, el_hit: String, opts: 
 		dmg *= float(T.get("weakMult", 1.75))
 	elif resist:
 		dmg *= Data.resist_mult
+	elif str(T.get("resistEl", "")) == el_hit:
+		dmg *= 0.5
 	elif soft:
 		dmg *= 0.75
 	else:

@@ -69,8 +69,12 @@ const QUEST_META := {
 	"promises": {"n": "Promises of the Hollow", "t": "Main", "d": "Hear Maren's account of the old promise and answer what you will carry.", "rew": {"gold": 40, "item": "tonic", "cnt": 1}},
 	"nooks": {"n": "The Hollow's Lost Things", "t": "Exploration", "d": "Pip lost the Lost Button Tin, the Cottage Stash and the Whetstone Stash.", "rew": {"gold": 50, "item": "potion", "cnt": 1, "eq": "pip_map"}},
 	"garden": {"n": "Maren's Garden", "t": "Side", "d": "Wake Maren's herb bed with Water and Earth.", "rew": {"gold": 35, "eq": "pendant"}},
+	"waterheart": {"n": "The Drowned Bell", "t": "Main", "d": "Quiet the Drowned Bell in Bell Deeps and bring back the Tidal Heart.", "rew": {"gold": 200, "item": "tidal_heart", "cnt": 1, "eq": "tidecaller_crest"}},
+	"tidewatch": {"n": "Tidewatch Rising", "t": "Side", "d": "Recover Bram's three marked crates and relight the Tidewatch beacon with Fire.", "rew": {"gold": 70, "item": "potion", "cnt": 2, "eq": "tidewatch_compass"}},
+	"locket": {"n": "The Tideworn Locket", "t": "Exploration", "d": "Find the Tideworn Locket in the Sunken Ruins and return it to Dockmaster Fen.", "rew": {"gold": 40, "item": "potion", "cnt": 1, "eq": "drowned_record"}},
+	"bells": {"n": "Still the Small Bells", "t": "Side", "d": "Silence four lesser bell jars in the ruins and Bell Deeps for Sera.", "rew": {"gold": 80, "item": "tonic", "cnt": 2, "eq": "hushed_bell"}},
 }
-const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden"]
+const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden", "waterheart", "tidewatch", "locket", "bells"]
 # Stage 41/42: only the six original promise quests gate the secret ending.
 const PROMISE_QUESTS := ["flicker", "glow", "secret", "trial", "pearls", "embers"]
 
@@ -98,8 +102,11 @@ const NPC_BASE := {
 	"hask": {"sp": 30, "leash": 70, "bark": ["Halt! ...Oh. It's you.", "I saw nothing. Nothing at all.", "Keep to the path, Ayla."], "patrol": 1},
 	"sera": {"sp": 14, "leash": 28, "bark": ["Fascinating... truly.", "Mind the water. It remembers.", "Another pearl? Marvellous."], "read": 1},
 	"ashe": {"sp": 14, "leash": 24, "bark": ["Cold... so very cold.", "The anvil's been silent too long.", "Bring me embers, spark."], "work": 1},
+	"bram_tidewatch": {"sp": 16, "leash": 30, "bark": ["Tidewatch was a landing once. It will be again.", "Mind the crates - the sea gives and the sea takes.", "A fair wind and a dry hold to you."]},
+	"dockmaster_fen": {"sp": 14, "leash": 24, "bark": ["Ferry leaves on the low tide.", "Tides are wrong today.", "Saltmere is a long pull across open water."]},
+	"nia": {"sp": 26, "leash": 52, "bark": ["I can hold my breath longer than you!", "Pearls like to hide in the shallows.", "Race you to the tide line!"], "hyper": 1},
 }
-const NPC_FOOT := {"maren": 34, "tobin": 34, "pip": 36, "hask": 37, "sera": 37, "ashe": 37}
+const NPC_FOOT := {"maren": 34, "tobin": 34, "pip": 36, "hask": 37, "sera": 37, "ashe": 37, "bram_tidewatch": 37, "dockmaster_fen": 37, "nia": 36}
 
 const PROLOGUE := ["Veyra was lit by four Aether Wells: Fire, Water, Earth and Wind. For a thousand years their glow kept Lumen Hollow warm. Tonight the lanterns flicker, and one by one go out.",
 	"You are Ayla, the last apprentice Wellkeeper, and the only one who can still call every element. Whatever is dimming the wells has noticed you.",
@@ -258,6 +265,10 @@ func _init_stage_data() -> void:
 		"quest_promises": {"cat": "quest", "label": "Answer to the old promise", "options": ["accepted", "deferred"]},
 		"quest_nooks": {"cat": "quest", "label": "Answer to Pip's lost things", "options": ["accepted", "deferred"]},
 		"quest_garden": {"cat": "quest", "label": "Answer to Maren's herb bed", "options": ["accepted", "deferred"]},
+		"quest_waterheart": {"cat": "quest", "label": "Answer to Sera's Drowned Bell request", "options": ["accepted", "deferred"]},
+		"quest_tidewatch": {"cat": "quest", "label": "Answer to Bram's Tidewatch request", "options": ["accepted", "deferred"]},
+		"quest_locket": {"cat": "quest", "label": "Answer to Fen's locket request", "options": ["accepted", "deferred"]},
+		"quest_bells": {"cat": "quest", "label": "Answer to Sera's small bells request", "options": ["accepted", "deferred"]},
 		"maren_trust": {"cat": "story", "label": "Answer to Maren's old promise", "area": "village", "options": ["forgive", "together", "harsh"]},
 	}
 	affinity_rules = {
@@ -267,6 +278,8 @@ func _init_stage_data() -> void:
 		"quest_trial": {"accepted": "ending_fire"}, "quest_pearls": {"accepted": "ending_water"},
 		"quest_embers": {"accepted": "ending_fire"}, "quest_flicker": {"accepted": "ending_earth"},
 		"quest_nooks": {"accepted": "ending_wind"}, "quest_garden": {"accepted": "ending_earth"},
+		"quest_waterheart": {"accepted": "ending_water"}, "quest_tidewatch": {"accepted": "ending_earth"},
+		"quest_locket": {"accepted": "ending_water"}, "quest_bells": {"accepted": "ending_water"},
 		"maren_trust": {"forgive": "ending_earth", "together": "ending_water", "harsh": "ending_fire"},
 	}
 	seals = {
@@ -283,6 +296,7 @@ func _init_stage_data() -> void:
 		"ruins": [{"id": "ruins_nook", "x": 930.0, "y": 430.0, "name": "Drowned Offering", "label": "Inspect the drowned offering", "rew": {"gold": 45, "items": {"potion": 1}}, "lines": ["A small stone bowl rests in the wet grass, half sunk in the mud.", "Under it: a sealed potion and 45 gold left as an offering to the Water Well."]}],
 		"caves": [{"id": "caves_nook", "x": 80.0, "y": 430.0, "name": "Ash-Sealed Nook", "label": "Search the ash-sealed nook", "rew": {"gold": 50, "items": {"tonic": 1}}, "lines": ["A narrow crack in the basalt wall hides a wrapped bundle.", "Inside: a tonic and 50 gold, warm from the nearby vents."]}],
 		"yard": [{"id": "yard_nook", "x": 750.0, "y": 470.0, "name": "Whetstone Stash", "label": "Open the whetstone box", "rew": {"gold": 20, "items": {"potion": 1}}, "lines": ["A small wooden box sits behind the last fence post.", "Inside: a whetstone, a potion, and 20 gold in old coins."]}],
+		"saltwind": [{"id": "saltwind_pearl_cave", "x": 610.0, "y": 162.0, "name": "Saltwind Pearl Caves", "label": "Search the low-tide pearl caves", "rew": {"gold": 40, "items": {"tonic": 1}}, "lines": ["Behind the chalk-marked rocks, the low tide has bared a shallow cave lined with old shells.", "Wedged in a crevice: a tonic and 40 gold, left by pearl divers who never came back for it."]}],
 	}
 	finds = {
 		"village": [{"id": "button_tin", "x": 752, "y": 474, "title": "Lost Button Tin", "label": "Open the lost button tin", "rew": {"gold": 20, "items": {"potion": 1}},
@@ -534,6 +548,24 @@ func quest_goal(id: String) -> Dictionary:
 			if not bool(fl.get("garden_tilled", false)):
 				return {"text": "Wake the soil with Earth", "ok": false}
 			return {"text": "Return to Maren", "ok": true}
+		"waterheart":
+			return {"text": "Quiet the Drowned Bell (Bell Deeps)", "ok": bool(fl.get("tide_heart", false))}
+		"tidewatch":
+			var tide_crates := 0
+			for key in ["tide_crate_1", "tide_crate_2", "tide_crate_3"]:
+				if bool(fl.get(key, false)):
+					tide_crates += 1
+			if not bool(fl.get("tidewatch_beacon", false)):
+				return {"text": "Salvage crates %d/3, beacon unlit (Fire)" % tide_crates, "ok": false}
+			return {"text": "Salvage crates %d/3, beacon lit" % tide_crates, "ok": tide_crates >= 3}
+		"locket":
+			return {"text": "Find the Tideworn Locket (Sunken Ruins)", "ok": bool(fl.get("s18_f_tide_locket", false))}
+		"bells":
+			var bell_count := 0
+			for key in ["small_bell_1", "small_bell_2", "small_bell_3", "small_bell_4"]:
+				if bool(fl.get(key, false)):
+					bell_count += 1
+			return {"text": "Small bells stilled %d/4" % bell_count, "ok": bell_count >= 4}
 	return {"text": "", "ok": false}
 
 func quest_done(id: String) -> bool:
@@ -552,6 +584,11 @@ func promise_quests_done() -> bool:
 
 func nook_map_owned() -> bool:
 	return int(State.data.get("inv", {}).get("pip_map", 0)) > 0
+
+# Stage 43: the Tidecaller Crest adds one extra crest to the Water special.
+func has_water_crest() -> bool:
+	var g: Dictionary = State.data
+	return int(g.get("items", {}).get("tidecaller_crest", 0)) > 0 or int(g.get("inv", {}).get("tidecaller_crest", 0)) > 0 or str(g.get("eq", {}).get("accessory", "")) == "tidecaller_crest"
 
 # ------------------------------------------------------------------ dialogue
 func after_lines(id: String) -> Array:
@@ -613,11 +650,23 @@ func s18_lore_line(id: String) -> String:
 			if b2: return "Word is the Ashen Warden fell to your blade. The yard has a new standard to beat."
 			if b1: return "The east gate is quiet now. I might even get a full night's watch."
 		"sera":
+			if fl.get("tide_heart", false): return "The Drowned Bell is quiet. The water has not been this still since the city drowned."
 			if b2: return "The forge is warm again and the water reflects more light than it has in years. The Order chose poorly."
 			if b1: return "The water is calmer since the forest was cleansed. It remembers more clearly now."
 		"ashe":
 			if b2: return "Warm. Truly warm. My forge sings again, and that is your doing."
 			if b1: return "The coals catch quicker since the forest cleared. Bring me embers when you have them."
+		"bram_tidewatch":
+			if quest_done("tidewatch"): return "Beacon is lit, crates are in, and the bunkhouse has a roof. Tidewatch is a landing again."
+			if fl.get("tide_heart", false): return "The bell has stopped. Families will come back across the water now - I mean to have a landing ready for them."
+			return "Mind the tide tables. The sea does not forgive a careless step."
+		"dockmaster_fen":
+			if quest_done("locket"): return "The locket stays with me now. Some things should not be forgotten."
+			if fl.get("tide_heart", false): return "The sea is calm enough for the Saltmere boat soon. I will keep the ferry ready."
+			return "Tides are wrong today. They have been wrong since the Water Well went dark."
+		"nia":
+			if fl.get("tide_heart", false): return "I dove the Pearl Pools at low tide and the water felt friendly. Thank you, Wellkeeper."
+			return "Sera says you can hold all four elements. Is it true? Show me a wave sometime!"
 	return ""
 
 func s20_lore_line(id: String) -> String:
@@ -707,6 +756,10 @@ func map_unlocked(id: String) -> bool:
 	match id:
 		"ruins", "caves":
 			return bool(fl.get("boss1", false))
+		"bell_deeps":
+			return quest_done("pearls") or bool(fl.get("tide_heart", false))
+		"saltwind":
+			return bool(fl.get("tide_heart", false))
 		"veilgate":
 			return bool(fl.get("veilgate_open", false))
 		"temple":
@@ -717,6 +770,10 @@ func map_lock_note(id: String) -> String:
 	match id:
 		"ruins", "caves":
 			return "Cleanse the Gloomroot in Whisperwood first."
+		"bell_deeps":
+			return "Bring three Tide Pearls to Archivist Sera first."
+		"saltwind":
+			return "Quiet the Drowned Bell in Bell Deeps first."
 		"veilgate":
 			return "The Sealed Gate in the Sunken Ruins must open first."
 		"temple":
@@ -906,6 +963,23 @@ func sign_lines(area: String, title: String, base: Array) -> Array:
 				return ["An anvil beside a forge pit. A small steady fire burns in the pit now.", "Warm to the touch, though the Warden's heat still lingers deeper in the caverns."]
 			if b2:
 				return ["An anvil beside a pit of grey coals. The Warden's fall has cooled the caverns, but no flame burns here yet.", "Ashe is waiting for Emberstones to rekindle it."]
+		"tidewatch|Tidewatch Salvage Board":
+			out = base.duplicate()
+			if fl.get("tide_heart", false): out.append("Fresh chalk: BEACON RELIT - thank you, Wellkeeper. Families are returning.")
+			else: out.append("Fresh chalk: Drowned Bell still tolling. No ferry from Saltmere until the water is quiet.")
+			return out
+		"bell_deeps|Drowned Belfry":
+			if fl.get("tide_heart", false):
+				return ["The great bell hangs still above the cistern. Its bronze is cold, and the water below lies flat as a mirror.", "The stair back to the Sunken Ruins is quiet. Somewhere above, a beacon burns."]
+			out = base.duplicate()
+			if fl.get("tidebound_down", false): out.append("The Sentinel's shell lies split and quiet. The stair down is open.")
+			else: out.append("A bronze shape guards the stair. Its runes flash when Earth is near.")
+			return out
+		"saltwind|Low-Tide Marks":
+			out = base.duplicate()
+			if fl.get("tide_heart", false): out.append("Fresh chalk: TIDE IS QUIET. The vault runes are awake again.")
+			else: out.append("Fresh chalk: STAY OUT. The bell is still ringing under the ruins.")
+			return out
 	return base
 
 func plaque_lines(area: String, tablet: Dictionary) -> Array:

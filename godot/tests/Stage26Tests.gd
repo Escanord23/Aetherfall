@@ -68,6 +68,9 @@ func _all_areas() -> Array:
 func _set_all_flags() -> void:
 	for g in ALL_FLAGS:
 		State.data["flags"][g] = true
+	# Stage 43: Region 2 door gates (pearls quest and the Drowned Bell flag)
+	State.data["flags"]["tide_heart"] = true
+	State.data["quests"]["pearls"] = {"s": "done", "base": 0}
 	State.commit()
 
 func _fresh(area: String = "village", sp = null, flags: bool = false) -> void:
@@ -169,7 +172,7 @@ func _run_all() -> void:
 func _t_world_graph() -> void:
 	print("\n-- world graph and map --")
 	var areas := _all_areas()
-	ok(areas.size() == 10, "world: ten areas exist (five outdoor, three Lumen Hollow interiors, Veil Gate, Skyward Temple)", str(areas))
+	ok(areas.size() == 13, "world: thirteen areas exist (five Lumen Hollow outdoor, three interiors, ruins, caves, Veil Gate, Skyward Temple and three Region 2 areas)", str(areas))
 	var bad := ""
 	for aid in areas:
 		var a: Dictionary = Data.areas[aid]

@@ -360,7 +360,7 @@ func _t_map() -> void:
 			hidden += 1
 		else:
 			vis_ids.append(str(n[0]))
-	ok(hidden == 3 and vis_ids.size() == 7, "map: seven playable regions are drawn and the three interior nodes stay hidden", str(vis_ids))
+	ok(hidden == 3 and vis_ids.size() == 10, "map: ten playable regions are drawn and the three interior nodes stay hidden", str(vis_ids))
 	var nodes_ok := true
 	for id in vis_ids:
 		if not Data.areas.has(id):

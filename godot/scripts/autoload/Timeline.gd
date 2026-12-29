@@ -8,9 +8,12 @@ const EVENT_DEFS := ["guardian_gloomroot_cleansed", "guardian_ashenwarden_quelle
 	"veilgate_opened", "ending_earth", "ending_water", "ending_fire", "ending_wind",
 	"quest_done_flicker", "quest_done_glow", "quest_done_secret", "quest_done_trial", "quest_done_pearls", "quest_done_embers",
 	"seal_solved_rootseal", "seal_solved_tideseal", "seal_solved_emberseal",
-	"quest_done_promises", "quest_done_nooks", "quest_done_garden", "miniboss_bramble_vanquished"]
+	"quest_done_promises", "quest_done_nooks", "quest_done_garden", "miniboss_bramble_vanquished",
+	"quest_done_waterheart", "quest_done_tidewatch", "quest_done_locket", "quest_done_bells",
+	"miniboss_tidebound_vanquished", "guardian_drowned_bell_quelled"]
 const QUEST_CHOICE := {"flicker": "quest_flicker", "glow": "quest_glow", "secret": "quest_secret", "trial": "quest_trial", "pearls": "quest_pearls", "embers": "quest_embers",
-	"promises": "quest_promises", "nooks": "quest_nooks", "garden": "quest_garden"}
+	"promises": "quest_promises", "nooks": "quest_nooks", "garden": "quest_garden",
+	"waterheart": "quest_waterheart", "tidewatch": "quest_tidewatch", "locket": "quest_locket", "bells": "quest_bells"}
 
 func fresh_store() -> Dictionary:
 	return {"v": 1, "started": false, "choices": {}, "events": {}, "order": [], "timelines": [], "activeTimeline": null, "ending": null}
@@ -166,6 +169,13 @@ func sync() -> void:
 		_record_silent(tl, "veilgate_opened")
 	if fl.get("boss3", false):
 		_record_silent(tl, "guardian_veilwarden_vanquished")
+	# Stage 43: Region 2 mini-boss and the Drowned Bell
+	if fl.get("bramble_down", false):
+		_record_silent(tl, "miniboss_bramble_vanquished")
+	if fl.get("tidebound_down", false):
+		_record_silent(tl, "miniboss_tidebound_vanquished")
+	if fl.get("tide_heart", false):
+		_record_silent(tl, "guardian_drowned_bell_quelled")
 	var end_flag := str(fl.get("ending", ""))
 	if end_flag != "" and Data.endings.has(end_flag):
 		_record_silent(tl, "ending_" + str(Data.endings[end_flag]["well"]))

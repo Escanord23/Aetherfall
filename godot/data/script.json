@@ -164,5 +164,94 @@
   "after": [
    "The herb bed is thriving. The bees have already found it."
   ]
+ },
+ "sera_waterheart": {
+  "q": "waterheart",
+  "who": "Archivist Sera",
+  "ask": "Will you quiet the Drowned Bell?",
+  "offer": [
+   "The tide gate will open for you now - I have set the pearls in the Tide Observers' sockets. Below the ruins, in Bell Deeps, the last bell-ringer of this city still rings a bell no hand touches.",
+   "The Drowned Bell is a guardian, not a monster. Earth cracks its bronze shell. Quiet it, Ayla, and bring back the Tidal Heart."
+  ],
+  "active": [
+   "Bell Deeps lies below the Sunken Ruins. Earth is the key: crack the Drowned Bell's shell and silence its Chorus jars."
+  ],
+  "done": [
+   "It is quiet. For the first time in a thousand years, the cistern has stopped tolling.",
+   "Take the Tidal Heart, and this crest. The Tidal Wave will answer you with one more crest now. I am coming to Tidewatch with you - someone must write down every name."
+  ],
+  "after": [
+   "Every name in the drowned city is in my ledger now. The water is still."
+  ]
+ },
+ "sera_bells": {
+  "q": "bells",
+  "who": "Archivist Sera",
+  "ask": "Will you silence the lesser bell jars?",
+  "offer": [
+   "Even with the Drowned Bell quiet, four small bell jars still hum in the ruins and Bell Deeps. The divers hear them at night.",
+   "Still them for me, and the city can finally rest."
+  ],
+  "active": [
+   "Four small bell jars: two in the Sunken Ruins and two in Bell Deeps. Touch each one to still it."
+  ],
+  "done": [
+   "Silence. A hush like held breath, and then nothing. Thank you, Ayla.",
+   "Take this and the two tonics. The small bells will not trouble the tide again."
+  ],
+  "after": [
+   "The city rests. I can hear the rain on the ruins now."
+  ]
+ },
+ "bram_tidewatch": {
+  "q": "tidewatch",
+  "who": "Bram Tidewatch",
+  "ask": "Will you help rebuild Tidewatch?",
+  "offer": [
+   "This landing was a salvage camp before I was born. Now that the Drowned Bell is quiet, families are coming back across the water. I mean to have a proper landing waiting for them.",
+   "Read my salvage list. I marked three crates lost in the ruins and the shallows, and the old beacon needs a light. Fire wakes it."
+  ],
+  "active": [
+   "Three marked crates: one in the ruins, one here on the landing, one in Saltwind. Then relight the beacon with Fire."
+  ],
+  "done": [
+   "Crates found and the beacon lit! Look at it - you can see Tidewatch from the far shore now.",
+   "Take the compass and the potions. You always have a berth here, Wellkeeper."
+  ],
+  "after": [
+   "The bunkhouse is open and the shop is stocked. Tidewatch is a landing again."
+  ]
+ },
+ "dockmaster_fen": {
+  "q": "locket",
+  "who": "Dockmaster Fen",
+  "ask": "Will you bring back the Tideworn Locket?",
+  "offer": [
+   "My grandmother's locket was lost in the Sunken Ruins the winter the city drowned. A little silver thing with a chain long rusted away. It still lies somewhere in the wet grass.",
+   "Bring it back to me and I will tell you who it belonged to."
+  ],
+  "active": [
+   "The Tideworn Locket lies in the Sunken Ruins - northwest of the camp, near the old wall. It glimmers when you are close."
+  ],
+  "done": [
+   "That is it. That is hers. There is a tiny portrait inside, worn smooth... and she hid forty gold behind it.",
+   "Take the forty gold and a potion. And take this old record for Sera - she is collecting the names of the drowned."
+  ],
+  "after": [
+   "The locket stays with me now. Some things should not be forgotten."
+  ]
+ },
+ "nia": {
+  "q": "",
+  "who": "Nia",
+  "ask": "",
+  "offer": [
+   "I dive the Pearl Pools every low tide. You are the Wellkeeper? I knew it! Sera never lets me dive alone, but she says you are braver than a storm."
+  ],
+  "active": [],
+  "done": [],
+  "after": [
+   "Dive deep, Wellkeeper! The Pearl Pools are not as empty as they look."
+  ]
  }
 }

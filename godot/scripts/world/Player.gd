@@ -392,6 +392,13 @@ func switch_el(idx: int) -> void:
 	tw.tween_property(sprite, "scale", Vector2(0.3125, 0.3125), 0.1)
 	tw.tween_property(sprite, "scale", Vector2(0.25, 0.25), 0.1)
 
+# Stage 43: the Tidecaller Crest adds one extra water cone (crest) to Tidal Wave.
+func water_cone_specs() -> Array:
+	var out := [[130.0, 0.6, 12.0, 380.0, 2500.0]]
+	if Data.has_water_crest():
+		out.append([160.0, 0.72, 12.0, 420.0, 2500.0])
+	return out
+
 func special() -> void:
 	var t := _now()
 	if dead or t < dodge_until:
@@ -425,7 +432,10 @@ func special() -> void:
 			world.shake(150.0, 0.007)
 			world.player_area_hit(position.x, position.y, 90.0, 22.0, "fire", 300.0, true)
 		"water":
-			world.player_cone_hit(position, face, 130.0, 0.6, 12.0, "water", 380.0, 2500.0)
+			for sp in water_cone_specs():
+				world.player_cone_hit(position, face, float(sp[0]), float(sp[1]), float(sp[2]), "water", float(sp[3]), float(sp[4]))
+			if Data.has_water_crest():
+				world.popup(position.x, position.y - 34.0, "TIDECALLER", Data.el["water"]["css"], 13)
 		"earth":
 			shield_hp = 30.0
 			shield_until = t + 4000.0

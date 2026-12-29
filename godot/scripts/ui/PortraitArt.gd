@@ -74,6 +74,24 @@ const CHARS := {
 		"eye": Color(0.30, 0.24, 0.18), "outfit": Color(0.36, 0.40, 0.30), "outfit2": Color(0.24, 0.27, 0.20),
 		"trim": Color(0.86, 0.74, 0.44), "accent": Color(0.80, 0.62, 0.32),
 	},
+	"bram_tidewatch": {
+		"name": "Bram Tidewatch", "kind": "traveller", "def": "serious",
+		"skin": Color(0.85, 0.65, 0.49), "skin2": Color(0.72, 0.53, 0.39), "hair": Color(0.78, 0.80, 0.83), "hair2": Color(0.58, 0.60, 0.64),
+		"eye": Color(0.24, 0.32, 0.34), "outfit": Color(0.23, 0.48, 0.41), "outfit2": Color(0.14, 0.32, 0.27),
+		"trim": Color(0.85, 0.69, 0.38), "accent": Color(0.76, 0.60, 0.32),
+	},
+	"dockmaster_fen": {
+		"name": "Dockmaster Fen", "kind": "traveller", "def": "neutral",
+		"skin": Color(0.78, 0.59, 0.44), "skin2": Color(0.65, 0.47, 0.34), "hair": Color(0.48, 0.42, 0.35), "hair2": Color(0.32, 0.27, 0.22),
+		"eye": Color(0.22, 0.28, 0.30), "outfit": Color(0.42, 0.29, 0.20), "outfit2": Color(0.28, 0.19, 0.13),
+		"trim": Color(0.18, 0.40, 0.45), "accent": Color(0.24, 0.46, 0.52),
+	},
+	"nia": {
+		"name": "Nia", "kind": "traveller", "def": "happy",
+		"skin": Color(0.91, 0.71, 0.55), "skin2": Color(0.79, 0.59, 0.44), "hair": Color(0.23, 0.16, 0.13), "hair2": Color(0.14, 0.09, 0.07),
+		"eye": Color(0.20, 0.34, 0.38), "outfit": Color(0.88, 0.42, 0.33), "outfit2": Color(0.68, 0.28, 0.21),
+		"trim": Color(0.94, 0.90, 0.82), "accent": Color(0.94, 0.78, 0.29),
+	},
 }
 
 const EXPR := {
@@ -123,6 +141,12 @@ static func char_for_title(title: String) -> String:
 		return "sera"
 	if t.contains("ashe") or t.contains("forgekeeper"):
 		return "ashe"
+	if t.contains("bram"):
+		return "bram_tidewatch"
+	if t.contains("dockmaster") or t.contains("fen"):
+		return "dockmaster_fen"
+	if t.contains("nia"):
+		return "nia"
 	if t.contains("orsolo") or t.contains("vane") or t.contains("magister"):
 		return "vane"
 	if t.contains("ayla"):

@@ -230,6 +230,51 @@
    "def": 1,
    "hp": 5,
    "d": "Cut from the Bramble Sentinel. It still smells of green things growing."
+  },
+  "tidal_heart": {
+   "n": "Tidal Heart",
+   "t": "quest",
+   "r": "legendary",
+   "ic": "💠",
+   "d": "Heart of the Drowned Bell. It beats slowly, like a tide coming in."
+  },
+  "tidecaller_crest": {
+   "n": "Tidecaller Crest",
+   "t": "quest",
+   "r": "legendary",
+   "ic": "🌊",
+   "d": "Water mastery. Tidal Wave gains one extra crest."
+  },
+  "tidewatch_compass": {
+   "n": "Tidewatch Compass",
+   "t": "quest",
+   "r": "rare",
+   "ic": "🧭",
+   "d": "Bram's brass compass. Its needle points to safe water."
+  },
+  "drowned_record": {
+   "n": "Drowned Family Record",
+   "t": "quest",
+   "r": "common",
+   "ic": "📜",
+   "d": "A water-stained page naming a family lost to the drowned city."
+  },
+  "hushed_bell": {
+   "n": "Hushed Bell",
+   "t": "quest",
+   "r": "rare",
+   "ic": "🔔",
+   "d": "A small bell jar, finally silent. It rests easy in the hand."
+  },
+  "tideglass_charm": {
+   "n": "Tideglass Charm",
+   "t": "accessory",
+   "r": "epic",
+   "ic": "🔮",
+   "col": 4892927,
+   "regen": 0.1,
+   "dm": 0.08,
+   "d": "A smooth blue charm from the Tide Observers' Vault. It hums when the tide turns."
   }
  },
  "SLOTS": [
