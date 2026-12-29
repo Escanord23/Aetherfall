@@ -626,7 +626,9 @@
       90,
       380
      ],
-     "label": "Tidewatch Landing"
+     "label": "Tidewatch Landing",
+     "label_x": 880,
+     "label_y": 290
     },
     {
      "x": 500,
@@ -636,7 +638,7 @@
      "to": "bell_deeps",
      "sp": [
       500,
-      80
+      140
      ],
      "req": "quest_pearls",
      "deny": "Three pearls still sing to the water.",
@@ -1892,9 +1894,15 @@
     ],
     [
      740,
-     470,
+     450,
      28,
-     200
+     140
+    ],
+    [
+     860,
+     520,
+     260,
+     28
     ]
    ],
    "deco": [
@@ -1921,8 +1929,8 @@
     ],
     [
      "s16_bench",
-     520,
-     520
+     450,
+     470
     ],
     [
      "s16_menhir",
@@ -1938,6 +1946,11 @@
      "s16_brazier",
      900,
      460
+    ],
+    [
+     "s18_barrel",
+     424,
+     186
     ]
    ],
    "npcs": [
@@ -1949,8 +1962,8 @@
     ],
     [
      "dockmaster_fen",
-     740,
-     250,
+     540,
+     178,
      "Dockmaster Fen"
     ],
     [
@@ -2007,12 +2020,14 @@
      "h": 90,
      "to": "saltwind",
      "sp": [
-      80,
-      520
+      20,
+      440
      ],
      "req": "tide_heart",
      "deny": "Low tide has not yet revealed the shallows.",
-     "label": "Saltwind Shallows"
+     "label": "Saltwind Shallows",
+     "label_x": 930,
+     "label_y": 404
     }
    ]
   },
@@ -2026,7 +2041,7 @@
    "trees": 0,
    "spawn": [
     500,
-    80
+    140
    ],
    "tint": [
     2827375,
@@ -2086,12 +2101,12 @@
     [
      "rock",
      320,
-     620
+     565
     ],
     [
      "rock",
      680,
-     620
+     565
     ],
     [
      "s18_bell",
@@ -2191,7 +2206,7 @@
    "doors": [
     {
      "x": 500,
-     "y": 8,
+     "y": 50,
      "w": 100,
      "h": 24,
      "to": "ruins",
@@ -2199,7 +2214,8 @@
       500,
       590
      ],
-     "label": "Sunken Ruins"
+     "label": "Sunken Ruins",
+     "label_y": 58
     }
    ]
   },
@@ -2210,7 +2226,7 @@
     600
    ],
    "grass": "grass_r",
-   "trees": 2,
+   "trees": 4,
    "spawn": [
     80,
     520
@@ -2332,7 +2348,8 @@
       900,
       520
      ],
-     "label": "Tidewatch Landing"
+     "label": "Tidewatch Landing",
+     "label_y": 404
     }
    ]
   }

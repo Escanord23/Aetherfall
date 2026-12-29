@@ -36,7 +36,7 @@ Stage 43 implements Region 2 "The Sunken Reach" (water region, Chapter 4) of the
 - `godot/tests/Stage23GearTests.gd` (accessories 8, frames 8064), `Stage26Tests.gd` (areas 13), `Stage28PolishTests.gd` (playable 10), `Stage42Tests.gd` (10 playable, >=17 futures, 13 quests): updated counts.
 - `godot/tests/Stage24Tests.gd`, `Stage26Tests.gd`: door gate helpers now also satisfy the pearls quest and `tide_heart`.
 - `tools/stage41_audit.py`: updated expected counts and ids for Region 2.
-- `godot/build/Aetherfall.apk`: fresh signed APK.
+- `godot/build/Aetherfall.apk`: fresh signed APK (rebuilt after the Region 2 visual pass).
 
 ## Test results (automated, Godot 4.3 headless)
 - Stage43Tests: 108 passed, 0 failed.
@@ -54,10 +54,16 @@ Stage 43 implements Region 2 "The Sunken Reach" (water region, Chapter 4) of the
 - `tools/world_audit.py`: 0 errors, 0 warnings.
 - `tools/stage41_audit.py`: 0 errors, 0 warnings.
 
+## Visual pass
+A rendered visual pass of the three Region 2 areas (layout, prop overlap, NPC and chest
+placement, boss arena, door labels and arrival transitions) was done in the running Web
+build at 1280x720. Fixes are listed in `STAGE_43_VISUAL_REVIEW.md`; screenshots are in
+`screenshots/visual_stage43/`. No debug code was left in the project.
+
 ## APK
 - Location: `godot/build/Aetherfall.apk`
-- Size: 85,645,952 bytes (82 MB)
-- SHA-256: 0914339ece6866030443ee474199a34221875b2c58f8a877c95e130edbe91064
+- Size: 85,650,048 bytes (82 MB)
+- SHA-256: 1225da36e35caa562350177838207551552d097ee1a8b2b920bc098aba8f872d
 - Package: `com.aetherfall.game` (unchanged); signed with the debug keystore (androiddebugkey).
 
 ## Known issues

@@ -451,6 +451,10 @@ func _blocked_tree_rects() -> Array:
 		]
 	elif area_id == "yard":
 		rects = [[352, 150, 50, 44], [448, 150, 50, 44], [322, 150, 50, 44], [478, 150, 50, 44], [400, 0, 130, 70]]
+	elif area_id == "tidewatch":
+		rects = [[560, 520, 124, 112], [480, 150, 130, 110], [424, 186, 50, 50], [520, 500, 70, 70]]
+	elif area_id == "saltwind":
+		rects = [[780, 120, 96, 86], [140, 180, 64, 64]]
 	return rects
 
 func _in_rects(px: float, py: float, rects: Array) -> bool:
@@ -595,20 +599,38 @@ func _build_area() -> void:
 	# trees
 	var blocked := _blocked_tree_rects()
 	for i in int(area.get("trees", 0)):
-		var x := rng.randf_range(40.0, area_w - 40.0)
-		var y := rng.randf_range(50.0, area_h - 20.0)
-		var bad := false
-		for q in keep:
-			if Vector2(x, y).distance_to(q) < 80.0:
-				bad = true
-				break
-		if not bad and area_id == "village":
-			# Stage 42: keep random trees off the lantern posts.
-			for lp in LANTERN_POSTS:
-				if Vector2(x, y).distance_to(Vector2(float(lp[0]), float(lp[1]))) < 36.0:
+		var x := 0.0
+		var y := 0.0
+		var bad := true
+		var tries_t := 0
+		# Region 2 retries so the cleaner shore rules (no trees on paths or near props) keep the tree count.
+		var max_tries := 40 if area_id in ["tidewatch", "bell_deeps", "saltwind"] else 1
+		while bad and tries_t < max_tries:
+			tries_t += 1
+			x = rng.randf_range(40.0, area_w - 40.0)
+			y = rng.randf_range(50.0, area_h - 20.0)
+			bad = false
+			for q in keep:
+				if Vector2(x, y).distance_to(q) < 80.0:
 					bad = true
 					break
-		if bad or _in_rects(x, y, blocked):
+			if not bad and area_id == "village":
+				# Stage 42: keep random trees off the lantern posts.
+				for lp in LANTERN_POSTS:
+					if Vector2(x, y).distance_to(Vector2(float(lp[0]), float(lp[1]))) < 36.0:
+						bad = true
+						break
+			if not bad and area_id in ["tidewatch", "bell_deeps", "saltwind"]:
+				# Stage 43 visual pass: no tree trunks on the paths (a tree blocked the Saltwind road).
+				var foot := Vector2(x, y + 16.0)
+				for pr in area.get("paths", []):
+					var prect := Rect2(float(pr[0]) - float(pr[2]) * 0.5, float(pr[1]) - float(pr[3]) * 0.5, float(pr[2]), float(pr[3])).grow(26.0)
+					if prect.has_point(foot):
+						bad = true
+						break
+			if _in_rects(x, y, blocked):
+				bad = true
+		if bad:
 			continue
 		tree_points.append(Vector2(x, y))
 		var ts := _add_sorted_sprite("tree", x, y)
@@ -823,14 +845,14 @@ func _build_s18_pois() -> void:
 			props = [
 				{"id": "tide_crate_2", "x": 350.0, "y": 530.0, "label": "Open the marked crate"},
 				{"id": "tidewatch_beacon", "x": 900.0, "y": 444.0, "label": "Relight the Tidewatch beacon"},
-				{"id": "tidewatch_bunkhouse", "x": 520.0, "y": 506.0, "label": "Inspect the bunkhouse"},
-				{"id": "tidewatch_dock", "x": 740.0, "y": 282.0, "label": "Inspect the ferry dock"},
+				{"id": "tidewatch_bunkhouse", "x": 560.0, "y": 562.0, "label": "Inspect the bunkhouse"},
+				{"id": "tidewatch_dock", "x": 480.0, "y": 150.0, "label": "Inspect the ferry dock"},
 			]
 		"bell_deeps":
 			props = [
 				{"id": "small_bell_3", "x": 300.0, "y": 262.0, "label": "Still the small bell"},
 				{"id": "small_bell_4", "x": 700.0, "y": 262.0, "label": "Still the small bell"},
-				{"id": "bell_deeps_cistern", "x": 500.0, "y": 468.0, "label": "Touch the cistern water"},
+				{"id": "bell_deeps_cistern", "x": 400.0, "y": 486.0, "label": "Touch the cistern water"},
 			]
 		"saltwind":
 			props = [
@@ -980,6 +1002,23 @@ func _build_dressing() -> void:
 			for rp2 in [[1012, 430], [1070, 428], [1040, 372]]:
 				_add_sprite(deco_layer, "s16_ruinspire", float(rp2[0]), float(rp2[1]) + 6.0)
 	elif area_id == "tidewatch":
+		# Stage 43 visual pass: a shore bunkhouse below the road and the ferry dock landing at the north path.
+		_add_sorted_sprite("s16_house_1", 560, 520)
+		_add_static_rect(560, 512, 92, 56, {"kind": "house"})
+		_add_static_rect(532, 548, 36, 22, {"kind": "house"})
+		_add_static_rect(588, 548, 36, 22, {"kind": "house"})
+		var bunk_lit: bool = Data.quest_done("tidewatch")
+		var hglow := _add_sprite(fx_layer, "lf_glow", 560, 505)
+		if hglow != null:
+			hglow.modulate = Color(1.0, 0.82, 0.5, 0.36 if bunk_lit else 0.16)
+			hglow.scale = Vector2(1.5, 0.9)
+		for dl in [[440, 150], [520, 150]]:
+			_add_sorted_sprite("af_lamp", float(dl[0]), float(dl[1]))
+			_add_static_circle(float(dl[0]), float(dl[1]) + 17.0, 5.0, {"kind": "lamp"})
+			var dgl := _add_sprite(fx_layer, "lf_glow", float(dl[0]), float(dl[1]) - 4.0)
+			if dgl != null:
+				dgl.modulate = Color(1.0, 0.82, 0.5, 0.32)
+				dgl.scale = Vector2(0.8, 0.8)
 		if fl.get("tidewatch_beacon", false):
 			_add_sprite(deco_layer, "s20_lamp", 900, 446)
 			var bglow := _add_sprite(fx_layer, "lf_glow", 900, 452)
@@ -990,6 +1029,12 @@ func _build_dressing() -> void:
 			for cp in [[300, 160], [850, 250]]:
 				_add_sprite(deco_layer, "s20_lily", float(cp[0]), float(cp[1]))
 	elif area_id == "bell_deeps":
+		# Stage 43 visual pass: the cistern pool beside the stair (the prompt had no water under it).
+		_add_sprite(deco_layer, "s16_pool", 400, 468)
+		var cpool := _add_sprite(fx_layer, "lf_glow", 400, 462)
+		if cpool != null:
+			cpool.modulate = Color(0.5, 0.82, 1.0, 0.26)
+			cpool.scale = Vector2(1.2, 0.8)
 		if fl.get("tide_heart", false):
 			_add_sprite(deco_layer, "s20_lily", 500, 572)
 			var cglow := _add_sprite(fx_layer, "lf_glow", 500, 540)
@@ -997,11 +1042,22 @@ func _build_dressing() -> void:
 				cglow.modulate = Color(0.55, 0.85, 1.0, 0.32)
 				cglow.scale = Vector2(1.5, 1.0)
 	elif area_id == "saltwind":
+		# Stage 43 visual pass: a shallow tide pool under the north rock and a rune glint on the locked vault.
+		_add_sprite(deco_layer, "s16_pool", 520, 216)
+		var tpool := _add_sprite(fx_layer, "lf_glow", 520, 210)
+		if tpool != null:
+			tpool.modulate = Color(0.5, 0.86, 1.0, 0.24)
+			tpool.scale = Vector2(1.3, 0.8)
 		if fl.get("opened", {}).get("sw_vault", false):
 			var vglow := _add_sprite(fx_layer, "lf_glow", 780, 112)
 			if vglow != null:
 				vglow.modulate = Color(0.5, 0.86, 1.0, 0.4)
 				vglow.scale = Vector2(1.3, 1.0)
+		else:
+			var lglow := _add_sprite(fx_layer, "lf_glow", 780, 112)
+			if lglow != null:
+				lglow.modulate = Color(0.45, 0.78, 1.0, 0.34)
+				lglow.scale = Vector2(0.9, 0.8)
 	elif area_id == "ruins":
 		_add_sprite(deco_layer, "s16_pool", 740, 125)
 		_add_sprite(deco_layer, "s16_pool", 290, 555)
@@ -1109,6 +1165,8 @@ func _build_dressing() -> void:
 		var ly := dy - 30.0 if d.has("door_tex") else (dy - 14.0 if dy > area_h - 20.0 else (dy + 14.0 if dy < 20.0 else dy))
 		if d.has("label_y"):
 			ly = float(d["label_y"])
+		if d.has("label_x"):
+			lx = float(d["label_x"])
 		if _is_interior_exit(d):
 			lx = dx - 88.0
 			ly = dy + 2.0
