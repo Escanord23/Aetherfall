@@ -1,0 +1,843 @@
+{
+ "VERSION": 1,
+ "WORLD_SIZE": [
+  1000,
+  820
+ ],
+ "REGIONS": [
+  {
+   "id": "r1_lumen",
+   "name": "Lumen Hollow Vale",
+   "element": "earth",
+   "chapters": "1-3",
+   "color": "#5f8f4e",
+   "cx": 330,
+   "cy": 560,
+   "terrain": "forest",
+   "status": "implemented",
+   "blurb": "Green home vale. Lantern-lit village, Whisperwood and the Earth Well."
+  },
+  {
+   "id": "r2_sunken",
+   "name": "The Sunken Reach",
+   "element": "water",
+   "chapters": "4",
+   "color": "#4f86a3",
+   "cx": 795,
+   "cy": 235,
+   "terrain": "water",
+   "status": "planned",
+   "blurb": "Drowned river-city and the Water Well. Tidewatch Landing, Bell Deeps and the Drowned Bell."
+  },
+  {
+   "id": "r3_emberdeep",
+   "name": "Emberdeep",
+   "element": "fire",
+   "chapters": "5",
+   "color": "#a85a3c",
+   "cx": 630,
+   "cy": 585,
+   "terrain": "lava",
+   "status": "planned",
+   "blurb": "Volcanic caves and the Fire Well. Ember Forge, Emberfall Mine and the Ashen Warden."
+  },
+  {
+   "id": "r4_hollowmere",
+   "name": "Hollowmere",
+   "element": "earth",
+   "chapters": "6",
+   "color": "#76824f",
+   "cx": 165,
+   "cy": 400,
+   "terrain": "marsh",
+   "status": "planned",
+   "blurb": "Marsh and lake market town. The Spoked Bridge, Old Wellkeeper Hall and Maren's past."
+  },
+  {
+   "id": "r5_cloister",
+   "name": "The Spiral Cloister",
+   "element": "veil",
+   "chapters": "7",
+   "color": "#71629a",
+   "cx": 110,
+   "cy": 255,
+   "terrain": "crag",
+   "status": "planned",
+   "blurb": "Veil Order cloister on the western crag. Pilgrim's Rest, the Grey Cells and Magistra Calyx."
+  },
+  {
+   "id": "r6_galecliff",
+   "name": "Galecliff Highlands",
+   "element": "wind",
+   "chapters": "8",
+   "color": "#7896a6",
+   "cx": 470,
+   "cy": 35,
+   "terrain": "wind",
+   "status": "planned",
+   "blurb": "Wind-bitten highlands. Windmere, the Wind Well, Skywatch Tower and the Tempest Stag."
+  },
+  {
+   "id": "r7_drowning",
+   "name": "The Drowning Coast",
+   "element": "water",
+   "chapters": "9",
+   "color": "#416a7c",
+   "cx": 205,
+   "cy": 725,
+   "terrain": "coast",
+   "status": "planned",
+   "blurb": "Storm shore of grief. Saltmere, the Chapel of the Tide and the Mourning Tide."
+  },
+  {
+   "id": "r8_veilgate",
+   "name": "The Veil Gate",
+   "element": "wind/fire",
+   "chapters": "10-11",
+   "color": "#8067ad",
+   "cx": 940,
+   "cy": 300,
+   "terrain": "plateau",
+   "status": "finale",
+   "blurb": "Plateau above the clouds. Last Step Camp, the Veil Gate, Orsolo Vane and Skyward Temple."
+  }
+ ],
+ "LOCATIONS": [
+  {
+   "id": "village",
+   "name": "Lumen Hollow",
+   "region": "r1_lumen",
+   "kind": "village",
+   "x": 187,
+   "y": 492,
+   "chapter": 1,
+   "implemented": true,
+   "desc": "Home of the Hollow. Maren's cottage, Tobin's stall, the inn, the Training Yard gate and the Aether Well."
+  },
+  {
+   "id": "forest",
+   "name": "Whisperwood",
+   "region": "r1_lumen",
+   "kind": "forest",
+   "x": 427,
+   "y": 337,
+   "chapter": 1,
+   "implemented": true,
+   "desc": "The Earth Well's wood. Gloomroot's rot, Pip's cliff vines and the Bramble Sentinel's clearing."
+  },
+  {
+   "id": "yard",
+   "name": "Training Yard",
+   "region": "r1_lumen",
+   "kind": "area",
+   "x": 140,
+   "y": 702,
+   "chapter": 1,
+   "implemented": true,
+   "desc": "Warden Hask's training ground. Waves of foes, dummies and the yard bell."
+  },
+  {
+   "id": "tobin_shop",
+   "name": "Tobin's Trading Post",
+   "region": "r1_lumen",
+   "kind": "area",
+   "x": 170,
+   "y": 505,
+   "chapter": 1,
+   "implemented": true,
+   "desc": "Tobin's shop. Potions, tonics and the good lantern oil.",
+   "hidden": true
+  },
+  {
+   "id": "lantern_rest",
+   "name": "The Lantern Rest",
+   "region": "r1_lumen",
+   "kind": "area",
+   "x": 150,
+   "y": 480,
+   "chapter": 1,
+   "implemented": true,
+   "desc": "The village inn. Rest by the hearth for five gold.",
+   "hidden": true
+  },
+  {
+   "id": "maren_cottage",
+   "name": "Elder Maren's Cottage",
+   "region": "r1_lumen",
+   "kind": "area",
+   "x": 200,
+   "y": 475,
+   "chapter": 1,
+   "implemented": true,
+   "desc": "Elder Maren's cottage and her warm hearth lantern.",
+   "hidden": true
+  },
+  {
+   "id": "ruins",
+   "name": "Sunken Ruins",
+   "region": "r2_sunken",
+   "kind": "ruins",
+   "x": 687,
+   "y": 264,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Drowned city and the Water Well. Sera's camp and the Sealed Gate.",
+   "req": "boss1",
+   "deny": "Cleanse the Gloomroot in Whisperwood first."
+  },
+  {
+   "id": "tidewatch",
+   "name": "Tidewatch Landing",
+   "region": "r2_sunken",
+   "kind": "outpost",
+   "x": 752,
+   "y": 372,
+   "chapter": 4,
+   "implemented": false,
+   "desc": "Salvagers' landing beside the ruins. Bram's shop and Fen's ferry dock are planned for Chapter 4."
+  },
+  {
+   "id": "bell_deeps",
+   "name": "Bell Deeps",
+   "region": "r2_sunken",
+   "kind": "dungeon",
+   "x": 812,
+   "y": 320,
+   "chapter": 4,
+   "implemented": false,
+   "desc": "The Water Well cistern below the ruins. The Drowned Bell sleeps here. Needs Echoes of the Deep."
+  },
+  {
+   "id": "saltwind",
+   "name": "Saltwind Shallows",
+   "region": "r2_sunken",
+   "kind": "area",
+   "x": 838,
+   "y": 405,
+   "chapter": 4,
+   "implemented": false,
+   "desc": "Optional low-tide shallows east of Tidewatch, with pearl caves and a tide vault. Opens after the Drowned Bell."
+  },
+  {
+   "id": "caves",
+   "name": "Cinder Caverns",
+   "region": "r3_emberdeep",
+   "kind": "caves",
+   "x": 573,
+   "y": 656,
+   "chapter": 5,
+   "implemented": true,
+   "desc": "Cinder Caverns. Ashe's cold forge, Emberstones and the Ashen Warden.",
+   "req": "boss1",
+   "deny": "Cleanse the Gloomroot in Whisperwood first."
+  },
+  {
+   "id": "ember_forge",
+   "name": "Ember Forge",
+   "region": "r3_emberdeep",
+   "kind": "outpost",
+   "x": 692,
+   "y": 612,
+   "chapter": 5,
+   "implemented": false,
+   "desc": "Ashe's forge outpost. The forge warms and miners return after the Ashen Warden falls."
+  },
+  {
+   "id": "emberfall_mine",
+   "name": "Emberfall Mine",
+   "region": "r3_emberdeep",
+   "kind": "dungeon",
+   "x": 616,
+   "y": 752,
+   "chapter": 5,
+   "implemented": false,
+   "desc": "The old Emberfall Mine. The Slag Warden guards the deep shaft. Needs Forge Embers."
+  },
+  {
+   "id": "slag_vault",
+   "name": "Slag Vault",
+   "region": "r3_emberdeep",
+   "kind": "dungeon",
+   "x": 716,
+   "y": 762,
+   "chapter": 5,
+   "implemented": false,
+   "desc": "Optional vault behind the Slag Warden, opened once the mine is cleared."
+  },
+  {
+   "id": "ashfall_overlook",
+   "name": "Ashfall Overlook",
+   "region": "r3_emberdeep",
+   "kind": "area",
+   "x": 500,
+   "y": 762,
+   "chapter": 5,
+   "implemented": false,
+   "desc": "Optional overlook above the Emberdeep, opened after the Ashen Warden is quelled."
+  },
+  {
+   "id": "hollowmere",
+   "name": "Hollowmere",
+   "region": "r4_hollowmere",
+   "kind": "village",
+   "x": 110,
+   "y": 400,
+   "chapter": 6,
+   "implemented": false,
+   "desc": "Lake market town and Brann Oakhand's guild. The west road opens in Chapter 6."
+  },
+  {
+   "id": "mirewalk",
+   "name": "Mirewalk",
+   "region": "r4_hollowmere",
+   "kind": "area",
+   "x": 85,
+   "y": 492,
+   "chapter": 6,
+   "implemented": false,
+   "desc": "Marsh paths, the old ferry loop and the path to the Old Wellkeeper Hall."
+  },
+  {
+   "id": "old_hall",
+   "name": "Old Wellkeeper Hall",
+   "region": "r4_hollowmere",
+   "kind": "dungeon",
+   "x": 68,
+   "y": 582,
+   "chapter": 6,
+   "implemented": false,
+   "desc": "Records of the first promise and a four-lock bridge. The Mirebound Colossus guards it."
+  },
+  {
+   "id": "pilgrims_rest",
+   "name": "Pilgrim's Rest",
+   "region": "r5_cloister",
+   "kind": "outpost",
+   "x": 72,
+   "y": 302,
+   "chapter": 7,
+   "implemented": false,
+   "desc": "Road stop below the Spiral Cloister. Ansel's confession and Maeve's herbs."
+  },
+  {
+   "id": "cloister",
+   "name": "The Spiral Cloister",
+   "region": "r5_cloister",
+   "kind": "dungeon",
+   "x": 48,
+   "y": 202,
+   "chapter": 7,
+   "implemented": false,
+   "desc": "The Veil Order's cloister. Magistra Calyx guards the Veilwarden Sigil."
+  },
+  {
+   "id": "galecliff_moors",
+   "name": "Galecliff Moors",
+   "region": "r6_galecliff",
+   "kind": "area",
+   "x": 470,
+   "y": 165,
+   "chapter": 8,
+   "implemented": false,
+   "desc": "Wind-bitten highland path above Hollowmere. Kite altars and storm lanes."
+  },
+  {
+   "id": "windmere",
+   "name": "Windmere",
+   "region": "r6_galecliff",
+   "kind": "village",
+   "x": 375,
+   "y": 105,
+   "chapter": 8,
+   "implemented": false,
+   "desc": "Highland town of kite makers and shepherds. The Wind Well path starts here."
+  },
+  {
+   "id": "wind_well",
+   "name": "The Wind Well",
+   "region": "r6_galecliff",
+   "kind": "dungeon",
+   "x": 505,
+   "y": 65,
+   "chapter": 8,
+   "implemented": false,
+   "desc": "The Wind Well basin. The Tempest Stag guards the open road."
+  },
+  {
+   "id": "skywatch",
+   "name": "Skywatch Tower",
+   "region": "r6_galecliff",
+   "kind": "outpost",
+   "x": 585,
+   "y": 122,
+   "chapter": 8,
+   "implemented": false,
+   "desc": "Optional watchtower above the moors. Halden's mirror and vault; opens after The Three Kites."
+  },
+  {
+   "id": "saltmere",
+   "name": "Saltmere",
+   "region": "r7_drowning",
+   "kind": "village",
+   "x": 172,
+   "y": 635,
+   "chapter": 9,
+   "implemented": false,
+   "desc": "Storm-shore village of the Drowning Coast. The boat from Tidewatch lands here."
+  },
+  {
+   "id": "drowning_shore",
+   "name": "Drowning Shore",
+   "region": "r7_drowning",
+   "kind": "area",
+   "x": 115,
+   "y": 700,
+   "chapter": 9,
+   "implemented": false,
+   "desc": "Tide pools and the Ribbon Tree on the way to the chapel."
+  },
+  {
+   "id": "chapel_tide",
+   "name": "Chapel of the Tide",
+   "region": "r7_drowning",
+   "kind": "dungeon",
+   "x": 162,
+   "y": 770,
+   "chapter": 9,
+   "implemented": false,
+   "desc": "Chapel of the Tide and the twelve names. The Mourning Tide waits below."
+  },
+  {
+   "id": "tidelock_vault",
+   "name": "Tidelock Vault",
+   "region": "r7_drowning",
+   "kind": "dungeon",
+   "x": 75,
+   "y": 748,
+   "chapter": 9,
+   "implemented": false,
+   "desc": "Optional vault behind the chapel, opened by Liora's Ribbon."
+  },
+  {
+   "id": "veilgate",
+   "name": "The Veil Gate",
+   "region": "r8_veilgate",
+   "kind": "gate",
+   "x": 893,
+   "y": 483,
+   "chapter": 10,
+   "implemented": true,
+   "desc": "The Veil Gate plateau above the clouds: camp, final barrier and Orsolo Vane.",
+   "req": "veilgate_open",
+   "deny": "The Sealed Gate in the Sunken Ruins must open first."
+  },
+  {
+   "id": "temple",
+   "name": "Skyward Temple",
+   "region": "r8_veilgate",
+   "kind": "temple",
+   "x": 893,
+   "y": 164,
+   "chapter": 11,
+   "implemented": true,
+   "desc": "Skyward Temple and the Wellheart Altar. The four endings are chosen here.",
+   "req": "boss3",
+   "deny": "Defeat the Veil Magister at the Veil Gate first."
+  }
+ ],
+ "ROUTES": [
+  {
+   "from": "village",
+   "to": "forest",
+   "req": "",
+   "deny": "",
+   "kind": "gate"
+  },
+  {
+   "from": "village",
+   "to": "yard",
+   "req": "",
+   "deny": "",
+   "kind": "gate"
+  },
+  {
+   "from": "village",
+   "to": "tobin_shop",
+   "req": "",
+   "deny": "",
+   "kind": "door"
+  },
+  {
+   "from": "village",
+   "to": "lantern_rest",
+   "req": "",
+   "deny": "",
+   "kind": "door"
+  },
+  {
+   "from": "village",
+   "to": "maren_cottage",
+   "req": "",
+   "deny": "",
+   "kind": "door"
+  },
+  {
+   "from": "forest",
+   "to": "ruins",
+   "req": "boss1",
+   "deny": "Rotting thorns block the path. Cleanse the Gloomroot first.",
+   "kind": "trail"
+  },
+  {
+   "from": "forest",
+   "to": "caves",
+   "req": "boss1",
+   "deny": "Rotting thorns block the path. Cleanse the Gloomroot first.",
+   "kind": "trail"
+  },
+  {
+   "from": "ruins",
+   "to": "veilgate",
+   "req": "veilgate_open",
+   "deny": "The Veil Gate is sealed. Sera's three Tide Pearls and a quieted Ashen Warden may wake it.",
+   "kind": "gate"
+  },
+  {
+   "from": "veilgate",
+   "to": "temple",
+   "req": "boss3",
+   "deny": "The Skyward Stair is dark. Defeat the Veil Magister first.",
+   "kind": "stair"
+  },
+  {
+   "from": "village",
+   "to": "hollowmere",
+   "req": "road_west",
+   "deny": "The west road is overgrown until the first two Wells are quieted.",
+   "kind": "road"
+  },
+  {
+   "from": "ruins",
+   "to": "tidewatch",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "ruins",
+   "to": "bell_deeps",
+   "req": "quest_pearls",
+   "deny": "Three pearls still sing to the water.",
+   "kind": "stair"
+  },
+  {
+   "from": "tidewatch",
+   "to": "saltwind",
+   "req": "tide_heart",
+   "deny": "Low tide has not yet revealed the shallows.",
+   "kind": "trail"
+  },
+  {
+   "from": "tidewatch",
+   "to": "saltmere",
+   "req": {
+    "all": [
+     "tide_heart",
+     "cloister_done",
+     "gale_heart"
+    ]
+   },
+   "deny": "The sea is not calm enough, and no one knows the coast well enough.",
+   "kind": "boat"
+  },
+  {
+   "from": "tidewatch",
+   "to": "mirewalk",
+   "req": "road_west",
+   "deny": "The ferry waits on the west road.",
+   "kind": "ferry"
+  },
+  {
+   "from": "caves",
+   "to": "ember_forge",
+   "req": "",
+   "deny": "",
+   "kind": "trail"
+  },
+  {
+   "from": "caves",
+   "to": "emberfall_mine",
+   "req": "quest_embers",
+   "deny": "The forge must breathe before the mine can.",
+   "kind": "gate"
+  },
+  {
+   "from": "emberfall_mine",
+   "to": "slag_vault",
+   "req": "emberfall_cleared",
+   "deny": "The Slag Warden still bars the vault.",
+   "kind": "door"
+  },
+  {
+   "from": "caves",
+   "to": "ashfall_overlook",
+   "req": "boss2",
+   "deny": "The Ashfall path is hot with the Warden's breath.",
+   "kind": "trail"
+  },
+  {
+   "from": "hollowmere",
+   "to": "mirewalk",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "mirewalk",
+   "to": "old_hall",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "hollowmere",
+   "to": "pilgrims_rest",
+   "req": "hollowmere_done",
+   "deny": "Guildmaster Brann must vouch for you.",
+   "kind": "road"
+  },
+  {
+   "from": "mirewalk",
+   "to": "galecliff_moors",
+   "req": "cloister_done",
+   "deny": "The highland path is watched until the Spiral Eye closes.",
+   "kind": "trail"
+  },
+  {
+   "from": "pilgrims_rest",
+   "to": "cloister",
+   "req": "",
+   "deny": "",
+   "kind": "gate"
+  },
+  {
+   "from": "cloister",
+   "to": "ruins",
+   "req": "cloister_done",
+   "deny": "The Smuggler's Stair is shut from the other side.",
+   "kind": "shortcut"
+  },
+  {
+   "from": "galecliff_moors",
+   "to": "windmere",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "windmere",
+   "to": "wind_well",
+   "req": "",
+   "deny": "",
+   "kind": "trail"
+  },
+  {
+   "from": "galecliff_moors",
+   "to": "skywatch",
+   "req": "quest_kites",
+   "deny": "The Skywatch lift needs the three kites to fly.",
+   "kind": "trail"
+  },
+  {
+   "from": "saltmere",
+   "to": "drowning_shore",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "drowning_shore",
+   "to": "chapel_tide",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "chapel_tide",
+   "to": "tidelock_vault",
+   "req": "quest_ribbon",
+   "deny": "Liora's Ribbon has not yet settled the tide.",
+   "kind": "door"
+  }
+ ],
+ "LANDMARKS": [
+  {
+   "name": "Aether Well",
+   "region": "r1_lumen",
+   "x": 166,
+   "y": 520,
+   "icon": "well",
+   "desc": "The old wish well on the village green."
+  },
+  {
+   "name": "Earth Well",
+   "region": "r1_lumen",
+   "x": 468,
+   "y": 405,
+   "icon": "well",
+   "desc": "The Well under Whisperwood, quieted by the Earthheart Shard."
+  },
+  {
+   "name": "Old Waystone",
+   "region": "r1_lumen",
+   "x": 385,
+   "y": 370,
+   "icon": "stone",
+   "desc": "A marker for the forest roads."
+  },
+  {
+   "name": "Gloomroot's Stump",
+   "region": "r1_lumen",
+   "x": 440,
+   "y": 420,
+   "icon": "stump",
+   "desc": "The hollow left by the Gloomroot."
+  },
+  {
+   "name": "The Sealed Gate",
+   "region": "r2_sunken",
+   "x": 705,
+   "y": 225,
+   "icon": "arch",
+   "desc": "The Veil Gate's outer door in the ruins."
+  },
+  {
+   "name": "Drowned Bell Tower",
+   "region": "r2_sunken",
+   "x": 782,
+   "y": 295,
+   "icon": "bell",
+   "desc": "The spire that still tolls under the water."
+  },
+  {
+   "name": "Pearl Pools",
+   "region": "r2_sunken",
+   "x": 712,
+   "y": 310,
+   "icon": "pool",
+   "desc": "Tide Pearl pools among broken columns."
+  },
+  {
+   "name": "Cinder Forge",
+   "region": "r3_emberdeep",
+   "x": 662,
+   "y": 640,
+   "icon": "forge",
+   "desc": "Ashe's forge in the caverns."
+  },
+  {
+   "name": "Lava Vents",
+   "region": "r3_emberdeep",
+   "x": 640,
+   "y": 700,
+   "icon": "lava",
+   "desc": "Glowing cracks in the Emberdeep."
+  },
+  {
+   "name": "The Spoked Bridge",
+   "region": "r4_hollowmere",
+   "x": 175,
+   "y": 445,
+   "icon": "bridge",
+   "desc": "Hollowmere's four-element bridge."
+  },
+  {
+   "name": "Hollow Star Lighthouse",
+   "region": "r4_hollowmere",
+   "x": 135,
+   "y": 365,
+   "icon": "tower",
+   "desc": "The lighthouse above the lake market."
+  },
+  {
+   "name": "Old Wellkeeper Hall",
+   "region": "r4_hollowmere",
+   "x": 115,
+   "y": 590,
+   "icon": "hall",
+   "desc": "Where the first promise was written."
+  },
+  {
+   "name": "Spiral Eye Tower",
+   "region": "r5_cloister",
+   "x": 85,
+   "y": 215,
+   "icon": "tower",
+   "desc": "The cloister's watching tower."
+  },
+  {
+   "name": "Pilgrim's Bell",
+   "region": "r5_cloister",
+   "x": 112,
+   "y": 280,
+   "icon": "bell",
+   "desc": "A bell that calls pilgrims up from the road."
+  },
+  {
+   "name": "Windmere Kite Altars",
+   "region": "r6_galecliff",
+   "x": 420,
+   "y": 120,
+   "icon": "kite",
+   "desc": "Three altars that call the highland wind."
+  },
+  {
+   "name": "Stormspine Pass",
+   "region": "r6_galecliff",
+   "x": 548,
+   "y": 95,
+   "icon": "peak",
+   "desc": "The narrow ridge above the Wind Well."
+  },
+  {
+   "name": "Ribbon Tree",
+   "region": "r7_drowning",
+   "x": 132,
+   "y": 672,
+   "icon": "tree",
+   "desc": "Where Liora's Ribbon waits to be settled."
+  },
+  {
+   "name": "The Name-Stone",
+   "region": "r7_drowning",
+   "x": 190,
+   "y": 705,
+   "icon": "stone",
+   "desc": "The stone that remembers twelve names."
+  },
+  {
+   "name": "Last Step Camp",
+   "region": "r8_veilgate",
+   "x": 920,
+   "y": 520,
+   "icon": "camp",
+   "desc": "The pilgrims' last camp below the gate."
+  },
+  {
+   "name": "The Veil Gate Arch",
+   "region": "r8_veilgate",
+   "x": 875,
+   "y": 450,
+   "icon": "arch",
+   "desc": "The gate that opens onto the veil."
+  },
+  {
+   "name": "Wellheart Altar",
+   "region": "r8_veilgate",
+   "x": 925,
+   "y": 145,
+   "icon": "altar",
+   "desc": "Four rings of light and the choice of endings."
+  }
+ ]
+}

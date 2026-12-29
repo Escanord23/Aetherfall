@@ -405,8 +405,8 @@ def main():
         if q[1] != ename: err("existing quest name changed: %s -> %s" % (eid, q[1]))
         if q[8] is not True: err("existing quest not marked existing: " + eid)
         if ("\"%s\"" % ename) not in data_gd: err("existing quest name missing in Data.gd: " + ename)
-    if 'const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers"]' not in data_gd:
-        err("Data.gd QUEST_IDS is not the original six")
+    if 'const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden"]' not in data_gd:
+        err("Data.gd QUEST_IDS is not the Stage 42 set")
     promise_ids = {q[0] for q in QUESTS if q[7]}
     if promise_ids != set(PROMISES): err("promise quest set differs from the six original quests: %s" % sorted(promise_ids))
     for q in QUESTS:

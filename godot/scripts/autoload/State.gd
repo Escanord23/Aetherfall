@@ -17,7 +17,7 @@ func _ready() -> void:
 func default_data() -> Dictionary:
 	return {"area": "village", "sa": "village", "sx": 400, "sy": 330, "gold": 0, "items": {}, "taken": [],
 		"flags": {}, "quests": {}, "kills": 0, "inv": {}, "eq": {}, "opened": {}, "disc": {}, "visited": {}, "carry": 0,
-		"xp": 0, "lvl": 1}
+		"xp": 0, "lvl": 1, "save_version": 2}
 
 func load_game() -> void:
 	var raw = null
@@ -39,6 +39,14 @@ func adopt(raw) -> void:
 	commit()
 
 func _migrate() -> void:
+	# Stage 42: explicit save version. Old saves (no field, or 1) load unchanged and
+	# are marked current; every new key is additive with a safe default.
+	if not data.has("save_version"):
+		data["save_version"] = 2
+	elif not (data["save_version"] is int or data["save_version"] is float):
+		data["save_version"] = 2
+	else:
+		data["save_version"] = max(2, int(data["save_version"]))
 	if not data.has("eq") or not (data["eq"] is Dictionary):
 		data["eq"] = {}
 	if not data.has("inv") or not (data["inv"] is Dictionary):

@@ -197,7 +197,7 @@ func _t_inventory() -> void:
 					if Data.gear_meta(a, id).is_empty():
 						bad += "%s missing meta for %s; " % [id, a]
 		print("  %-14s %-9s %s" % [id, t, visual])
-	ok(int(counts["weapon"]) == 4 and int(counts["armor"]) == 4 and int(counts["helmet"]) == 4 and int(counts["accessory"]) == 5, "inventory: 4 weapons, 4 armors, 4 helmets and 5 accessories are equippable", str(counts))
+	ok(int(counts["weapon"]) == 4 and int(counts["armor"]) == 4 and int(counts["helmet"]) == 4 and int(counts["accessory"]) == 7, "inventory: 4 weapons, 4 armors, 4 helmets and 5 accessories are equippable", str(counts))
 	ok(bad == "", "inventory: every equippable item has its visual asset (skin / weapon art / gear atlas)", bad)
 	var kinds_ok := true
 	for id in weapon_ids:

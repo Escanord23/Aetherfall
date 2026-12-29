@@ -9,6 +9,8 @@ signal prompt_changed(text: String)
 
 const PLAYER_SCRIPT := preload("res://scripts/world/Player.gd")
 const ENEMY_SCRIPT := preload("res://scripts/world/Enemy.gd")
+# Stage 42: Lumen Hollow village lantern posts (Fire wakes them).
+const LANTERN_POSTS := [[110, 340], [310, 130], [410, 460]]
 const NPC_SCRIPT := preload("res://scripts/world/Npc.gd")
 const HAZARD_SCRIPT := preload("res://scripts/world/HazardLayer.gd")
 # Stage 40: reusable effect scripts (transformation circle, four special attacks,
@@ -57,6 +59,7 @@ var pois: Array = []
 var shots: Array = []
 var hazards: Array = []
 var boss = null
+var mini_boss = null
 var wave := 1
 var wave_busy := false
 var wave_next := 0.0
@@ -189,6 +192,7 @@ func load_area(id: String, spawn_override = null) -> void:
 	special_fx_nodes.clear()
 	sword_trails.clear()
 	boss = null
+	mini_boss = null
 	near = null
 	wave_busy = false
 	wave_next = 0.0
@@ -424,6 +428,12 @@ func _keep_points() -> Array:
 		keep.append(Vector2(float(s["x"]), float(s["y"])))
 	for q in area.get("props", []):
 		keep.append(Vector2(float(q[1]), float(q[2])))
+	for f in area.get("r1_foes", []):
+		keep.append(Vector2(float(f[2]), float(f[3])))
+	for c in area.get("clearings", []):
+		keep.append(Vector2(float(c[0]), float(c[1])))
+	if area.has("miniboss"):
+		keep.append(Vector2(float(area["miniboss"]["x"]), float(area["miniboss"]["y"])))
 	return keep
 
 func _blocked_tree_rects() -> Array:
@@ -592,6 +602,12 @@ func _build_area() -> void:
 			if Vector2(x, y).distance_to(q) < 80.0:
 				bad = true
 				break
+		if not bad and area_id == "village":
+			# Stage 42: keep random trees off the lantern posts.
+			for lp in LANTERN_POSTS:
+				if Vector2(x, y).distance_to(Vector2(float(lp[0]), float(lp[1]))) < 36.0:
+					bad = true
+					break
 		if bad or _in_rects(x, y, blocked):
 			continue
 		tree_points.append(Vector2(x, y))
@@ -745,7 +761,9 @@ func _build_s18_pois() -> void:
 		var fs := _add_sorted_sprite("s16_glint", float(fd["x"]), float(fd["y"]))
 		if fs != null:
 			fs.modulate.a = 0.25
-		pois.append({"kind": "find", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "shown": false, "label": str(fd["label"])})
+		# Stage 42: Pip's three lost things are hidden nooks until Ayla comes close.
+		var nook_hid: bool = str(fd["id"]) in ["button_tin"]
+		pois.append({"kind": "find", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "hid": nook_hid, "shown": not nook_hid, "label": str(fd["label"])})
 	# interactive environment props
 	var props: Array = []
 	match area_id:
@@ -755,6 +773,8 @@ func _build_s18_pois() -> void:
 				{"id": "garden", "x": 268.0, "y": 480.0, "label": "Inspect the vegetable garden"},
 				{"id": "herbs", "x": 716.0, "y": 126.0, "label": "Inspect the herb garden"},
 			]
+			for li in LANTERN_POSTS.size():
+				props.append({"id": "lantern_post_%d" % (li + 1), "x": float(LANTERN_POSTS[li][0]), "y": float(LANTERN_POSTS[li][1]) - 16.0, "label": "Light the lantern post"})
 		"forest":
 			props = [
 				{"id": "mush", "x": 360.0, "y": 462.0, "label": "Brush the glowing mushrooms"},
@@ -806,7 +826,8 @@ func _build_s16_pois() -> void:
 		var fs := _add_sorted_sprite("s16_glint", float(fd["x"]), float(fd["y"]))
 		if fs != null:
 			fs.modulate.a = 0.14
-		pois.append({"kind": "find16", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "shown": false, "label": str(fd["label"])})
+		var nook_hid16: bool = str(fd["id"]) in ["village_nook", "yard_nook"]
+		pois.append({"kind": "find16", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "hid": nook_hid16, "shown": not nook_hid16, "label": str(fd["label"])})
 
 func _build_dressing() -> void:
 	# Stage 29: wall-mounted decoration for the interiors (windows, paintings, shelves, lanterns)
@@ -844,10 +865,27 @@ func _build_dressing() -> void:
 		# Stage 18 dressing: gardens, market clutter, blossoms, petals
 		# Garden beds: the art was drawn 22 px above the data point; the bed itself
 		# spans 72x44, so the collider follows the visible bed, not the data point.
-		_add_sorted_sprite("s18_garden_g" if fl.get("boss1", false) else "s18_garden", 268, 450)
+		_add_sorted_sprite("s18_garden_g" if (fl.get("boss1", false) or fl.get("garden_tilled", false)) else "s18_garden", 268, 450)
 		_add_static_rect(268, 457, 66, 30, {"kind": "garden"})
-		_add_sorted_sprite("s18_herb_g" if fl.get("boss1", false) else "s18_herb", 716, 96)
+		_add_sorted_sprite("s18_herb_g" if (fl.get("boss1", false) or fl.get("garden_watered", false)) else "s18_herb", 716, 96)
 		_add_static_rect(716, 103, 66, 30, {"kind": "garden"})
+		if fl.get("garden_tilled", false):
+			for gp in [[704, 96], [728, 98], [716, 88]]:
+				_add_sprite(deco_layer, "s20_bloom", float(gp[0]), float(gp[1]))
+		# Stage 42: three lantern posts on the green. Fire wakes them and they stay lit.
+		for li in LANTERN_POSTS.size():
+			var lx: float = float(LANTERN_POSTS[li][0])
+			var ly: float = float(LANTERN_POSTS[li][1])
+			var lit: bool = fl.get("lantern_post_%d" % (li + 1), false)
+			var post := _add_sorted_sprite("af_lamp", lx, ly)
+			if post != null and not lit:
+				post.modulate = Color(0.72, 0.78, 0.86, 0.95)
+			_add_static_circle(lx, ly + 17.0, 5.0, {"kind": "lantern_post"})
+			if lit:
+				var pgl := _add_sprite(fx_layer, "lf_glow", lx, ly - 6.0)
+				if pgl != null:
+					pgl.modulate = Color(1.0, 0.8, 0.42, 0.5)
+					pgl.scale = Vector2(0.9, 0.9)
 		for q in [["s18_barrel", 492, 224], ["s18_crate", 548, 232], ["s18_basket", 506, 214], ["s18_basket", 552, 216]]:
 			_add_sorted_sprite(q[0], float(q[1]), float(q[2]))
 			_add_prop_solid(str(q[0]), float(q[1]), float(q[2]))
@@ -909,6 +947,17 @@ func _build_dressing() -> void:
 			if halo != null:
 				halo.modulate = Color(0.55, 0.95, 0.6, 0.35)
 				halo.scale = Vector2(1.6, 1.0)
+		# Stage 42: the Bramble Sentinel's clearing in the east wood.
+		if fl.get("bramble_down", false):
+			for mp in [[1010, 420], [1072, 430], [1044, 368], [1002, 388]]:
+				_add_sprite(deco_layer, "s20_bloom", float(mp[0]), float(mp[1]))
+			var mhalo := _add_sprite(fx_layer, "lf_glow", 1040, 400)
+			if mhalo != null:
+				mhalo.modulate = Color(0.62, 0.92, 0.52, 0.3)
+				mhalo.scale = Vector2(1.1, 0.8)
+		else:
+			for rp2 in [[1012, 430], [1070, 428], [1040, 372]]:
+				_add_sprite(deco_layer, "s16_ruinspire", float(rp2[0]), float(rp2[1]) + 6.0)
 	elif area_id == "ruins":
 		_add_sprite(deco_layer, "s16_pool", 740, 125)
 		_add_sprite(deco_layer, "s16_pool", 290, 555)
@@ -1041,6 +1090,13 @@ func _spawn_foes_and_boss() -> void:
 	for f in area.get("foes", []):
 		spawn_enemy(str(f[1]), str(f[0]), float(f[2]), float(f[3]), 0, false)
 	var fl: Dictionary = State.data["flags"]
+	# Stage 42: Region 1 signature monsters and the Bramble Sentinel mini-boss.
+	for f in area.get("r1_foes", []):
+		spawn_enemy(str(f[1]), str(f[0]), float(f[2]), float(f[3]), 0, false)
+	if area.has("miniboss"):
+		var mb: Dictionary = area["miniboss"]
+		if not fl.get(str(mb.get("flag", "bramble_down")), false):
+			mini_boss = spawn_enemy(str(mb.get("el", "earth")), str(mb.get("type", "bramble_sentinel")), float(mb["x"]), float(mb["y"]), 0, false)
 	if area.has("boss"):
 		var flag_name := str(area.get("bossFlag", "boss1"))
 		if not fl.get(flag_name, false):
@@ -1105,6 +1161,8 @@ func remove_enemy(e) -> void:
 	enemies.erase(e)
 	if boss == e:
 		boss = null
+	if mini_boss == e:
+		mini_boss = null
 	if is_instance_valid(e):
 		if e.get_parent() != null:
 			e.get_parent().remove_child(e)
@@ -1798,6 +1856,16 @@ func on_enemy_killed(e) -> void:
 	elif e.type == "veilwarden":
 		gold_gain = 250
 		xp_gain = 210
+	elif e.type == "bramble_sentinel":
+		gold_gain = 45
+		xp_gain = 55
+	elif e.type == "thornling":
+		gold_gain = 5
+		xp_gain = 12
+	elif e.type == "mossback":
+		xp_gain = 9
+	elif e.type == "gloom_moth":
+		xp_gain = 8
 	elif e.type == "brute":
 		xp_gain = 14
 	elif e.elite:
@@ -1810,12 +1878,34 @@ func on_enemy_killed(e) -> void:
 	var col := int(Data.el[e.elm]["col"])
 	sparks(e.position.x, e.position.y, col, 34 if boss_kind else (24 if e.type == "brute" else 14), 45.0)
 	Sfx.play("die")
-	if boss_kind or e.type == "brute" or e.elite:
-		shake(240.0 if boss_kind else 120.0, 0.007 if boss_kind else 0.005)
+	if boss_kind or e.type == "brute" or e.elite or e.type == "bramble_sentinel":
+		shake(240.0 if boss_kind else (150.0 if e.type == "bramble_sentinel" else 120.0), 0.007 if boss_kind else 0.006)
 	if e.type == "gloomroot" or e.type == "ashenwarden" or e.type == "veilwarden":
 		boss_down(e.type)
+	elif e.type == "bramble_sentinel":
+		boss_down("bramble_sentinel")
 
 func boss_down(kind: String) -> void:
+	# Stage 42: the Bramble Sentinel mini-boss guards the east clearing of Whisperwood.
+	if kind == "bramble_sentinel":
+		if State.data["flags"].get("bramble_down", false):
+			return
+		State.data["flags"]["bramble_down"] = true
+		State.give_item("rootseed")
+		State.add_gold(80)
+		Timeline.record_event("miniboss_bramble_vanquished")
+		State.commit()
+		schedule(900.0, func():
+			toast("The Bramble Sentinel rests. +80 gold")
+			if menu != null:
+				menu.say("Bramble Sentinel", ["The roots loosen and the thorned crown sinks into the loam. For a heartbeat it looks like a warden at peace.", "Among the roots: the Rootseed Charm. +80 gold.", "Elder Maren will want to hear of this."], Callable(), "serious", "Bramble Sentinel"))
+		var sp0 := Vector2(1040, 400)
+		if player != null:
+			sp0 = player.position
+		popup(sp0.x, sp0.y - 76.0, "BRAMBLE SENTINEL RESTORED", "#c8f08a", 18)
+		flash(Color(0.62, 0.86, 0.5), 0.28)
+		Sfx.play("surge")
+		return
 	# Stage 25: the Veil Magister (Orsolo Vane) guards the stair to the Skyward Temple
 	if kind == "veilwarden":
 		if State.data["flags"].get("boss3", false):
@@ -1948,8 +2038,10 @@ func check_world() -> void:
 			if d < float(o["auto"]):
 				_collect_poi(o)
 			continue
-		if o["kind"] in ["find", "chest2"] and o.get("hid", false) and not o.get("shown", false):
-			if d < 80.0:
+		if o["kind"] in ["find", "chest2", "find16"] and o.get("hid", false) and not o.get("shown", false):
+			# Stage 42: Pip's Map makes hidden nooks glimmer from farther away.
+			var reveal_r := 190.0 if (Data.nook_map_owned() and o["kind"] in ["find", "find16"]) else 80.0
+			if d < reveal_r:
 				o["shown"] = true
 				if o.get("sprite") != null and is_instance_valid(o["sprite"]):
 					o["sprite"].modulate.a = 1.0
@@ -2303,10 +2395,62 @@ func _interact_s18prop(o: Dictionary) -> void:
 			if menu != null:
 				menu.say("Market Stall", lines)
 		"garden", "herbs":
-			var grown: bool = fl.get("boss1", false)
-			var lines2: Array = ["Rows of vegetables thrive in the dark soil. The earth feels awake again." if grown else "Small green shoots push out of the dark soil. The bed is waiting for the forest to breathe.", ("The Gloomroot's fall has brought the whole garden into leaf." if grown else "The roots run deep toward Whisperwood.")]
+			# Stage 42: Maren's herb bed wakes with Water, then Earth.
+			var gq = State.data["quests"].get("garden", null)
+			var g_active: bool = gq is Dictionary and gq.get("s", "") == "active"
+			if pid == "herbs" and g_active:
+				if player != null and player.el == "water" and not fl.get("garden_watered", false):
+					fl["garden_watered"] = true
+					State.commit()
+					sparks(float(o["x"]), float(o["y"]) - 22.0, 0x7fd8ff, 14, 26.0)
+					Sfx.play("react")
+					if menu != null:
+						menu.say("Herb Garden", ["You cup a little Water into the dry bed. The soil darkens and the roots drink deep.", "Now wake the soil with a touch of Earth."])
+					return
+				if player != null and player.el == "earth" and fl.get("garden_watered", false) and not fl.get("garden_tilled", false):
+					fl["garden_tilled"] = true
+					State.commit()
+					sparks(float(o["x"]), float(o["y"]) - 22.0, 0x9fe8a0, 18, 30.0)
+					ring_fx(float(o["x"]), float(o["y"]) - 20.0, 0x9fe8a0, 34, true)
+					Sfx.play("surge")
+					if menu != null:
+						menu.say("Herb Garden", ["You press your palm to the wet soil and let Earth answer. Green shoots push up all at once, and the whole bed smells of mint and warm loam.", "Maren's garden is awake. Return to Maren."])
+					return
+				var hint_lines: Array = ["The herb bed is dry and sleepy." if not fl.get("garden_watered", false) else "The wet soil is ready to be woken."]
+				hint_lines.append("Switch to Water and touch the bed." if not fl.get("garden_watered", false) else "Switch to Earth and wake the soil.")
+				if menu != null:
+					menu.say("Herb Garden", hint_lines)
+				return
+			var grown: bool = fl.get("boss1", false) or fl.get("garden_tilled", false)
+			var lines2: Array = ["Rows of vegetables thrive in the dark soil. The earth feels awake again." if grown else "Small green shoots push out of the dark soil. The bed is waiting for the forest to breathe.", ("The Gloomroot's fall has brought the whole garden into leaf." if fl.get("boss1", false) else ("Maren's herbs are thriving, and the bees have already found them." if fl.get("garden_tilled", false) else "The roots run deep toward Whisperwood."))]
 			if menu != null:
 				menu.say("Vegetable Garden" if pid == "garden" else "Herb Garden", lines2)
+		"lantern_post_1", "lantern_post_2", "lantern_post_3":
+			var key2 := pid
+			if fl.get(key2, false):
+				if menu != null:
+					menu.say("Lantern Post", ["The lantern burns warm and steady. Its light reaches across the green."])
+				return
+			if player != null and player.el == "fire":
+				fl[key2] = true
+				State.add_gold(5)
+				State.commit()
+				sparks(float(o["x"]), float(o["y"]) - 6.0, 0xffb45a, 14, 26.0)
+				ring_fx(float(o["x"]), float(o["y"]) - 6.0, 0xffc46a, 22, true)
+				Sfx.play("react")
+				var lit_all: bool = fl.get("lantern_post_1", false) and fl.get("lantern_post_2", false) and fl.get("lantern_post_3", false)
+				var plines: Array = ["A small flame catches the wick. The lantern post glows and pushes the dusk back a step. (+5 gold)"]
+				if lit_all and not fl.get("lantern_posts_lit", false):
+					fl["lantern_posts_lit"] = true
+					State.add_gold(20)
+					State.commit()
+					plines.append("All three lantern posts burn across the Hollow. The green feels like a hearth. (+20 gold)")
+					toast("All three lantern posts are lit. The Hollow glows.")
+				if menu != null:
+					menu.say("Lantern Post", plines)
+			else:
+				if menu != null:
+					menu.say("Lantern Post", ["The old lantern is cold and unlit. A spark of Fire would wake it."])
 		"mush":
 			sparks(float(o["x"]), float(o["y"]) - 8.0, 0x9fe8a0, 10, 26.0)
 			toast("Glowing spores drift into the air.")
@@ -2409,12 +2553,21 @@ func talk(id: String) -> void:
 			])
 	else:
 		var topic := str(Data.LORE_BASE.get(id, {}).get("topic", "the road"))
+		var fl2: Dictionary = State.data["flags"]
+		var opts2: Array = [["Quests", func(): _talk_quest_menu(id)]]
+		# Stage 42: Region 1 story and side topics (the original topics stay first).
+		if id == "maren" and Data.quest_done("flicker") and fl2.get("s19_vane_done", false) and Timeline.get_choice("vane_stance") != "":
+			opts2.append(["Ask about the old promise", func(): _open_promises_topic()])
+		if id == "maren" and fl2.get("boss1", false):
+			opts2.append(["Ask about her garden", func(): _talk_quest_menu("maren_garden")])
+		if id == "pip" and not Data.quest_done("secret") and not State.data["quests"].has("secret"):
+			pass
+		if id == "pip" and not Data.quest_done("nooks"):
+			opts2.append(["Ask about lost things", func(): _talk_quest_menu("pip_nooks")])
+		opts2.append(["Ask about " + topic, func(): if menu != null: menu.say(str(S["who"]), Data.lore_lines(id))])
+		opts2.append(["Bye", func(): pass])
 		if menu != null:
-			menu.choose(str(S["who"]), "What would you like to talk about?", [
-				["Quests", func(): _talk_quest_menu(id)],
-				["Ask about " + topic, func(): if menu != null: menu.say(str(S["who"]), Data.lore_lines(id))],
-				["Bye", func(): pass],
-			])
+			menu.choose(str(S["who"]), "What would you like to talk about?", opts2)
 
 func _open_vane_talk() -> void:
 	State.data["flags"]["s19_vane_done"] = true
@@ -2434,6 +2587,35 @@ func _pick_stance(k: String) -> void:
 	Timeline.record_choice("vane_stance", k, {"area": area_id})
 	if menu != null:
 		menu.say("Elder Maren", [str(Data.stances[k]["reply"])], func(): _talk_quest_menu("maren"), "happy" if k == "words" else "serious")
+
+# Stage 42: Maren's main interlude "Promises of the Hollow".
+func _open_promises_topic() -> void:
+	_talk_quest_menu("maren_promises")
+
+func _maren_trust_choose() -> void:
+	if menu == null:
+		return
+	menu.choose("Elder Maren", "What will you make of the old promise, Ayla?", [
+		["Forgive her. The past is not yours to carry.", func(): _pick_maren_trust("forgive")],
+		["Carry it together. Ask her to stand with you.", func(): _pick_maren_trust("together")],
+		["You should have trusted the Hollow. I will not forget.", func(): _pick_maren_trust("harsh")],
+	], true, "serious")
+
+func _pick_maren_trust(k: String) -> void:
+	Timeline.record_choice("maren_trust", k, {"area": area_id})
+	State.commit()
+	var replies := {
+		"forgive": "Forgive... I did not expect that word today. Thank you, Ayla. I will try to deserve it.",
+		"together": "Together, then. The old order asked one Wellkeeper to carry the world. You ask for a hand. That is wiser.",
+		"harsh": "You are right to be angry. The Hollow paid for our fear. Carry that anger where it does good.",
+	}
+	var ex := "happy" if k == "forgive" else ("serious" if k == "harsh" else "happy")
+	if menu != null:
+		menu.say("Elder Maren", [str(replies.get(k, ""))], func(): _promises_finish(), ex)
+
+func _promises_finish() -> void:
+	if Data.quest_goal("promises")["ok"] and State.data["quests"].get("promises", {}).get("s", "") == "active":
+		_turn_in("promises")
 
 # Stage 38: the expression each quest giver wears in the cinematic dialogue.
 const QUEST_EXPR := {"maren": "serious", "tobin": "happy", "pip": "happy", "hask": "serious", "sera": "worried", "ashe": "worried", "ayla": "serious"}
@@ -2476,6 +2658,8 @@ func _accept_quest(id: String) -> void:
 		State.commit()
 		toast("New quest: " + str(Data.quest_meta(q)["n"]))
 		Sfx.play("react")
+	if q == "promises":
+		_promises_finish() if Timeline.get_choice("maren_trust") != "" else _maren_trust_choose()
 
 func _defer_quest(id: String) -> void:
 	var S: Dictionary = Data.dialogue.get(id, {})
@@ -2510,6 +2694,18 @@ func _turn_in(id: String) -> void:
 		schedule(900.0, func():
 			if menu != null:
 				menu.say("Chapter 1 complete", Data.FAREWELL_EARTH, Callable(), "", "Chapter 1 Complete"))
+	elif id == "nooks":
+		schedule(500.0, func():
+			if menu != null:
+				menu.say("Pip", ["The map is finished! Every hidden nook in the Hollow is on it. Keep a copy: hidden things will glimmer from farther away now."], Callable(), "happy"))
+	elif id == "garden":
+		schedule(500.0, func():
+			if menu != null:
+				menu.say("Elder Maren", ["The herb bed is awake, and you carry my old hearth pendant now. It keeps a body warm."], Callable(), "happy"))
+	elif id == "promises":
+		schedule(500.0, func():
+			if menu != null:
+				menu.say("Elder Maren", ["That is the promise you carry. Not ours, and not his. Yours."], Callable(), "happy"))
 
 # ================================================================== frame update
 func _physics_process(delta: float) -> void:
@@ -2606,9 +2802,10 @@ func _handle_ui_hotkeys() -> void:
 	if menu == null:
 		return
 	var keys := {"bag": KEY_B, "log": KEY_I, "map": KEY_M, "close": KEY_ESCAPE}
+	var acts := {"bag": "menu_bag", "log": "menu_log", "map": "menu_map"}
 	for key_name in keys.keys():
 		var code: int = int(keys[key_name])
-		var down := Input.is_key_pressed(code)
+		var down := Input.is_key_pressed(code) or (acts.has(key_name) and Input.is_action_pressed(str(acts[key_name])))
 		var was: bool = bool(ui_key_held.get(key_name, false))
 		ui_key_held[key_name] = down
 		if not down or was:
@@ -2632,28 +2829,28 @@ func _handle_ui_hotkeys() -> void:
 
 func _apply_keyboard_input() -> void:
 	var v := Vector2.ZERO
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or Input.is_action_pressed("move_right"):
 		v.x += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or Input.is_action_pressed("move_left"):
 		v.x -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or Input.is_action_pressed("move_down"):
 		v.y += 1.0
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or Input.is_action_pressed("move_up"):
 		v.y -= 1.0
 	if v.length() > 1.0:
 		v = v.normalized()
 	player.move_input = v if joystick_vec.length() < 0.1 else joystick_vec
 	if menu != null and menu.is_open():
 		return
-	if Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_J):
+	if Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_J) or Input.is_action_pressed("attack"):
 		player.queued["attack"] = true
-	if Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_K):
+	if Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_K) or Input.is_action_pressed("dodge"):
 		player.queued["dodge"] = true
-	if Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_C):
+	if Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_C) or Input.is_action_pressed("jump"):
 		player.queued["jump"] = true
-	if Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_L):
+	if Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_L) or Input.is_action_pressed("special"):
 		player.queued["special"] = true
-	if Input.is_key_pressed(KEY_Q):
+	if Input.is_key_pressed(KEY_Q) or Input.is_action_just_pressed("switch"):
 		player.queued["switch"] = (player.el_idx + 1) % 4
 	if Input.is_key_pressed(KEY_1):
 		player.queued["switch"] = 0
@@ -2663,19 +2860,19 @@ func _apply_keyboard_input() -> void:
 		player.queued["switch"] = 2
 	if Input.is_key_pressed(KEY_4):
 		player.queued["switch"] = 3
-	if Input.is_key_pressed(KEY_H):
+	if Input.is_key_pressed(KEY_H) or Input.is_action_pressed("heal"):
 		if not player.queued.get("heal_held", false):
 			player.use_potion()
 		player.queued["heal_held"] = true
 	else:
 		player.queued["heal_held"] = false
-	if Input.is_key_pressed(KEY_T):
+	if Input.is_key_pressed(KEY_T) or Input.is_action_pressed("tonic"):
 		if not player.queued.get("tonic_held", false):
 			player.use_tonic()
 		player.queued["tonic_held"] = true
 	else:
 		player.queued["tonic_held"] = false
-	if Input.is_key_pressed(KEY_F):
+	if Input.is_key_pressed(KEY_F) or Input.is_action_pressed("interact"):
 		if not player.queued.get("use_held", false):
 			use_pressed = true
 		player.queued["use_held"] = true

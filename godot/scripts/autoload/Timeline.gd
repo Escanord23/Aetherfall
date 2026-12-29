@@ -7,8 +7,10 @@ const SCHEMA := "aetherfall-timeline-v1"
 const EVENT_DEFS := ["guardian_gloomroot_cleansed", "guardian_ashenwarden_quelled", "guardian_veilwarden_vanquished", "grotto_opened", "well_blessing",
 	"veilgate_opened", "ending_earth", "ending_water", "ending_fire", "ending_wind",
 	"quest_done_flicker", "quest_done_glow", "quest_done_secret", "quest_done_trial", "quest_done_pearls", "quest_done_embers",
-	"seal_solved_rootseal", "seal_solved_tideseal", "seal_solved_emberseal"]
-const QUEST_CHOICE := {"flicker": "quest_flicker", "glow": "quest_glow", "secret": "quest_secret", "trial": "quest_trial", "pearls": "quest_pearls", "embers": "quest_embers"}
+	"seal_solved_rootseal", "seal_solved_tideseal", "seal_solved_emberseal",
+	"quest_done_promises", "quest_done_nooks", "quest_done_garden", "miniboss_bramble_vanquished"]
+const QUEST_CHOICE := {"flicker": "quest_flicker", "glow": "quest_glow", "secret": "quest_secret", "trial": "quest_trial", "pearls": "quest_pearls", "embers": "quest_embers",
+	"promises": "quest_promises", "nooks": "quest_nooks", "garden": "quest_garden"}
 
 func fresh_store() -> Dictionary:
 	return {"v": 1, "started": false, "choices": {}, "events": {}, "order": [], "timelines": [], "activeTimeline": null, "ending": null}

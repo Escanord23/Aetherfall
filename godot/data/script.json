@@ -107,5 +107,62 @@
   "after": [
    "You swing like a Wellkeeper. Almost."
   ]
+ },
+ "maren_promises": {
+  "q": "promises",
+  "who": "Elder Maren",
+  "ask": "Will you hear the old promise?",
+  "offer": [
+   "The old Wellkeepers made a promise: tend the Wells, ask for nothing, and carry what the Hollow cannot. We broke it when we sealed the Water Well in anger.",
+   "Hear me out, Ayla. Then tell me what you will carry when you stand before Orsolo Vane."
+  ],
+  "active": [
+   "Tell me what you hold to at the Wellhead: the stance you chose, and what you make of my part in the old seal."
+  ],
+  "done": [
+   "Then that is the promise you carry. Not ours, and not his. Yours.",
+   "Take this, and know the Hollow stands with you."
+  ],
+  "after": [
+   "You answered the old promise with your own. That is more than the old order ever did."
+  ]
+ },
+ "pip_nooks": {
+  "q": "nooks",
+  "who": "Pip",
+  "ask": "Will you find the Hollow's lost things?",
+  "offer": [
+   "I am making a map of every secret in the Hollow! But I lost three things that belong on it: my Lost Button Tin by the waystone, the Cottage Stash behind the old house, and the Whetstone Stash in the Training Yard.",
+   "Find them for me? Then I can draw the hidden places PROPERLY."
+  ],
+  "active": [
+   "Three lost things: the Lost Button Tin, the Cottage Stash and the Whetstone Stash. They only glimmer when you get close!"
+  ],
+  "done": [
+   "You found them all! Now I can finish the map. Take a copy, so you can find hidden nooks too.",
+   "Look for the glimmers when you are close. My map makes them shine farther."
+  ],
+  "after": [
+   "My map is nearly finished! Next I am drawing the whole continent."
+  ]
+ },
+ "maren_garden": {
+  "q": "garden",
+  "who": "Elder Maren",
+  "ask": "Will you wake my herb bed?",
+  "offer": [
+   "My herb bed has gone sleepy since the forest took ill. Water it well, then turn the soil with a little Earth, and it should wake.",
+   "The herb bed is by the cottage side of the green, below the east lane."
+  ],
+  "active": [
+   "Water the herb bed first, then wake the soil with Earth. You can find it by the east lane."
+  ],
+  "done": [
+   "Look at it! Green shoots and a good strong smell. Here, my old hearth pendant. It keeps a body warm.",
+   "The whole garden will follow now. A tended thing becomes shelter."
+  ],
+  "after": [
+   "The herb bed is thriving. The bees have already found it."
+  ]
  }
 }

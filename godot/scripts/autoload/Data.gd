@@ -34,6 +34,12 @@ var areas: Dictionary = {}
 var dialogue: Dictionary = {}
 var map_nodes: Array = []
 var map_links: Array = []
+# Stage 42: full Myravel world map (regions, planned areas, routes, landmarks).
+var world_map: Dictionary = {}
+var world_regions: Array = []
+var world_locations: Array = []
+var world_routes: Array = []
+var world_landmarks: Array = []
 
 # Boss animation tables from Stage 14 (Gloomroot) and Stage 15 (Ashen Warden).
 var gl_fr := {"idle": 4, "move": 6, "prep_sweep": 3, "prep_slam": 3, "prep_fan": 3, "prep_erupt": 3, "prep_bloom": 3, "sweep": 4, "slam": 4, "fan": 3, "erupt": 3, "bloom": 4, "rec": 4, "hurt": 2, "phase": 4, "burrow": 5, "emerge": 5, "def": 6}
@@ -60,8 +66,13 @@ const QUEST_META := {
 	"trial": {"n": "Hask's Trial", "t": "Combat", "d": "Warden Hask wants proof you can fight.", "rew": {"gold": 100, "item": "tonic", "cnt": 1, "eq": "warden_helm"}},
 	"pearls": {"n": "Echoes of the Deep", "t": "Exploration", "d": "Archivist Sera needs three Tide Pearls from the Sunken Ruins.", "rew": {"gold": 90, "item": "tonic", "cnt": 1, "eq": "tidecharm"}, "take": {"tidepearl": 3}},
 	"embers": {"n": "Forge Embers", "t": "Side", "d": "Ashe can rekindle the cold forge with three Emberstones.", "rew": {"gold": 90, "item": "potion", "cnt": 2, "eq": "ashen_helm"}, "take": {"emberstone": 3}},
+	"promises": {"n": "Promises of the Hollow", "t": "Main", "d": "Hear Maren's account of the old promise and answer what you will carry.", "rew": {"gold": 40, "item": "tonic", "cnt": 1}},
+	"nooks": {"n": "The Hollow's Lost Things", "t": "Exploration", "d": "Pip lost the Lost Button Tin, the Cottage Stash and the Whetstone Stash.", "rew": {"gold": 50, "item": "potion", "cnt": 1, "eq": "pip_map"}},
+	"garden": {"n": "Maren's Garden", "t": "Side", "d": "Wake Maren's herb bed with Water and Earth.", "rew": {"gold": 35, "eq": "pendant"}},
 }
-const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers"]
+const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden"]
+# Stage 41/42: only the six original promise quests gate the secret ending.
+const PROMISE_QUESTS := ["flicker", "glow", "secret", "trial", "pearls", "embers"]
 
 const LORE_BASE := {
 	"maren": {"topic": "the Wells", "lines": [
@@ -103,7 +114,57 @@ const VEIL_EPILOGUE := ["Orsolo Vane sinks to one knee on the temple stair. The 
 var _tex_cache: Dictionary = {}
 
 func _ready() -> void:
+	_setup_input_map()
 	_load_json()
+
+# Stage 42: input action layer. Keyboard and controller share the same actions;
+# touch keeps its own controls. Existing raw key checks stay in World.gd.
+const INPUT_KEYS := {
+	"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
+	"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
+	"attack": [KEY_SPACE, KEY_J], "dodge": [KEY_SHIFT, KEY_K], "jump": [KEY_Z, KEY_C],
+	"special": [KEY_E, KEY_L], "interact": [KEY_F], "switch": [KEY_Q],
+	"heal": [KEY_H], "tonic": [KEY_T], "menu_map": [KEY_M], "menu_log": [KEY_I], "menu_bag": [KEY_B],
+}
+const INPUT_JOY_BUTTONS := {
+	"attack": [JOY_BUTTON_A], "dodge": [JOY_BUTTON_B], "jump": [JOY_BUTTON_Y], "special": [JOY_BUTTON_X],
+	"interact": [JOY_BUTTON_RIGHT_SHOULDER], "switch": [JOY_BUTTON_LEFT_SHOULDER],
+	"heal": [JOY_BUTTON_DPAD_UP], "tonic": [JOY_BUTTON_DPAD_DOWN],
+	"menu_map": [JOY_BUTTON_START], "menu_bag": [JOY_BUTTON_BACK],
+}
+const INPUT_JOY_AXES := {
+	"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
+	"move_up": [JOY_AXIS_LEFT_Y, -1.0], "move_down": [JOY_AXIS_LEFT_Y, 1.0],
+}
+
+func _setup_input_map() -> void:
+	for action in INPUT_KEYS.keys():
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action, 0.25)
+		for key in INPUT_KEYS[action]:
+			var ek := InputEventKey.new()
+			ek.keycode = int(key)
+			ek.physical_keycode = int(key)
+			InputMap.action_add_event(action, ek)
+	for action in INPUT_JOY_BUTTONS.keys():
+		if not InputMap.has_action(action):
+			InputMap.add_action(action, 0.25)
+		for b in INPUT_JOY_BUTTONS[action]:
+			var jb := InputEventJoypadButton.new()
+			jb.button_index = int(b)
+			InputMap.action_add_event(action, jb)
+	for action in INPUT_JOY_AXES.keys():
+		if not InputMap.has_action(action):
+			InputMap.add_action(action, 0.25)
+		var ax: Array = INPUT_JOY_AXES[action]
+		var jm := InputEventJoypadMotion.new()
+		jm.axis = int(ax[0])
+		jm.axis_value = float(ax[1])
+		InputMap.action_add_event(action, jm)
+
+func input_actions() -> Array:
+	return INPUT_KEYS.keys()
 
 func _read(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -139,6 +200,11 @@ func _load_json() -> void:
 	var mj := _read("res://data/map.json")
 	map_nodes = mj.get("MAP_NODES", [])
 	map_links = mj.get("MAP_LINKS", [])
+	world_map = _read("res://data/world_map.json")
+	world_regions = world_map.get("REGIONS", [])
+	world_locations = world_map.get("LOCATIONS", [])
+	world_routes = world_map.get("ROUTES", [])
+	world_landmarks = world_map.get("LANDMARKS", [])
 	_init_stage_data()
 
 func _init_stage_data() -> void:
@@ -189,6 +255,10 @@ func _init_stage_data() -> void:
 		"quest_trial": {"cat": "quest", "label": "Answer to Hask's Trial", "options": ["accepted", "deferred"]},
 		"quest_pearls": {"cat": "quest", "label": "Answer to Sera's Tide Pearl request", "options": ["accepted", "deferred"]},
 		"quest_embers": {"cat": "quest", "label": "Answer to Ashe's Emberstone request", "options": ["accepted", "deferred"]},
+		"quest_promises": {"cat": "quest", "label": "Answer to the old promise", "options": ["accepted", "deferred"]},
+		"quest_nooks": {"cat": "quest", "label": "Answer to Pip's lost things", "options": ["accepted", "deferred"]},
+		"quest_garden": {"cat": "quest", "label": "Answer to Maren's herb bed", "options": ["accepted", "deferred"]},
+		"maren_trust": {"cat": "story", "label": "Answer to Maren's old promise", "area": "village", "options": ["forgive", "together", "harsh"]},
 	}
 	affinity_rules = {
 		"well_wish": {"lanterns": "ending_earth", "tide": "ending_water", "ember": "ending_fire", "wind": "ending_wind"},
@@ -196,6 +266,8 @@ func _init_stage_data() -> void:
 		"quest_glow": {"accepted": "ending_earth"}, "quest_secret": {"accepted": "ending_wind"},
 		"quest_trial": {"accepted": "ending_fire"}, "quest_pearls": {"accepted": "ending_water"},
 		"quest_embers": {"accepted": "ending_fire"}, "quest_flicker": {"accepted": "ending_earth"},
+		"quest_nooks": {"accepted": "ending_wind"}, "quest_garden": {"accepted": "ending_earth"},
+		"maren_trust": {"forgive": "ending_earth", "together": "ending_water", "harsh": "ending_fire"},
 	}
 	seals = {
 		"forest": {"id": "rootseal", "x": 1080, "y": 650, "el": "earth", "title": "Rootsealed Cache", "label": "Touch the rootsealed stone", "hint": "The rune smells of damp loam. Earth might wake it.", "rew": {"gold": 45, "items": {"tonic": 1}},
@@ -392,9 +464,10 @@ func enemy_frames(type: String, elm: String) -> Dictionary:
 				md[act] = frame_list(pre + "_" + mood + "_" + act + "_", int(frs[act]))
 			out[mood] = md
 		return out
-	var base := type + "_" + elm
-	for kind in en_fr.get(type, {}).keys():
-		var n := int(en_fr[type][kind])
+	var art := str(Data.types.get(type, {}).get("art", type))
+	var base := art + "_" + elm
+	for kind in en_fr.get(art, {}).keys():
+		var n := int(en_fr[art][kind])
 		var arr: Array = []
 		for i in n:
 			var key := base
@@ -445,6 +518,22 @@ func quest_goal(id: String) -> Dictionary:
 			return {"text": "Tide Pearls %d/3" % min(3, int(items_d.get("tidepearl", 0))), "ok": int(items_d.get("tidepearl", 0)) >= 3}
 		"embers":
 			return {"text": "Emberstones %d/3" % min(3, int(items_d.get("emberstone", 0))), "ok": int(items_d.get("emberstone", 0)) >= 3}
+		"promises":
+			var pst := str(Timeline.get_choice("vane_stance"))
+			var ptr := str(Timeline.get_choice("maren_trust"))
+			return {"text": "Answer the old promise (stance %s, trust %s)" % ["set" if pst != "" else "needed", "set" if ptr != "" else "needed"], "ok": pst != "" and ptr != ""}
+		"nooks":
+			var nk := 0
+			for key in ["s18_f_button_tin", "s16_village_nook", "s16_yard_nook"]:
+				if bool(fl.get(key, false)):
+					nk += 1
+			return {"text": "Lost things found %d/3" % nk, "ok": nk >= 3}
+		"garden":
+			if not bool(fl.get("garden_watered", false)):
+				return {"text": "Water the herb bed", "ok": false}
+			if not bool(fl.get("garden_tilled", false)):
+				return {"text": "Wake the soil with Earth", "ok": false}
+			return {"text": "Return to Maren", "ok": true}
 	return {"text": "", "ok": false}
 
 func quest_done(id: String) -> bool:
@@ -452,10 +541,17 @@ func quest_done(id: String) -> bool:
 	return qs.has(id) and qs[id] is Dictionary and qs[id].get("s", "") == "done"
 
 func all_quests_done() -> bool:
-	for id in QUEST_IDS:
+	# Stage 42: the secret ending still asks for the six original promise quests only.
+	for id in PROMISE_QUESTS:
 		if not quest_done(id):
 			return false
 	return true
+
+func promise_quests_done() -> bool:
+	return all_quests_done()
+
+func nook_map_owned() -> bool:
+	return int(State.data.get("inv", {}).get("pip_map", 0)) > 0
 
 # ------------------------------------------------------------------ dialogue
 func after_lines(id: String) -> Array:
@@ -467,7 +563,9 @@ func after_lines(id: String) -> Array:
 	# Stage 25: after an ending, the villagers speak about it first.
 	var ending := str(fl.get("ending", ""))
 	if ending != "" and endings.has(ending):
-		return [ending_world_line(id, ending)]
+		var ew := ending_world_line(id, ending)
+		if ew != "":
+			return [ew]
 	if b2:
 		match id:
 			"maren": return ["The forest is calm, the forge is warm...", "Whatever comes next, you will not face it as an apprentice."]
@@ -498,6 +596,7 @@ func s18_lore_line(id: String) -> String:
 	match id:
 		"maren":
 			if b2: return "Both wells are quiet now. The Hollow's lanterns will burn through the night without a flicker."
+			if b1 and fl.get("bramble_down", false): return "The Bramble Sentinel was an old warden of the Earth Well. It guarded the sealed path long after its keepers forgot it. Thank you for putting it to rest."
 			if b1: return "The lanterns burn brighter since the Gloomroot fell. The Hollow remembers who cleansed it."
 			if quest_done("glow"): return "Tobin's market glows like a festival since your Glowleaves arrived."
 			if fl.get("wellBlessing", false): return "The old Aether Well sang when you made your wish. It has not done that in my lifetime."
@@ -506,6 +605,7 @@ func s18_lore_line(id: String) -> String:
 			if b1: return "With the forest safe, my suppliers can travel again. Expect fresh stock and the same old prices."
 			if fl.get("grotto", false): return "Pip says you found the grotto. That child cannot keep a secret to save her life."
 		"pip":
+			if quest_done("nooks"): return "My map is finished! Every hidden nook is on it, and you found them all."
 			if fl.get("grotto", false): return "I still cannot believe you found the grotto! Tell me again how the vines burned."
 			if b1: return "The forest feels different since you beat the Gloomroot. The sparkles move like they are happy."
 		"hask":
@@ -819,6 +919,95 @@ func plaque_lines(area: String, tablet: Dictionary) -> Array:
 		var s := ("the mark you chose: %s" % str(stances.get(st, {}).get("short", st))) if st != "" else "no mark yet for what you will hold to"
 		out.append("A newer line, freshly cut: %s; %s." % [w, s])
 	return out
+
+# ------------------------------------------------------------------ condition service (Stage 42)
+# A string is one flag name, except "quest_<id>" (quest complete) and "all:a,b,c"
+# (every flag or quest token true). A dictionary accepts all, any, not, flags,
+# quests, choices and items. Existing door "req" strings keep working.
+func cond_met(cond) -> bool:
+	if cond == null:
+		return true
+	if cond is String:
+		var c := str(cond)
+		if c == "":
+			return true
+		if c.begins_with("all:"):
+			for part in c.substr(4).split(",", false):
+				if not cond_met(part.strip_edges()):
+					return false
+			return true
+		if c.begins_with("quest_"):
+			return quest_done(c.substr(6))
+		return bool(State.data.get("flags", {}).get(c, false))
+	if cond is Dictionary:
+		var d: Dictionary = cond
+		if d.has("all"):
+			for x in d["all"]:
+				if not cond_met(x):
+					return false
+		if d.has("any"):
+			var any_ok := false
+			for x in d["any"]:
+				if cond_met(x):
+					any_ok = true
+					break
+			if not any_ok:
+				return false
+		if d.has("not") and cond_met(d["not"]):
+			return false
+		for f in d.get("flags", []):
+			if not bool(State.data.get("flags", {}).get(str(f), false)):
+				return false
+		for q in d.get("quests", []):
+			if not quest_done(str(q)):
+				return false
+		for k in d.get("choices", {}).keys():
+			if str(Timeline.get_choice(str(k))) != str(d["choices"][k]):
+				return false
+		for k in d.get("items", {}).keys():
+			if int(State.data.get("items", {}).get(str(k), 0)) < int(d["items"][k]):
+				return false
+		return true
+	return bool(cond)
+
+# ------------------------------------------------------------------ world map data (Stage 42)
+func world_region(id: String) -> Dictionary:
+	for r in world_regions:
+		if str(r.get("id", "")) == id:
+			return r
+	return {}
+
+func world_location(id: String) -> Dictionary:
+	for l in world_locations:
+		if str(l.get("id", "")) == id:
+			return l
+	return {}
+
+func world_region_name(id: String) -> String:
+	return str(world_region(id).get("name", ""))
+
+func world_display_locations() -> Array:
+	var out: Array = []
+	for l in world_locations:
+		if not bool(l.get("hidden", false)):
+			out.append(l)
+	return out
+
+func world_playable_count() -> int:
+	var n := 0
+	for l in world_display_locations():
+		if bool(l.get("implemented", false)):
+			n += 1
+	return n
+
+func world_location_req(id: String) -> String:
+	var l := world_location(id)
+	if bool(l.get("implemented", false)):
+		return "" if map_unlocked(id) else map_lock_note(id)
+	var req = l.get("req", "")
+	if req is Dictionary:
+		return str(l.get("deny", "A later chapter opens this place."))
+	return str(l.get("deny", ""))
 
 # ------------------------------------------------------------------ misc mapping
 func dir_name(angle: float) -> String:

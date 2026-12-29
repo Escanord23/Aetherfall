@@ -862,7 +862,7 @@ func _t_quests_shop() -> void:
 	# quest log
 	menu.show_log()
 	var log_txt := _labels_text()
-	ok(log_txt.contains("Quest Log") and log_txt.contains("DONE") and log_txt.contains("Glowleaf Gatherer") and log_txt.contains("Quests done: 6/6"), "quest log: shows done quests and totals")
+	ok(log_txt.contains("Quest Log") and log_txt.contains("DONE") and log_txt.contains("Glowleaf Gatherer") and log_txt.contains("Quests done: 6/%d" % Data.QUEST_IDS.size()), "quest log: shows done quests and totals")
 	menu.close()
 	# --- shop
 	State.data["gold"] = 100

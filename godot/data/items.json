@@ -211,6 +211,25 @@
    "r": "epic",
    "ic": "💎",
    "d": "Heart of the Earth Well. +10% damage to basic attacks."
+  },
+  "pip_map": {
+   "n": "Pip's Map",
+   "t": "accessory",
+   "r": "rare",
+   "ic": "🗺️",
+   "col": 8940904,
+   "regen": 0.08,
+   "d": "Pip's careful map of the Hollow's hiding places. Hidden nooks glimmer from farther away."
+  },
+  "rootseed": {
+   "n": "Rootseed Charm",
+   "t": "accessory",
+   "r": "rare",
+   "ic": "🌱",
+   "col": 7641966,
+   "def": 1,
+   "hp": 5,
+   "d": "Cut from the Bramble Sentinel. It still smells of green things growing."
   }
  },
  "SLOTS": [

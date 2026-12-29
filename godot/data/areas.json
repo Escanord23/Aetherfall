@@ -64,7 +64,7 @@
      "label": "Notice Board",
      "lines": [
       "LANTERN WATCH: oil is short. See Tobin.",
-      "FOUND: one very large slime-print behind the Warden\u2019s post. Hask denies everything."
+      "FOUND: one very large slime-print behind the Warden’s post. Hask denies everything."
      ]
     }
    ],
@@ -356,6 +356,51 @@
      "req": "boss1",
      "deny": "Rotting thorns block the path. Cleanse the Gloomroot first."
     }
+   ],
+   "r1_foes": [
+    [
+     "thornling",
+     "earth",
+     880,
+     540
+    ],
+    [
+     "mossback",
+     "earth",
+     470,
+     470
+    ],
+    [
+     "gloom_moth",
+     "wind",
+     930,
+     130
+    ]
+   ],
+   "miniboss": {
+    "type": "bramble_sentinel",
+    "el": "earth",
+    "x": 1040,
+    "y": 400,
+    "flag": "bramble_down"
+   },
+   "clearings": [
+    [
+     1040,
+     400
+    ],
+    [
+     470,
+     470
+    ],
+    [
+     880,
+     540
+    ],
+    [
+     930,
+     130
+    ]
    ]
   },
   "ruins": {
@@ -451,7 +496,7 @@
      "label": "The Sealed Gate",
      "lines": [
       "A great arch of drowned stone. The seal pulses with a slow blue light.",
-      "Spiral scratches mar the keystone: the Veil Order\u2019s mark. The gate will not open yet. (A later chapter.)"
+      "Spiral scratches mar the keystone: the Veil Order’s mark. The gate will not open yet. (A later chapter.)"
      ]
     }
    ],

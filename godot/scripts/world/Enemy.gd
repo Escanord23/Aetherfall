@@ -47,6 +47,10 @@ var feint_until := 0.0
 var feint_cd := 0.0
 var feint_dir := Vector2.ZERO
 var hop_prev := false
+# Stage 42: signature monster timers and Bramble Sentinel phase flags.
+var sig_regen_at := 0.0
+var mb_adds1 := false
+var mb_adds2 := false
 
 # bosses
 var p2 := false
@@ -106,6 +110,8 @@ func setup(w, t: String, e: String, px: float, py: float, wave_n: int = 0, is_el
 	elif type == "ashenwarden" or type == "veilwarden":
 		r = 36.0
 		base_scale = 1.35
+	elif type == "bramble_sentinel":
+		base_scale = 1.45
 	if boss:
 		hp = float(T["hp"])
 		max_hp = hp
@@ -292,8 +298,16 @@ func step(delta_ms: float) -> void:
 	# Stage 25: the Veil Magister wears the Warden's frame in violet veil light.
 	if type == "veilwarden":
 		mod_tint = mod_tint * Color(0.78, 0.66, 1.32)
+	# Stage 42: regional palettes on the shared reference frames.
+	match type:
+		"bramble_sentinel": mod_tint = mod_tint * Color(0.74, 0.9, 0.62)
+		"thornling": mod_tint = mod_tint * Color(0.72, 0.86, 0.62)
+		"mossback": mod_tint = mod_tint * Color(0.6, 0.86, 0.58)
+		"gloom_moth": mod_tint = mod_tint * Color(0.86, 0.95, 1.0)
 	sprite.modulate = Color(mod_tint.r, mod_tint.g, mod_tint.b, sprite.modulate.a)
-	if boss:
+	if type == "bramble_sentinel":
+		_sentinel_step(delta_ms, t)
+	elif boss:
 		if type == "gloomroot":
 			_gloom_step(delta_ms, t)
 		else:
@@ -322,6 +336,11 @@ func _normal_step(delta_ms: float, t: float) -> void:
 	var a: float = pr[1]
 	var p = world.player
 	var spd_now := spd * (0.5 if t < slow_until else 1.0) * (1.1 if elm == "wind" else 1.0)
+	# Stage 42 signature: Mossback regrows while it stands in the grass. Fire stops it.
+	if type == "mossback" and hp < max_hp and t > burn_until and t >= sig_regen_at:
+		sig_regen_at = t + 700.0
+		hp = min(max_hp, hp + 4.0)
+		world.sparks(position.x, position.y - 4.0, 0x8fdc5c, 3, 12.0)
 	if t < stun:
 		velocity = velocity.move_toward(Vector2.ZERO, 0.4 * delta_ms)
 		_play("hurt")
@@ -405,6 +424,10 @@ func _normal_step(delta_ms: float, t: float) -> void:
 					cd = t + float(T["fireCd"]) + randf() * 400.0
 				elif T.has("slam"):
 					_slam(t, float(T["slam"]), dmg)
+					# Stage 42 signature: Thornling grows a short thorn ring around its slam.
+					if type == "thornling":
+						world.add_hazard({"t0": t, "x": position.x, "y": position.y + 8.0, "tele": 460.0, "r": 64.0, "dmg": round(dmg * 0.45), "el": "earth", "life": 360.0, "kind": "root"})
+						world.popup(position.x, position.y - r - 20.0, "THORN RING", "#a8e06a", 11)
 					state = "recover"
 					until = t + float(T["rec"])
 				else:
@@ -443,8 +466,116 @@ func _normal_step(delta_ms: float, t: float) -> void:
 			state = "chase"
 	_advance(delta_ms, clamp(velocity.length() / max(1.0, float(T["spd"])), 0.55, 1.35) if state in ["chase", "retreat"] else 1.0)
 
+# ================================================================== Stage 42: Bramble Sentinel
+# Mini-boss of Whisperwood: a root construct that guards the old Earth path. It
+# slams in a line, then opens a thorn ring; at 2/3 and 1/3 HP it calls Thornlings.
+# Wind (Wind > Earth) is its weakness; it uses the shared brute reference frames.
+func _sentinel_summon(n: int) -> void:
+	if world == null:
+		return
+	var a0 := randf() * TAU_F
+	for i in n:
+		var ang := a0 + i * TAU_F / float(max(1, n))
+		world.spawn_enemy("earth", "thornling", position.x + cos(ang) * 54.0, position.y + sin(ang) * 40.0, 0, false)
+	world.popup(position.x, position.y - 58.0, "THORNLINGS!", "#a8e06a", 13)
+	world.ring_fx(position.x, position.y + 6.0, 0x8fdc5c, 56, false)
+	Sfx.play("surge")
+
+func _sentinel_step(delta_ms: float, t: float) -> void:
+	var T: Dictionary = Data.types[type]
+	var pr := _dist_to_player()
+	var d: float = pr[0]
+	var a: float = pr[1]
+	var p = world.player
+	var spd_now := spd * (0.5 if t < slow_until else 1.0)
+	if not mb_adds1 and hp <= max_hp * 0.66:
+		mb_adds1 = true
+		_sentinel_summon(2)
+	if not mb_adds2 and hp <= max_hp * 0.33:
+		mb_adds2 = true
+		_sentinel_summon(2)
+	if t < stun:
+		velocity = velocity.move_toward(Vector2.ZERO, 0.35 * delta_ms)
+		_play("hurt")
+		_advance(delta_ms)
+		return
+	var vuln := _vulnerable(t)
+	match state:
+		"idle", "chase":
+			if p == null or p.dead or d > float(T["detect"]) + 80.0:
+				_stop()
+				_play("idle")
+				_advance(delta_ms)
+				return
+			if t >= cd:
+				if d < 170.0:
+					state = "prep_slam"
+					until = t + 560.0
+					aim = a
+					cd = t + 2300.0
+					_stop()
+					world.popup(position.x, position.y - r - 16.0, "ROOT SLAM", "#ffd27a", 12)
+					Sfx.play("warn")
+				elif d < 250.0:
+					state = "prep_ring"
+					until = t + 700.0
+					cd = t + 2600.0
+					_stop()
+					world.popup(position.x, position.y - r - 16.0, "THORN RING", "#ff8a6a", 12)
+					Sfx.play("warn")
+				else:
+					_go(a, spd_now)
+					_play("move")
+			else:
+				_go(a, spd_now)
+				if d < r + 10.0 and vuln:
+					world.hurt_player(p, position, touch)
+				_play("move")
+		"prep_slam":
+			_stop()
+			if t < until - 140.0:
+				aim = a
+			if t >= until:
+				# a line of root spikes along the aimed direction
+				for i in 4:
+					var dist := 34.0 + i * 34.0
+					world.add_hazard({"t0": t + 40.0 + i * 30.0, "x": position.x + cos(aim) * dist, "y": position.y + 8.0 + sin(aim) * dist, "tele": 420.0, "r": 26.0, "dmg": round(dmg * 0.7), "el": "earth", "life": 380.0, "kind": "root"})
+				world.ring_fx(position.x, position.y + 6.0, 0x8fdc5c, 38, true)
+				world.shake(140.0, 0.006)
+				Sfx.play("hit")
+				state = "recover"
+				until = t + 880.0
+				_play("atk")
+			_play("prep")
+		"prep_ring":
+			_stop()
+			if t >= until:
+				world.ring_fx(position.x, position.y + 6.0, 0xffb36a, 92, true)
+				world.sparks(position.x, position.y + 6.0, 0x8fdc5c, 16, 40.0)
+				world.shake(160.0, 0.007)
+				if p != null and position.distance_to(p.position) < 92.0 + 8.0 and vuln:
+					world.hurt_player(p, position, round(dmg * 1.1))
+				state = "recover"
+				until = t + 980.0
+				_play("atk")
+			_play("prep")
+		"recover":
+			_stop()
+			if t >= until:
+				state = "chase"
+			_play("rec")
+		_:
+			state = "chase"
+	_advance(delta_ms)
+
 func _shoot() -> void:
 	var sp := 200.0 if elm == "wind" else 150.0
+	if type == "gloom_moth":
+		# Stage 42 signature: Gloom Moth fires a small fan of pollen rings.
+		for off in [-0.32, 0.0, 0.32]:
+			world.spawn_shot(position.x, position.y, aim + float(off), sp * 0.9, 1700.0, dmg, elm, {})
+		Sfx.elem(elm)
+		return
 	world.spawn_shot(position.x, position.y, aim, sp, 1800.0, dmg, elm, {})
 	Sfx.elem(elm)
 

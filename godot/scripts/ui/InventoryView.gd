@@ -61,6 +61,8 @@ const TINTS := {
 	"pendant": Color("e0a84a"), "ember_charm": Color("ff7a2a"), "signet": Color("5fd06a"), "tidecharm": Color("5aa8d8"),
 	"warden_heart": Color("ff8a3a"), "potion": Color("e0453a"), "tonic": Color("6a8cff"), "tidepearl": Color("e8eef8"),
 	"emberstone": Color("ff9a3c"), "glowleaf": Color("7fd85a"), "shard": Color("b06cff"),
+	# Stage 42: Region 1 new gear.
+	"pip_map": Color("e8d8a8"), "rootseed": Color("7fae4a"),
 }
 
 var model: Dictionary = {}
@@ -170,11 +172,44 @@ func _sync_quests() -> void:
 func _is_hidden_node(n: Array) -> bool:
 	return n.size() > 5 and int(n[5]) == 1
 
+# Stage 42: full Myravel world map constants. World coordinates are 1000 x 820.
+const MAP_WORLD_W := 1000.0
+const MAP_WORLD_H := 820.0
+const MAP_REGION_LABEL := {
+	"r1_lumen": [332, 612], "r2_sunken": [792, 195], "r3_emberdeep": [632, 560],
+	"r4_hollowmere": [146, 342], "r5_cloister": [124, 246], "r6_galecliff": [452, 32],
+	"r7_drowning": [258, 772], "r8_veilgate": [942, 402],
+}
+var _map_region_rects: Array = []
+
+func _has_world() -> bool:
+	var w = model.get("world", null)
+	return w is Dictionary and not (w as Dictionary).is_empty()
+
 func _mmap_pos(nx: float, ny: float) -> Vector2:
+	if _has_world():
+		var ww: float = float(MAP_WORLD_W)
+		var wh: float = float(MAP_WORLD_H)
+		return Vector2(MAP_RECT.position.x + 7.0 + (nx / ww) * (MAP_RECT.size.x - 14.0), MAP_RECT.position.y + 7.0 + (ny / wh) * (MAP_RECT.size.y - 14.0))
 	return Vector2(MAP_RECT.position.x + 26.0 + (nx / 300.0) * (MAP_RECT.size.x - 52.0), MAP_RECT.position.y + 20.0 + (ny / 180.0) * (MAP_RECT.size.y - 40.0))
 
 func _map_state_of(id: String) -> String:
 	var disc: Dictionary = model.get("disc", {})
+	if _has_world():
+		var loc: Dictionary = Data.world_location(id)
+		if loc.is_empty() or bool(loc.get("hidden", false)):
+			return "unknown"
+		if not bool(loc.get("implemented", false)):
+			# Planned locations are always shown as future places; they never open travel.
+			return "future"
+		if not bool(disc.get(id, false)) and id != str(model.get("current", "")):
+			return "unknown"
+		if not Data.map_unlocked(id):
+			return "locked"
+		var vis0: Dictionary = model.get("visited", {})
+		if bool(vis0.get(id, false)) or id == str(model.get("current", "")):
+			return "visited"
+		return "unvisited"
 	if not bool(disc.get(id, false)):
 		return "unknown"
 	var unlock: Dictionary = model.get("unlocked", {})
@@ -188,6 +223,22 @@ func _map_state_of(id: String) -> String:
 func _sync_map_nodes() -> void:
 	_map_node_rects.clear()
 	if mode != "map":
+		return
+	if _has_world():
+		var w: Dictionary = model["world"]
+		for l in w.get("locations", []):
+			var ld: Dictionary = l
+			if bool(ld.get("hidden", false)):
+				continue
+			var lid := str(ld.get("id", ""))
+			var st0 := _map_state_of(lid)
+			_map_node_rects.append({
+				"id": lid, "name": str(ld.get("name", lid)), "state": st0,
+				"pos": _mmap_pos(float(ld.get("x", 0)), float(ld.get("y", 0))),
+				"open": st0 == "visited" or st0 == "unvisited",
+				"kind": str(ld.get("kind", "area")), "region": str(ld.get("region", "")),
+				"implemented": bool(ld.get("implemented", false)),
+			})
 		return
 	var nodes: Array = model.get("nodes", [])
 	for n in nodes:
@@ -203,10 +254,11 @@ func _sync_map_nodes() -> void:
 		})
 
 func _map_node_at(d: Vector2) -> String:
+	var rad: float = 16.0 if _has_world() else 24.0
 	for nr in _map_node_rects:
 		var nd: Dictionary = nr
 		var p: Vector2 = nd["pos"]
-		if p.distance_to(d) <= 24.0:
+		if p.distance_to(d) <= rad:
 			return str(nd.get("id", ""))
 	return ""
 
@@ -1115,22 +1167,29 @@ func _draw_map_left() -> void:
 	_draw_ribbon()
 	var cur := str(model.get("current", ""))
 	var cur_name := "Veyra"
-	for n in model.get("nodes", []):
-		if str((n as Array)[0]) == cur:
-			cur_name = str((n as Array)[1])
+	if _has_world():
+		var wl: Dictionary = Data.world_location(cur)
+		if not wl.is_empty():
+			cur_name = str(wl.get("name", cur))
+	else:
+		for n in model.get("nodes", []):
+			if str((n as Array)[0]) == cur:
+				cur_name = str((n as Array)[1])
 	_draw_info_panel("YOU ARE IN", cur_name, "FOUND", str(int(model.get("regions_found", 0))) + " / " + str(int(model.get("regions_total", 0))), 22)
 
 func _draw_map_right() -> void:
-	_txt(Vector2(546, 90), str(model.get("title", "Map")), 34, INK, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	_txt(Vector2(548, 112), str(model.get("hint", "Tap a discovered area to travel there.")), 13, INK_SOFT)
+	_txt(Vector2(546, 88), str(model.get("title", "Map")), 32, INK, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	_txt(Vector2(548, 110), str(model.get("hint", "Tap a discovered area to travel there.")), 11, INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT, 454.0)
 	_draw_map_frame()
 	_draw_map_strip()
 
 func _mmap_pts(arr: Array) -> Array:
 	var out: Array = []
 	for q in arr:
-		var v: Vector2 = q
-		out.append(_mmap_pos(v.x, v.y))
+		if q is Vector2:
+			out.append(_mmap_pos(q.x, q.y))
+		else:
+			out.append(_mmap_pos(float(q[0]), float(q[1])))
 	return out
 
 func _draw_map_frame() -> void:
@@ -1147,148 +1206,306 @@ func _draw_map_frame() -> void:
 	_draw_map_roads()
 	_draw_map_nodes()
 
+func _ell_poly(c: Vector2, rx: float, ry: float, n: int = 22) -> Array:
+	var pts: Array = []
+	for i in n:
+		var a := TAU * float(i) / float(n)
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	return pts
+
+func _draw_tree_blob(p: Vector2, r: float, ink: Color) -> void:
+	draw_circle(p, r, Color(0.36, 0.49, 0.31, 0.95))
+	draw_circle(p + Vector2(-r * 0.18, -r * 0.24), r * 0.72, Color(0.45, 0.59, 0.37, 0.98))
+	draw_circle(p + Vector2(r * 0.16, -r * 0.42), r * 0.4, Color(0.56, 0.69, 0.43, 0.98))
+	draw_arc(p, r, PI * 0.1, PI * 0.9, 8, _ta(ink, 0.35), 1.0, true)
+
+func _draw_mtn(p: Vector2, r: float, base: Color, snow: bool, ink: Color) -> void:
+	var tri := [p + Vector2(-r, r * 0.72), p + Vector2(0, -r), p + Vector2(r, r * 0.72)]
+	_poly(tri, base)
+	if snow:
+		_poly([p + Vector2(-r * 0.34, -r * 0.32), p + Vector2(0, -r), p + Vector2(r * 0.34, -r * 0.32)], Color(0.95, 0.93, 0.86))
+	draw_polyline(_pp([tri[0], tri[1], tri[2], tri[0]]), ink, 1.2, true)
+
+func _draw_map_landmark(icon: String, p: Vector2) -> void:
+	var dk := Color(0.30, 0.22, 0.14, 0.9)
+	var lt := Color(0.93, 0.86, 0.68, 0.95)
+	match icon:
+		"well":
+			draw_circle(p, 4.0, dk); draw_circle(p, 2.2, Color(0.42, 0.66, 0.78))
+		"stone":
+			draw_rect(Rect2(p.x - 2.4, p.y - 3.6, 4.8, 7.2), dk); draw_rect(Rect2(p.x - 1.0, p.y - 2.0, 2.0, 4.0), lt)
+		"stump":
+			draw_circle(p, 3.4, Color(0.42, 0.32, 0.20)); draw_circle(p, 1.7, Color(0.66, 0.52, 0.34))
+		"arch", "gate":
+			draw_arc(p + Vector2(0, 1.0), 4.0, PI, TAU, 8, dk, 2.0, true)
+			draw_line(p + Vector2(-4.0, 1.0), p + Vector2(-4.0, 4.0), dk, 2.0, true)
+			draw_line(p + Vector2(4.0, 1.0), p + Vector2(4.0, 4.0), dk, 2.0, true)
+		"bell":
+			_poly([p + Vector2(0, -4.6), p + Vector2(3.4, 2.4), p + Vector2(-3.4, 2.4)], Color(0.72, 0.56, 0.24))
+			draw_circle(p + Vector2(0, 3.2), 1.2, dk)
+		"pool":
+			draw_circle(p, 3.8, Color(0.36, 0.56, 0.68)); draw_circle(p, 2.2, Color(0.62, 0.82, 0.86))
+		"forge", "camp":
+			_poly([p + Vector2(-4.2, 3.2), p + Vector2(0, -4.0), p + Vector2(4.2, 3.2)], Color(0.78, 0.42, 0.24))
+			draw_line(p + Vector2(0, -4.0), p + Vector2(0, 3.2), dk, 1.0, true)
+		"lava":
+			draw_circle(p, 3.6, Color(0.86, 0.42, 0.20, 0.9)); draw_circle(p, 1.6, Color(1.0, 0.78, 0.34))
+		"bridge":
+			draw_line(p + Vector2(-5.0, 1.5), p + Vector2(5.0, 1.5), dk, 2.0, true)
+			draw_line(p + Vector2(-5.0, -1.5), p + Vector2(5.0, -1.5), Color(0.62, 0.46, 0.26), 2.4, true)
+		"tower":
+			draw_rect(Rect2(p.x - 2.6, p.y - 2.0, 5.2, 6.2), dk)
+			_poly([p + Vector2(-3.6, -2.0), p + Vector2(0, -6.2), p + Vector2(3.6, -2.0)], Color(0.52, 0.44, 0.62))
+		"hall":
+			draw_rect(Rect2(p.x - 4.6, p.y - 1.4, 9.2, 5.0), dk)
+			_poly([p + Vector2(-5.4, -1.4), p + Vector2(0, -5.0), p + Vector2(5.4, -1.4)], Color(0.62, 0.50, 0.36))
+		"kite":
+			_poly([p + Vector2(0, -5.4), p + Vector2(3.4, 0), p + Vector2(0, 5.0), p + Vector2(-3.4, 0)], Color(0.86, 0.74, 0.38))
+			draw_line(p + Vector2(0, 2.6), p + Vector2(2.6, 5.6), dk, 1.0, true)
+		"peak":
+			_draw_mtn(p, 5.0, Color(0.56, 0.58, 0.64), true, dk)
+		"tree":
+			draw_rect(Rect2(p.x - 1.0, p.y, 2.0, 4.6), dk)
+			draw_circle(p + Vector2(0, -1.6), 3.8, Color(0.42, 0.62, 0.36))
+			draw_circle(p + Vector2(-0.8, -0.6), 2.2, Color(0.86, 0.54, 0.60))
+		"altar":
+			draw_rect(Rect2(p.x - 3.4, p.y, 6.8, 3.0), dk)
+			draw_rect(Rect2(p.x - 1.4, p.y - 4.6, 2.8, 4.8), Color(0.86, 0.88, 0.94))
+			draw_circle(p + Vector2(0, -5.2), 1.5, Color(0.96, 0.92, 0.70))
+		_:
+			draw_circle(p, 2.4, dk)
+
 func _draw_map_art() -> void:
 	var mr := MAP_RECT
 	var ink := Color(0.32, 0.24, 0.15)
-	_rr(mr, Color(0.87, 0.80, 0.63), 4)
-	draw_rect(Rect2(mr.position.x + 4.0, mr.position.y + 4.0, mr.size.x - 8.0, 10.0), Color(0.42, 0.31, 0.18, 0.10))
-	for gx in [60.0, 120.0, 180.0, 240.0]:
-		draw_line(_mmap_pos(gx, 0.0), _mmap_pos(gx, 180.0), _ta(INK_SOFT, 0.10), 1.0, true)
-	for gy in [45.0, 90.0, 135.0]:
-		draw_line(_mmap_pos(0.0, gy), _mmap_pos(300.0, gy), _ta(INK_SOFT, 0.10), 1.0, true)
-	var land_pts := [Vector2(0, 6), Vector2(120, 0), Vector2(262, 0), Vector2(284, 26), Vector2(286, 88), Vector2(268, 128), Vector2(238, 156), Vector2(190, 168), Vector2(120, 178), Vector2(30, 180), Vector2(0, 172)]
-	_poly(_mmap_pts(land_pts), Color(0.74, 0.69, 0.48))
-	draw_polyline(_pp(_mmap_pts(land_pts)), ink, 2.0, true)
-	var sea_pts := [Vector2(284, 0), Vector2(300, 0), Vector2(300, 180), Vector2(214, 180), Vector2(236, 168), Vector2(262, 146), Vector2(280, 112), Vector2(286, 70)]
-	_poly(_mmap_pts(sea_pts), Color(0.60, 0.71, 0.71))
-	draw_polyline(_pp(_mmap_pts(sea_pts)), ink, 1.6, true)
-	for wp in [[291, 40], [292, 88], [282, 130], [256, 160], [232, 172], [270, 62], [287, 154]]:
+	_map_region_rects.clear()
+	_rr(mr, Color(0.58, 0.69, 0.70), 4)
+	draw_rect(Rect2(mr.position.x + 4.0, mr.position.y + 4.0, mr.size.x - 8.0, 9.0), Color(0.42, 0.31, 0.18, 0.10))
+	# sea waves around the continent
+	for wp in [[36, 110], [80, 60], [960, 90], [975, 640], [900, 780], [320, 815], [720, 812], [26, 640], [500, 24], [640, 30]]:
 		var p := _mmap_pos(float(wp[0]), float(wp[1]))
 		draw_arc(p, 5.0, PI * 1.1, PI * 1.9, 8, _ta(Color(0.22, 0.38, 0.44), 0.55), 1.4, true)
-	for fp in [[52, 100, 26, 20], [48, 150, 24, 18]]:
-		var c0 := _mmap_pos(float(fp[0]), float(fp[1]))
-		var hw: float = float(fp[2]) * 0.5 * 1.3
-		var hh: float = float(fp[3]) * 0.5 * 1.8
-		draw_rect(Rect2(c0.x - hw, c0.y - hh, hw * 2.0, hh * 2.0), Color(0.62, 0.60, 0.40, 0.9))
-		draw_rect(Rect2(c0.x - hw, c0.y - hh, hw * 2.0, hh * 2.0), _ta(ink, 0.65), false, 1.2)
-		for k in 3:
-			var yy := c0.y - hh + (k + 1) * hh * 0.5
-			draw_line(Vector2(c0.x - hw + 3.0, yy), Vector2(c0.x + hw - 3.0, yy), Color(0.48, 0.46, 0.28, 0.6), 1.0, true)
-	for fp in [[126, 52], [142, 44], [162, 50], [180, 68], [118, 82], [136, 96], [166, 94], [188, 88], [150, 70], [108, 66], [198, 74]]:
-		var p2 := _mmap_pos(float(fp[0]), float(fp[1]))
-		draw_circle(p2, 16.0, Color(0.38, 0.50, 0.32))
-		draw_circle(p2 + Vector2(-2.5, -3.5), 11.0, Color(0.46, 0.59, 0.38))
-		draw_circle(p2 + Vector2(2.5, -6.0), 6.0, Color(0.56, 0.68, 0.44))
-		draw_arc(p2, 16.0, PI * 0.1, PI * 0.9, 8, _ta(ink, 0.45), 1.2, true)
-	var river_pts := [Vector2(166, 0), Vector2(172, 34), Vector2(190, 64), Vector2(206, 84), Vector2(224, 98), Vector2(246, 104), Vector2(266, 112), Vector2(284, 118)]
-	var rp := _pp(_mmap_pts(river_pts))
-	draw_polyline(rp, Color(0.36, 0.52, 0.60), 7.0, true)
-	draw_polyline(rp, Color(0.58, 0.74, 0.78), 4.0, true)
-	var lake_c := _mmap_pos(224, 100)
-	draw_circle(lake_c, 20.0, Color(0.36, 0.52, 0.60))
-	draw_circle(lake_c + Vector2(-3, -2), 15.0, Color(0.58, 0.74, 0.78))
-	draw_arc(lake_c, 9.0, PI * 1.1, PI * 1.9, 8, Color(0.86, 0.94, 0.94, 0.7), 1.4, true)
-	for mt in [[150, 34, 15], [176, 40, 13], [138, 44, 11], [146, 126, 14], [170, 132, 12], [232, 62, 12], [246, 76, 10], [208, 150, 11]]:
-		var c1 := _mmap_pos(float(mt[0]), float(mt[1]))
-		var r0: float = float(mt[2]) * 1.25
-		var tri := [c1 + Vector2(-r0, r0 * 0.7), c1 + Vector2(0, -r0), c1 + Vector2(r0, r0 * 0.7)]
-		_poly(tri, Color(0.62, 0.53, 0.40))
-		_poly([c1 + Vector2(-r0 * 0.35, -r0 * 0.35), c1 + Vector2(0, -r0), c1 + Vector2(r0 * 0.35, -r0 * 0.35)], Color(0.94, 0.92, 0.84))
-		draw_polyline(_pp([tri[0], tri[1], tri[2], tri[0]]), ink, 1.5, true)
-	var lava := _mmap_pos(206, 140)
-	draw_circle(lava, 12.0, Color(0.85, 0.45, 0.22, 0.35))
-	draw_circle(lava, 6.0, Color(0.92, 0.55, 0.25, 0.85))
-	for cp in [[250, 20], [286, 28], [262, 12]]:
-		var p3 := _mmap_pos(float(cp[0]), float(cp[1]))
-		draw_circle(p3, 14.0, Color(0.97, 0.95, 0.88, 0.45))
+	# continent outline (world coordinates)
+	var land_pts := [[44, 186], [96, 118], [214, 104], [330, 58], [470, 22], [624, 38], [762, 94], [892, 144], [982, 232], [998, 332], [968, 430], [996, 520], [948, 640], [900, 722], [820, 798], [700, 814], [600, 804], [470, 786], [300, 808], [160, 804], [58, 780], [12, 688], [34, 600], [16, 470], [46, 360]]
+	var lp := _mmap_pts(land_pts)
+	_poly(lp, Color(0.83, 0.77, 0.58))
+	draw_polyline(_pp(lp + [lp[0]]), ink, 1.8, true)
+	# --- Region 5: The Spiral Cloister crag (north-west)
+	var c5 := _mmap_pos(105, 262)
+	_poly(_ell_poly(c5, 44, 36), Color(0.52, 0.48, 0.60, 0.50))
+	_draw_mtn(_mmap_pos(76, 252), 13.0, Color(0.48, 0.44, 0.56), false, ink)
+	_draw_mtn(_mmap_pos(102, 238), 15.0, Color(0.52, 0.47, 0.60), true, ink)
+	_draw_mtn(_mmap_pos(130, 262), 11.0, Color(0.46, 0.42, 0.54), false, ink)
+	draw_arc(_mmap_pos(92, 274), 8.0, 0.4, 5.2, 10, Color(0.42, 0.32, 0.58, 0.8), 1.6, true)
+	# --- Region 4: Hollowmere marsh (west)
+	var c4 := _mmap_pos(150, 460)
+	_poly(_ell_poly(c4, 62, 62), Color(0.54, 0.63, 0.45, 0.55))
+	draw_circle(_mmap_pos(128, 430), 11.0, Color(0.42, 0.58, 0.68))
+	draw_circle(_mmap_pos(128, 430) + Vector2(-2, -2), 7.5, Color(0.62, 0.78, 0.82))
+	draw_circle(_mmap_pos(92, 520), 8.0, Color(0.42, 0.58, 0.68))
+	draw_circle(_mmap_pos(92, 520) + Vector2(-1.5, -1.5), 5.4, Color(0.62, 0.78, 0.82))
+	for rp in [[176, 470], [188, 486], [170, 500], [160, 520], [192, 440], [118, 552], [104, 470]]:
+		var rq := _mmap_pos(float(rp[0]), float(rp[1]))
+		draw_line(rq + Vector2(0, 3.0), rq + Vector2(0, -3.0), Color(0.34, 0.46, 0.30, 0.85), 1.2, true)
+		draw_line(rq + Vector2(0, 1.0), rq + Vector2(2.2, -1.6), Color(0.34, 0.46, 0.30, 0.85), 1.1, true)
+		draw_line(rq + Vector2(0, 1.0), rq + Vector2(-2.2, -1.6), Color(0.34, 0.46, 0.30, 0.85), 1.1, true)
+	# --- Region 6: Galecliff Highlands (north)
+	var c6 := _mmap_pos(470, 100)
+	_poly(_ell_poly(c6, 78, 38), Color(0.56, 0.66, 0.69, 0.48))
+	_draw_mtn(_mmap_pos(408, 96), 12.0, Color(0.56, 0.56, 0.58), true, ink)
+	_draw_mtn(_mmap_pos(452, 82), 15.0, Color(0.60, 0.60, 0.62), true, ink)
+	_draw_mtn(_mmap_pos(548, 96), 14.0, Color(0.54, 0.55, 0.60), true, ink)
+	_draw_mtn(_mmap_pos(506, 122), 10.0, Color(0.58, 0.58, 0.62), false, ink)
+	for wl in [[420, 132], [520, 52], [580, 148], [360, 86]]:
+		var wq := _mmap_pos(float(wl[0]), float(wl[1]))
+		draw_arc(wq, 5.0, 0.2, 2.6, 8, _ta(Color(0.36, 0.50, 0.58), 0.7), 1.2, true)
+		draw_arc(wq + Vector2(5.0, 2.0), 4.0, 0.4, 2.8, 8, _ta(Color(0.36, 0.50, 0.58), 0.6), 1.1, true)
+	# --- Region 8: The Veil Gate plateau (east)
+	var c8 := _mmap_pos(924, 318)
+	_poly(_ell_poly(c8, 40, 86), Color(0.55, 0.50, 0.64, 0.52))
+	for cl in [[902, 148], [928, 136], [952, 150], [880, 180]]:
+		var cq := _mmap_pos(float(cl[0]), float(cl[1]))
+		draw_circle(cq, 7.0, Color(0.95, 0.94, 0.96, 0.7))
+		draw_circle(cq + Vector2(6.0, 1.5), 5.0, Color(0.95, 0.94, 0.96, 0.6))
+	for cl2 in [[900, 368], [944, 356], [962, 496], [872, 512]]:
+		var cq2 := _mmap_pos(float(cl2[0]), float(cl2[1]))
+		draw_arc(cq2, 6.0, PI * 0.1, PI * 0.9, 8, _ta(Color(0.40, 0.34, 0.54), 0.55), 1.2, true)
+	# --- Region 2: The Sunken Reach (north-east coast)
+	var c2 := _mmap_pos(770, 268)
+	_poly(_ell_poly(c2, 58, 48), Color(0.50, 0.67, 0.76, 0.50))
+	draw_circle(_mmap_pos(760, 246), 17.0, Color(0.40, 0.56, 0.68))
+	draw_circle(_mmap_pos(760, 246) + Vector2(-3, -2), 12.0, Color(0.58, 0.74, 0.80))
+	draw_arc(_mmap_pos(760, 246), 7.0, PI * 1.1, PI * 1.9, 8, Color(0.88, 0.94, 0.94, 0.75), 1.3, true)
+	for dq in [[716, 300], [736, 330], [780, 360], [820, 286], [850, 350], [690, 220]]:
+		var dp := _mmap_pos(float(dq[0]), float(dq[1]))
+		draw_line(dp + Vector2(-2.6, 2.6), dp + Vector2(-2.6, -2.6), _ta(ink, 0.7), 1.6, true)
+		draw_line(dp + Vector2(2.6, 2.6), dp + Vector2(2.6, -2.6), _ta(ink, 0.7), 1.6, true)
+		draw_line(dp + Vector2(-3.6, -2.6), dp + Vector2(3.6, -2.6), _ta(ink, 0.7), 1.4, true)
+	# river from the highlands down through the vale into the Sunken Reach and the sea
+	var river_pts := [[540, 70], [612, 138], [682, 196], [744, 232], [792, 252], [856, 286], [922, 300], [986, 330]]
+	var rv := _pp(_mmap_pts(river_pts))
+	draw_polyline(rv, Color(0.36, 0.52, 0.60), 5.5, true)
+	draw_polyline(rv, Color(0.60, 0.76, 0.80), 2.6, true)
+	# --- Region 1: Lumen Hollow Vale (south-west)
+	var c1 := _mmap_pos(330, 548)
+	_poly(_ell_poly(c1, 86, 70), Color(0.54, 0.68, 0.42, 0.55))
+	for tp in [[246, 470], [292, 500], [372, 468], [430, 366], [470, 322], [404, 322], [330, 620], [226, 556], [300, 430], [452, 442], [364, 404], [266, 660], [180, 600]]:
+		_draw_tree_blob(_mmap_pos(float(tp[0]), float(tp[1])), 6.0, ink)
+	draw_circle(_mmap_pos(606, 412), 9.0, Color(0.42, 0.58, 0.68))
+	draw_circle(_mmap_pos(606, 412) + Vector2(-1.5, -1.5), 6.0, Color(0.62, 0.78, 0.82))
+	# --- Region 3: Emberdeep (south-east of the vale)
+	var c3 := _mmap_pos(630, 620)
+	_poly(_ell_poly(c3, 64, 62), Color(0.52, 0.40, 0.34, 0.58))
+	_draw_mtn(_mmap_pos(612, 592), 13.0, Color(0.40, 0.31, 0.30), false, ink)
+	draw_circle(_mmap_pos(614, 586), 2.6, Color(0.95, 0.55, 0.24, 0.9))
+	for lv in [[560, 640], [592, 660], [640, 690], [684, 652], [712, 704], [664, 742], [536, 700], [588, 730]]:
+		var lq := _mmap_pos(float(lv[0]), float(lv[1]))
+		draw_circle(lq, 5.0, Color(0.88, 0.46, 0.22, 0.35))
+		draw_circle(lq, 2.4, Color(0.96, 0.60, 0.26, 0.9))
+	var lava_line := _pp(_mmap_pts([[548, 628], [594, 668], [648, 684], [692, 668], [724, 712]]))
+	draw_polyline(lava_line, Color(0.86, 0.44, 0.20, 0.75), 2.0, true)
+	# --- Region 7: The Drowning Coast (far south-west shore)
+	var c7 := _mmap_pos(182, 722)
+	_poly(_ell_poly(c7, 64, 38), Color(0.80, 0.74, 0.56, 0.60))
+	for sh in [[70, 690], [92, 730], [118, 772], [210, 790], [262, 760], [292, 720], [230, 668]]:
+		var sq := _mmap_pos(float(sh[0]), float(sh[1]))
+		draw_arc(sq, 5.0, PI * 1.05, PI * 1.95, 8, Color(0.92, 0.96, 0.94, 0.75), 1.3, true)
+		draw_arc(sq + Vector2(4.0, 2.0), 4.0, PI * 1.05, PI * 1.95, 8, _ta(Color(0.30, 0.46, 0.52), 0.55), 1.1, true)
+	# --- landmarks (small icons, all regions)
+	if _has_world():
+		var w: Dictionary = model["world"]
+		for lm in w.get("landmarks", []):
+			var lmd: Dictionary = lm
+			_draw_map_landmark(str(lmd.get("icon", "")), _mmap_pos(float(lmd.get("x", 0)), float(lmd.get("y", 0))))
+		# region names
+		for rg in w.get("regions", []):
+			var rd: Dictionary = rg
+			var rid := str(rd.get("id", ""))
+			if not MAP_REGION_LABEL.has(rid):
+				continue
+			var lw: Array = MAP_REGION_LABEL[rid]
+			var rname := str(rd.get("name", "")).to_upper()
+			var rp2 := _mmap_pos(float(lw[0]), float(lw[1]))
+			var f: Font = get_theme_default_font()
+			var tw: float = f.get_string_size(rname, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9).x
+			_map_region_rects.append(Rect2(rp2.x - tw * 0.5, rp2.y - 10.0, tw, 13.0))
+			_txtc(rp2.x + 0.6, rp2.y + 0.6, rname, 9, _ta(Color(0.96, 0.92, 0.80), 0.75), true)
+			_txtc(rp2.x, rp2.y, rname, 9, Color(0.30, 0.22, 0.13), true)
 	_rr(mr, Color(0, 0, 0, 0), 4, _ta(ink, 0.9), 2)
 
 func _draw_map_roads() -> void:
-	var nodes: Array = model.get("nodes", [])
-	var links: Array = model.get("links", [])
-	for l in links:
-		var ld: Array = l
-		var a: int = int(ld[0])
-		var b: int = int(ld[1])
-		if a < 0 or b < 0 or a >= nodes.size() or b >= nodes.size():
+	if not _has_world():
+		# legacy map model fallback
+		var nodes: Array = model.get("nodes", [])
+		var links: Array = model.get("links", [])
+		for l in links:
+			var ld: Array = l
+			var a: int = int(ld[0])
+			var b: int = int(ld[1])
+			if a < 0 or b < 0 or a >= nodes.size() or b >= nodes.size():
+				continue
+			var na: Array = nodes[a]
+			var nb: Array = nodes[b]
+			if _is_hidden_node(na) or _is_hidden_node(nb):
+				continue
+			var pa := _mmap_pos(float(na[2]), float(na[3]))
+			var pb := _mmap_pos(float(nb[2]), float(nb[3]))
+			var sa := _map_state_of(str(na[0]))
+			var sb := _map_state_of(str(nb[0]))
+			if (sa == "visited" or sa == "unvisited") and (sb == "visited" or sb == "unvisited"):
+				draw_line(pa, pb, Color(0.36, 0.27, 0.17, 0.95), 6.5, true)
+				draw_line(pa, pb, Color(0.80, 0.68, 0.44, 0.98), 3.6, true)
+			else:
+				draw_dashed_line(pa, pb, Color(0.42, 0.38, 0.34, 0.45), 2.2, 5.0, true)
+		return
+	var w: Dictionary = model["world"]
+	var locs: Dictionary = {}
+	for l in w.get("locations", []):
+		locs[str((l as Dictionary).get("id", ""))] = l
+	for r in w.get("routes", []):
+		var rt: Dictionary = r
+		var a_id := str(rt.get("from", ""))
+		var b_id := str(rt.get("to", ""))
+		if not locs.has(a_id) or not locs.has(b_id):
 			continue
-		var na: Array = nodes[a]
-		var nb: Array = nodes[b]
-		if _is_hidden_node(na) or _is_hidden_node(nb):
+		var la: Dictionary = locs[a_id]
+		var lb: Dictionary = locs[b_id]
+		if bool(la.get("hidden", false)) or bool(lb.get("hidden", false)):
 			continue
-		var pa := _mmap_pos(float(na[2]), float(na[3]))
-		var pb := _mmap_pos(float(nb[2]), float(nb[3]))
-		var ida := str(na[0])
-		var idb := str(nb[0])
-		var sa := _map_state_of(ida)
-		var sb := _map_state_of(idb)
-		var known: bool = sa != "unknown" and sb != "unknown"
-		var open_ab: bool = (sa == "visited" or sa == "unvisited") and (sb == "visited" or sb == "unvisited")
+		var pa2 := _mmap_pos(float(la.get("x", 0)), float(la.get("y", 0)))
+		var pb2 := _mmap_pos(float(lb.get("x", 0)), float(lb.get("y", 0)))
+		var sa2 := _map_state_of(a_id)
+		var sb2 := _map_state_of(b_id)
+		var kind := str(rt.get("kind", "road"))
+		var sea: bool = kind in ["boat", "ferry"]
+		var open_ab: bool = (sa2 == "visited" or sa2 == "unvisited") and (sb2 == "visited" or sb2 == "unvisited")
 		if open_ab:
-			draw_line(pa, pb, Color(0.36, 0.27, 0.17, 0.95), 6.5, true)
-			draw_line(pa, pb, Color(0.80, 0.68, 0.44, 0.98), 3.6, true)
-			draw_dashed_line(pa, pb, Color(0.96, 0.90, 0.72, 0.8), 1.3, 6.0, true)
+			if sea:
+				draw_dashed_line(pa2, pb2, Color(0.28, 0.46, 0.58, 0.95), 2.6, 5.0, true)
+			else:
+				draw_line(pa2, pb2, Color(0.38, 0.28, 0.17, 0.9), 4.6, true)
+				draw_line(pa2, pb2, Color(0.82, 0.70, 0.46, 0.98), 2.4, true)
 		else:
-			var col: Color = Color(0.40, 0.36, 0.32, 0.7) if known else Color(0.42, 0.38, 0.34, 0.32)
-			draw_dashed_line(pa, pb, col, 2.4, 5.5, true)
-		if (ida == "ruins" and idb == "veilgate") or (ida == "veilgate" and idb == "ruins"):
-			var mid := (pa + pb) * 0.5
-			var dir := (pb - pa).normalized()
-			var nrm := Vector2(-dir.y, dir.x)
-			var quad := PackedVector2Array([mid - dir * 9.0 - nrm * 5.5, mid + dir * 9.0 - nrm * 5.5, mid + dir * 9.0 + nrm * 5.5, mid - dir * 9.0 + nrm * 5.5])
-			draw_colored_polygon(quad, Color(0.52, 0.38, 0.24, 1.0))
-			for k in 3:
-				var off := -5.5 + k * 5.5
-				draw_line(mid + dir * off - nrm * 5.5, mid + dir * off + nrm * 5.5, Color(0.28, 0.20, 0.12, 0.9), 1.4, true)
+			var far: bool = sa2 == "future" or sb2 == "future"
+			var col: Color = Color(0.30, 0.48, 0.60, 0.66) if sea else (Color(0.48, 0.38, 0.26, 0.62) if far else Color(0.42, 0.38, 0.34, 0.55))
+			draw_dashed_line(pa2, pb2, col, 1.6 if far else 2.0, 4.5, true)
+		if sea:
+			var mid := (pa2 + pb2) * 0.5
+			_poly([mid + Vector2(0, -5.0), mid + Vector2(3.4, 3.0), mid + Vector2(-3.4, 3.0)], Color(0.92, 0.88, 0.74, 0.95))
+			draw_line(mid + Vector2(0, -5.0), mid + Vector2(0, 3.6), Color(0.30, 0.24, 0.16, 0.9), 1.0, true)
 
-func _draw_map_nodes() -> void:
-	var cur := str(model.get("current", ""))
-	for nr in _map_node_rects:
-		var nd: Dictionary = nr
-		var id := str(nd.get("id", ""))
-		var p: Vector2 = nd["pos"]
-		var st := str(nd.get("state", "unknown"))
-		var col: Color = MAP_AREA_COL.get(id, Color(0.72, 0.62, 0.42))
-		if st == "unknown":
-			col = Color(0.42, 0.40, 0.36)
-		elif st == "locked":
-			col = Color(0.56, 0.53, 0.48)
-		if id == cur:
-			draw_arc(p, 21.0, 0.0, TAU, 28, _ta(GOLD, 0.95), 3.0, true)
-			draw_arc(p, 25.0, 0.0, TAU, 28, _ta(GOLD, 0.35), 2.0, true)
-		if id == _hover_node or id == _sel_node:
-			draw_arc(p, 19.0, 0.0, TAU, 24, _ta(CREAM, 0.95), 2.4, true)
-		draw_circle(p + Vector2(0.0, 2.5), 17.0, Color(0.10, 0.07, 0.05, 0.35))
-		draw_circle(p, 16.5, Color(0.20, 0.16, 0.12))
-		draw_circle(p, 14.0, col)
-		draw_circle(p + Vector2(-3.0, -4.0), 8.0, _ta(Color(1, 1, 1), 0.14))
-		if st == "unknown":
-			_txtc(p.x, p.y + 5.0, "?", 15, Color(0.94, 0.90, 0.80), true)
-		elif st == "locked":
-			draw_rect(Rect2(p.x - 5.5, p.y - 1.0, 11.0, 8.5), Color(0.13, 0.12, 0.16, 0.95), true)
-			draw_arc(p + Vector2(0, -1.0), 4.0, PI, TAU, 10, Color(0.13, 0.12, 0.16, 0.95), 2.2, true)
-			draw_circle(p + Vector2(0, 3.0), 1.6, col.lightened(0.25))
-		else:
-			_draw_map_glyph(id, p, Color(0.14, 0.11, 0.08))
-			if st == "visited" and id != cur:
-				var tb := p + Vector2(11.5, -10.5)
-				draw_circle(tb, 6.0, Color(0.20, 0.46, 0.28))
-				draw_arc(tb, 6.0, 0.0, TAU, 12, Color(0.96, 0.90, 0.72), 1.4, true)
-				draw_line(tb + Vector2(-2.6, 0.2), tb + Vector2(-0.8, 2.2), Color(0.98, 0.94, 0.82), 1.8, true)
-				draw_line(tb + Vector2(-0.8, 2.2), tb + Vector2(2.8, -2.2), Color(0.98, 0.94, 0.82), 1.8, true)
-		var label := str(nd.get("name", id))
-		if st == "unknown":
-			label += " (?)"
-		elif st == "locked":
-			label += " (locked)"
-		if id == cur:
-			label += " - you"
-		var lcol: Color = Color(0.28, 0.19, 0.09) if (st == "visited" or st == "unvisited") else Color(0.38, 0.33, 0.28)
-		if id == cur:
-			lcol = Color(0.44, 0.22, 0.05)
-		var ly: float = p.y - 27.0 if id in ["village", "forest", "ruins", "temple", "veilgate"] else p.y + 34.0
-		_txtc(p.x + 0.7, ly + 0.8, label, 11, _ta(CREAM, 0.78), true)
-		_txtc(p.x, ly, label, 11, lcol, true)
+func _rect_hits_point(r: Rect2, p: Vector2, rad: float) -> bool:
+	var q := Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
+	return q.distance_to(p) < rad
+
+func _label_fits(r: Rect2, placed: Array, node_pos: Array, self_pos: Vector2) -> bool:
+	for pr in placed:
+		if (pr as Rect2).intersects(r):
+			return false
+	for np in node_pos:
+		var q: Vector2 = np
+		if q.distance_to(self_pos) < 1.0:
+			continue
+		if _rect_hits_point(r, q, 10.5):
+			return false
+	return true
+
+func _draw_map_glyph_scaled(kind: String, p: Vector2, ink: Color, k: float) -> void:
+	# kinds reused from the original map ids: village, forest, ruins, caves, gate, temple
+	match kind:
+		"village":
+			draw_rect(Rect2(p.x - 5.0 * k, p.y - 1.0 * k, 10.0 * k, 6.5 * k), ink, true)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-6.8 * k, -1.0 * k), p + Vector2(0, -6.8 * k), p + Vector2(6.8 * k, -1.0 * k)]), ink)
+			draw_rect(Rect2(p.x - 1.2, p.y + 1.8 * k, 2.4, 3.6 * k), Color(0.92, 0.76, 0.42), true)
+		"forest":
+			draw_rect(Rect2(p.x - 1.2, p.y + 1.6 * k, 2.4, 5.2 * k), ink, true)
+			draw_circle(p + Vector2(0, -3.4 * k), 5.2 * k, ink)
+			draw_circle(p + Vector2(-3.4 * k, 0), 3.8 * k, ink)
+			draw_circle(p + Vector2(3.4 * k, 0), 3.8 * k, ink)
+		"ruins":
+			for cx in [-5, 0, 5]:
+				draw_rect(Rect2(p.x + float(cx) * k - 1.3, p.y - 4.4 * k, 2.6, 8.8 * k), ink, true)
+			draw_rect(Rect2(p.x - 6.8 * k, p.y - 6.0 * k, 13.6 * k, 2.2), ink, true)
+			draw_rect(Rect2(p.x - 6.8 * k, p.y + 3.6 * k, 13.6 * k, 2.2), ink, true)
+		"caves":
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-6.8 * k, 4.4 * k), p + Vector2(-0.8 * k, -6.0 * k), p + Vector2(6.8 * k, 4.4 * k)]), ink)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-2.8 * k, 4.4 * k), p + Vector2(0, -1.2 * k), p + Vector2(2.8 * k, 4.4 * k)]), Color(0.88, 0.52, 0.28))
+		"gate", "veilgate":
+			draw_rect(Rect2(p.x - 6.0 * k, p.y - 3.4 * k, 2.8 * k, 8.6 * k), ink, true)
+			draw_rect(Rect2(p.x + 3.2 * k, p.y - 3.4 * k, 2.8 * k, 8.6 * k), ink, true)
+			draw_arc(p + Vector2(0, -2.6 * k), 4.6 * k, PI, TAU, 10, ink, 2.4 * k, true)
+		"temple":
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-6.8 * k, 5.2 * k), p + Vector2(-4.2 * k, 0), p + Vector2(-2.6 * k, 0), p + Vector2(0, -6.0 * k), p + Vector2(2.6 * k, 0), p + Vector2(4.2 * k, 0), p + Vector2(6.8 * k, 5.2 * k)]), ink)
+			draw_circle(p + Vector2(0, -0.9 * k), 1.4 * k, Color(0.92, 0.94, 0.98))
+		"outpost":
+			draw_rect(Rect2(p.x - 2.2 * k, p.y - 1.6 * k, 4.4 * k, 6.8 * k), ink, true)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-3.2 * k, -1.6 * k), p + Vector2(0, -6.2 * k), p + Vector2(3.2 * k, -1.6 * k)]), ink)
+			draw_line(p + Vector2(0, -6.2 * k), p + Vector2(3.4 * k, -8.2 * k), ink, 1.4, true)
+		"area", "yard":
+			draw_line(p + Vector2(-4.4 * k, 4.4 * k), p + Vector2(4.4 * k, -4.4 * k), ink, 2.2, true)
+			draw_line(p + Vector2(-4.4 * k, -4.4 * k), p + Vector2(4.4 * k, 4.4 * k), ink, 2.2, true)
+		_:
+			draw_circle(p, 3.2 * k, ink)
 
 func _draw_map_glyph(id: String, p: Vector2, ink: Color) -> void:
 	match id:
@@ -1325,6 +1542,145 @@ func _draw_map_glyph(id: String, p: Vector2, ink: Color) -> void:
 		_:
 			draw_circle(p, 3.5, ink)
 
+func _draw_map_nodes() -> void:
+	var cur := str(model.get("current", ""))
+	var world_mode: bool = _has_world()
+	var placed: Array = []
+	for rr in _map_region_rects:
+		placed.append(rr)
+	var node_positions: Array = []
+	for nr in _map_node_rects:
+		node_positions.append((nr as Dictionary)["pos"])
+	# pass 1: node markers
+	for nr in _map_node_rects:
+		var nd: Dictionary = nr
+		var id := str(nd.get("id", ""))
+		var p: Vector2 = nd["pos"]
+		var st := str(nd.get("state", "unknown"))
+		var kind := str(nd.get("kind", id))
+		var col: Color = MAP_AREA_COL.get(kind, MAP_AREA_COL.get(id, Color(0.72, 0.62, 0.42)))
+		var rg := Data.world_region(str(nd.get("region", "")))
+		if not rg.is_empty():
+			col = Color(str(rg.get("color", "#b89a5e")))
+		if id == cur:
+			draw_arc(p, 15.5, 0.0, TAU, 28, _ta(GOLD, 0.95), 2.6, true)
+			draw_arc(p, 18.5, 0.0, TAU, 28, _ta(GOLD, 0.35), 1.6, true)
+		if id == _hover_node or id == _sel_node:
+			draw_arc(p, 14.5, 0.0, TAU, 24, _ta(CREAM, 0.95), 2.0, true)
+		if world_mode:
+			if st == "future":
+				draw_circle(p + Vector2(0.0, 1.6), 8.2, Color(0.10, 0.07, 0.05, 0.25))
+				draw_circle(p, 8.2, Color(0.89, 0.83, 0.67))
+				draw_arc(p, 8.2, 0.0, TAU, 20, _ta(Color(0.36, 0.28, 0.18), 0.9), 1.4, true)
+				draw_circle(p, 3.3, col.darkened(0.12))
+			elif st == "unknown":
+				draw_circle(p + Vector2(0.0, 1.6), 9.6, Color(0.10, 0.07, 0.05, 0.28))
+				draw_circle(p, 9.6, Color(0.50, 0.48, 0.44))
+				draw_arc(p, 9.6, 0.0, TAU, 20, _ta(Color(0.24, 0.20, 0.16), 0.85), 1.3, true)
+				_txtc(p.x, p.y + 3.8, "?", 11, Color(0.94, 0.90, 0.80), true)
+			elif st == "locked":
+				draw_circle(p + Vector2(0.0, 1.6), 10.4, Color(0.10, 0.07, 0.05, 0.30))
+				draw_circle(p, 10.4, Color(0.58, 0.55, 0.50))
+				draw_arc(p, 10.4, 0.0, TAU, 20, _ta(Color(0.26, 0.22, 0.18), 0.85), 1.3, true)
+				draw_rect(Rect2(p.x - 3.6, p.y - 0.6, 7.2, 5.6), Color(0.16, 0.14, 0.16, 0.95), true)
+				draw_arc(p + Vector2(0, -0.8), 2.6, PI, TAU, 8, Color(0.16, 0.14, 0.16, 0.95), 1.6, true)
+			else:
+				draw_circle(p + Vector2(0.0, 1.8), 11.0, Color(0.10, 0.07, 0.05, 0.32))
+				draw_circle(p, 11.0, Color(0.22, 0.17, 0.12))
+				draw_circle(p, 9.0, col.lightened(0.08))
+				draw_circle(p + Vector2(-2.2, -2.8), 4.6, _ta(Color(1, 1, 1), 0.15))
+				_draw_map_glyph_scaled(kind, p, Color(0.14, 0.11, 0.08), 0.72)
+				if st == "visited" and id != cur:
+					var tb := p + Vector2(8.0, -7.5)
+					draw_circle(tb, 4.4, Color(0.20, 0.46, 0.28))
+					draw_arc(tb, 4.4, 0.0, TAU, 12, Color(0.96, 0.90, 0.72), 1.1, true)
+					draw_line(tb + Vector2(-1.9, 0.1), tb + Vector2(-0.6, 1.6), Color(0.98, 0.94, 0.82), 1.4, true)
+					draw_line(tb + Vector2(-0.6, 1.6), tb + Vector2(2.1, -1.6), Color(0.98, 0.94, 0.82), 1.4, true)
+		else:
+			draw_circle(p + Vector2(0.0, 2.5), 17.0, Color(0.10, 0.07, 0.05, 0.35))
+			draw_circle(p, 16.5, Color(0.20, 0.16, 0.12))
+			draw_circle(p, 14.0, col)
+			if st == "unknown":
+				_txtc(p.x, p.y + 5.0, "?", 15, Color(0.94, 0.90, 0.80), true)
+			elif st == "locked":
+				draw_rect(Rect2(p.x - 5.5, p.y - 1.0, 11.0, 8.5), Color(0.13, 0.12, 0.16, 0.95), true)
+				draw_arc(p + Vector2(0, -1.0), 4.0, PI, TAU, 10, Color(0.13, 0.12, 0.16, 0.95), 2.2, true)
+			else:
+				_draw_map_glyph(id, p, Color(0.14, 0.11, 0.08))
+	# pass 2: labels, most important first, with collision avoidance
+	var order: Array = []
+	for nr in _map_node_rects:
+		var nd2: Dictionary = nr
+		var nid := str(nd2.get("id", ""))
+		var s2 := str(nd2.get("state", "unknown"))
+		var pr := 5
+		if nid == _sel_node or nid == _hover_node or nid == cur:
+			pr = 0
+		elif s2 == "visited" or s2 == "unvisited":
+			pr = 1
+		elif s2 == "future":
+			pr = 2
+		elif s2 == "locked":
+			pr = 3
+		order.append({"nd": nd2, "pr": pr})
+	order.sort_custom(func(a, b): return int(a["pr"]) < int(b["pr"]))
+	for item in order:
+		var nd3: Dictionary = item["nd"]
+		var id2 := str(nd3.get("id", ""))
+		var p2: Vector2 = nd3["pos"]
+		var st2 := str(nd3.get("state", "unknown"))
+		var forced: bool = id2 == _sel_node or id2 == _hover_node or id2 == cur or st2 == "visited" or st2 == "unvisited"
+		var label := str(nd3.get("name", id2))
+		if not world_mode:
+			if st2 == "unknown":
+				label += " (?)"
+			elif st2 == "locked":
+				label += " (locked)"
+			if id2 == cur:
+				label += " - you"
+		var fs := 9 if world_mode else 11
+		var f: Font = get_theme_default_font()
+		var tw: float = f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x
+		var rects_try: Array = [
+			Rect2(p2.x - tw * 0.5 - 1.5, p2.y - 15.5 - fs, tw + 3.0, fs + 3.0),
+			Rect2(p2.x - tw * 0.5 - 1.5, p2.y + 8.0, tw + 3.0, fs + 3.0),
+			Rect2(p2.x + 13.0, p2.y - fs * 0.5 - 1.0, tw + 3.0, fs + 3.0),
+			Rect2(p2.x - 13.0 - tw - 3.0, p2.y - fs * 0.5 - 1.0, tw + 3.0, fs + 3.0),
+		]
+		var chosen := Rect2()
+		var found_slot := false
+		for rtry in rects_try:
+			var r0: Rect2 = rtry
+			if not MAP_RECT.grow(-2.0).encloses(r0):
+				continue
+			if _label_fits(r0, placed, node_positions, p2):
+				chosen = r0
+				found_slot = true
+				break
+		if not found_slot:
+			if not forced:
+				continue
+			chosen = rects_try[0]
+		placed.append(chosen)
+		var ly: float = chosen.position.y + fs + 0.2
+		var lx: float = chosen.position.x + chosen.size.x * 0.5
+		var lcol: Color = Color(0.24, 0.17, 0.09)
+		if st2 == "future":
+			lcol = Color(0.36, 0.29, 0.20)
+		elif st2 == "locked":
+			lcol = Color(0.42, 0.38, 0.34)
+		elif st2 == "unknown":
+			lcol = Color(0.40, 0.38, 0.35)
+		if id2 == cur:
+			lcol = Color(0.46, 0.24, 0.05)
+		_txtc(lx + 0.6, ly + 0.6, label, fs, _ta(CREAM, 0.82), world_mode == false or forced)
+		_txtc(lx, ly, label, fs, lcol, world_mode == false or forced)
+
+func _fit_strip_text(s: String, max_chars: int) -> String:
+	if s.length() <= max_chars:
+		return s
+	return s.substr(0, max_chars - 2).strip_edges() + ".."
+
 func _draw_map_strip() -> void:
 	_draw_strip_panel()
 	var id := _hover_node if _hover_node != "" else _sel_node
@@ -1344,17 +1700,29 @@ func _draw_map_strip() -> void:
 			elif st == "locked":
 				state_txt = "Locked"
 				scol = Color(0.74, 0.58, 0.58)
-			_txt(Vector2(566, 548), nm, 16, Color(0.97, 0.90, 0.76), HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
-			_txt(Vector2(846, 548), state_txt, 12, scol, HORIZONTAL_ALIGNMENT_RIGHT, 140.0, true)
+			elif st == "future":
+				state_txt = "Future region"
+				scol = Color(0.80, 0.72, 0.52)
+			var wl: Dictionary = Data.world_location(id) if _has_world() else {}
 			var line := "Tap to travel there."
 			if st == "locked":
 				line = str((model.get("notes", {}) as Dictionary).get(id, "Locked."))
+			elif st == "future":
+				var rg: Dictionary = Data.world_region(str(wl.get("region", "")))
+				var ch_txt := "Chapter " + str(wl.get("chapter", rg.get("chapters", "?")))
+				line = "%s - %s. %s" % [str(rg.get("name", "Myravel")), ch_txt, str(wl.get("desc", "A future part of the journey."))]
+				line = _fit_strip_text(line, 74)
 			elif st == "unknown":
 				line = "Not discovered yet. Explore to reveal this place."
-			_txt(Vector2(566, 568), line, 11, Color(0.86, 0.78, 0.62), HORIZONTAL_ALIGNMENT_LEFT, 424.0)
+			elif not wl.is_empty():
+				var rg2: Dictionary = Data.world_region(str(wl.get("region", "")))
+				line = "%s - Chapter %s. Tap to travel there." % [str(rg2.get("name", "Myravel")), str(wl.get("chapter", "?"))]
+			_txt(Vector2(566, 552), nm, 15, Color(0.97, 0.90, 0.76), HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
+			_txt(Vector2(846, 552), state_txt, 12, scol, HORIZONTAL_ALIGNMENT_RIGHT, 140.0, true)
+			_txt(Vector2(566, 570), line, 10, Color(0.86, 0.78, 0.62), HORIZONTAL_ALIGNMENT_LEFT, 426.0)
 			return
-	_txt(Vector2(566, 548), "Tap a discovered area to travel there.", 14, Color(0.80, 0.72, 0.55))
-	_txt(Vector2(566, 568), "Gold ring: you. Padlock: locked. ?: undiscovered.", 11, Color(0.86, 0.78, 0.62))
+	_txt(Vector2(566, 550), "The world of Myravel", 14, Color(0.80, 0.72, 0.55), HORIZONTAL_ALIGNMENT_LEFT, 420.0, true)
+	_txt(Vector2(566, 570), "Gold ring: you. Padlock: locked. Hollow ring: future region. Check: visited.", 10, Color(0.86, 0.78, 0.62), HORIZONTAL_ALIGNMENT_LEFT, 426.0)
 
 # ------------------------------------------------------------------ bottom tabs
 func _draw_tabs() -> void:

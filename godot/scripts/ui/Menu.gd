@@ -724,7 +724,7 @@ func show_map() -> void:
 			if Data.areas.has(target):
 				w.begin_travel(target, Data.areas[target]["spawn"]))
 	vbox.add_child(mv)
-	_add_label("Tap a discovered area to travel there. Locked areas open as you explore. Gold ring: you. Padlock: locked. ?: undiscovered.", 10)
+	_add_label("Tap a discovered area on the world map to travel there. Planned regions are future places and cannot be entered yet. Gold ring: you. Padlock: locked. Hollow ring: future. ?: undiscovered.", 10)
 	var locked_lines: Array = []
 	for n in Data.map_nodes:
 		var nid2 := str(n[0])
@@ -750,18 +750,22 @@ func _map_model() -> Dictionary:
 	var found := 0
 	var total := 0
 	var disc: Dictionary = State.data.get("disc", {})
-	for n2 in Data.map_nodes:
-		if Data.map_hidden(str(n2[0])):
+	# Stage 42: the parchment sheet draws the full Myravel world map from world_map.json.
+	for l in Data.world_locations:
+		var ld: Dictionary = l
+		if bool(ld.get("hidden", false)) or not bool(ld.get("implemented", false)):
 			continue
 		total += 1
-		if bool(disc.get(str(n2[0]), false)):
+		if bool(disc.get(str(ld.get("id", "")), false)):
 			found += 1
 	return {
-		"mode": "map", "title": "Map", "hint": "Tap a discovered area to travel there.", "ribbon": "Map of Veyra",
+		"mode": "map", "title": "World Map", "hint": "Tap an open place to travel. Hollow rings are future regions. Padlocks open as you progress.",
+		"ribbon": "Map of Myravel",
 		"nodes": Data.map_nodes, "links": Data.map_links, "disc": disc,
 		"visited": State.data.get("visited", {}), "unlocked": unlocked, "notes": notes,
 		"current": str(world.area_id) if world != null else "",
 		"regions_found": found, "regions_total": total,
+		"world": {"locations": Data.world_locations, "regions": Data.world_regions, "routes": Data.world_routes, "landmarks": Data.world_landmarks, "size": Data.world_map.get("WORLD_SIZE", [1000, 820])},
 	}
 
 func _map_travel(target: String) -> void:

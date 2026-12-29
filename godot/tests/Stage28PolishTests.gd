@@ -826,7 +826,7 @@ func _t_parchment_inventory() -> void:
 	if not menu.inv_root.visible or menu.panel.visible:
 		mbad += "shown "
 	var mpv = menu.inv_view
-	if mpv == null or mpv.mode != "map" or mpv._map_node_rects.size() != 7:
+	if mpv == null or mpv.mode != "map" or mpv._map_node_rects.size() != Data.world_display_locations().size():
 		mbad += "model "
 	else:
 		mpv._fit()
