@@ -111,28 +111,28 @@
       "atlas": "common/warden_heart"
     },
     "pip_map": {
-      "fw": 60,
-      "fh": 54,
-      "ox": 34,
-      "oy": 64,
+      "fw": 35,
+      "fh": 40,
+      "ox": 47,
+      "oy": 15,
       "cols": 14,
       "rows": 12,
       "pad": 2,
       "count": 168,
       "source": "custom",
-      "atlas": "common/warden_heart"
+      "atlas": "common/pip_map"
     },
     "rootseed": {
-      "fw": 60,
-      "fh": 54,
-      "ox": 34,
-      "oy": 64,
+      "fw": 33,
+      "fh": 50,
+      "ox": 48,
+      "oy": 7,
       "cols": 14,
       "rows": 12,
       "pad": 2,
       "count": 168,
       "source": "custom",
-      "atlas": "common/warden_heart"
+      "atlas": "common/rootseed"
     }
   },
   "leather": {

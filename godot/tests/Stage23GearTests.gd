@@ -12,10 +12,10 @@ const PlayerScript = preload("res://scripts/world/Player.gd")
 const ARMORS := ["tunic", "leather", "barkmail", "tidal_mail"]
 const ACTIONS := [["walk", 8], ["idle", 12], ["run", 8], ["attack", 4], ["dodge", 4], ["jump", 4], ["hurt", 2]]
 const DIRS := ["down", "up", "left", "right"]
-const GEAR_ITEMS := {"helmet": ["hood", "warden_helm", "circlet", "ashen_helm"], "accessory": ["pendant", "ember_charm", "signet", "tidecharm", "warden_heart"]}
+const GEAR_ITEMS := {"helmet": ["hood", "warden_helm", "circlet", "ashen_helm"], "accessory": ["pendant", "ember_charm", "signet", "tidecharm", "warden_heart", "pip_map", "rootseed"]}
 # Frames where the item is completely hidden by the body in the reference art
 # (the item is still correct: it sits behind the limb/armor in those frames).
-const ZERO_FRAME_LIMIT := {"pendant": 1, "ember_charm": 2, "signet": 0, "tidecharm": 0, "hood": 0, "warden_helm": 0, "circlet": 0, "ashen_helm": 0, "warden_heart": 0}
+const ZERO_FRAME_LIMIT := {"pendant": 1, "ember_charm": 2, "signet": 0, "tidecharm": 0, "hood": 0, "warden_helm": 0, "circlet": 0, "ashen_helm": 0, "warden_heart": 0, "pip_map": 0, "rootseed": 0}
 
 var main = null
 var world = null
@@ -197,7 +197,7 @@ func _t_inventory() -> void:
 					if Data.gear_meta(a, id).is_empty():
 						bad += "%s missing meta for %s; " % [id, a]
 		print("  %-14s %-9s %s" % [id, t, visual])
-	ok(int(counts["weapon"]) == 4 and int(counts["armor"]) == 4 and int(counts["helmet"]) == 4 and int(counts["accessory"]) == 7, "inventory: 4 weapons, 4 armors, 4 helmets and 5 accessories are equippable", str(counts))
+	ok(int(counts["weapon"]) == 4 and int(counts["armor"]) == 4 and int(counts["helmet"]) == 4 and int(counts["accessory"]) == 7, "inventory: 4 weapons, 4 armors, 4 helmets and 7 accessories are equippable", str(counts))
 	ok(bad == "", "inventory: every equippable item has its visual asset (skin / weapon art / gear atlas)", bad)
 	var kinds_ok := true
 	for id in weapon_ids:
@@ -316,7 +316,7 @@ func _t_frame_coverage() -> void:
 				if a == "tunic":
 					summary += "  %-13s %3dx%-3d at (%2d,%2d) cover %d-%d px/frame, empty frames %d, mostly-hidden frames %d\n" % [id, fw, fh, int(meta.get("ox", 0)), int(meta.get("oy", 0)), min_cov, max_cov, zeros, sparse]
 	print(summary.strip_edges(false, true))
-	ok(bad == "", "coverage: all 9 gear items x 4 armors draw non-empty art in every frame, direction and action", bad)
+	ok(bad == "", "coverage: all 11 gear items x 4 armors draw non-empty art in every frame, direction and action", bad)
 
 func _key_for_index(idx: int) -> String:
 	var per_dir := 42
@@ -332,7 +332,7 @@ func _key_for_index(idx: int) -> String:
 
 # 4. every frame of every action and facing for every item and armor, on the real player
 func _t_frames_all_armors() -> void:
-	print("\n-- attachment on every frame (9 items x 4 armors x 168 frames) --")
+	print("\n-- attachment on every frame (11 items x 4 armors x 168 frames) --")
 	var bad := ""
 	var total := 0
 	for a in ARMORS:
@@ -378,7 +378,7 @@ func _t_frames_all_armors() -> void:
 				break
 		if bad.length() > 700:
 			break
-	ok(bad == "" and total == 6048, "attachment: every helmet and accessory follows the correct frame, atlas and pixel offset on all 6048 item/armor frames", "checked=%d %s" % [total, bad.substr(0, 700)])
+	ok(bad == "" and total == 7392, "attachment: every helmet and accessory follows the correct frame, atlas and pixel offset on all 7392 item/armor frames", "checked=%d %s" % [total, bad.substr(0, 700)])
 
 # 5. facing changes and animation changes produce different overlay art
 func _t_directions_and_animation() -> void:
@@ -423,7 +423,7 @@ func _t_directions_and_animation() -> void:
 					an_regs[str(_region_of(node))] = true
 				if an_regs.size() != int(an[1]):
 					bad_anim += "%s/%s frames %d/%d; " % [id, str(an[0]), an_regs.size(), int(an[1])]
-	ok(bad_dir == "", "facing: each of the 9 gear items uses distinct art for down, up, left and right", bad_dir)
+	ok(bad_dir == "", "facing: each of the 11 gear items uses distinct art for down, up, left and right", bad_dir)
 	ok(bad_anim == "", "animation: each gear item uses a distinct overlay frame for every frame of all 7 actions", bad_anim)
 	# the live animation loop drives the overlay frames (not just manual _apply_frame)
 	await _fresh()

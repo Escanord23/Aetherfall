@@ -25,7 +25,7 @@ Stage 42 adds the full planned world map (8 regions + Skyward Temple), implement
 ## Test results
 - Stage42Tests: 114 passed, 0 failed.
 - Stage22Tests: 270 passed, 0 failed.
-- Stage23GearTests: 49 passed, 0 failed.
+- Stage23GearTests: 51 passed, 0 failed.
 - Stage24Tests: 47 passed, 0 failed.
 - Stage25Tests: 111 passed, 0 failed.
 - Stage26Tests: 42 passed, 0 failed.
@@ -45,7 +45,7 @@ Stage 42 adds the full planned world map (8 regions + Skyward Temple), implement
 
 ## Known issues
 - No real Android device testing was performed. Only automated headless tests and a successful signed build.
-- New accessories reuse an existing gear atlas as placeholder art.
+- Pip's Map and Rootseed Charm now have dedicated custom gear atlases (common/pip_map.png, common/rootseed.png); no longer reuse the Warden Heart atlas. Stage23GearTests updated to 11 gear items (51 checks, 0 failures).
 - Real-device performance, touch feel and screen scaling were not verified on hardware.
 
 ## Testing distinction
