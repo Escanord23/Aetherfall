@@ -469,6 +469,18 @@ func gear_frame(armor: String, item: String, key: String) -> Texture2D:
 func enemy_frames(type: String, elm: String) -> Dictionary:
 	# returns anim -> Array[Texture2D]; keys follow the reference naming.
 	var out := {}
+	# Stage 44: the two sentinel mini-bosses have their own frame sets.
+	if type == "bramble_sentinel" or type == "tidebound_sentinel":
+		var pre_s := "bs" if type == "bramble_sentinel" else "ts"
+		var base_s: Dictionary = en_fr.get("brute", {})
+		for kind in base_s.keys():
+			var arr_s: Array = []
+			for i in int(base_s[kind]):
+				var ts := tex(pre_s + "_" + kind + "_" + str(i))
+				if ts != null:
+					arr_s.append(ts)
+			out[kind] = arr_s
+		return out
 	if type == "gloomroot" or type == "ashenwarden":
 		var pre := "gl" if type == "gloomroot" else "wd"
 		var frs: Dictionary = gl_fr if type == "gloomroot" else wd_fr
@@ -496,9 +508,37 @@ func enemy_frames(type: String, elm: String) -> Dictionary:
 		out[kind] = arr
 	return out
 
+# Stage 44: each major boss owns its own frame atlas.
+#   gl = Gloomroot, wd = Ashen Warden, vw = Veil Magister, db = Drowned Bell.
+func boss_prefix(type: String) -> String:
+	match type:
+		"gloomroot":
+			return "gl"
+		"veilwarden":
+			return "vw"
+		"drownedbell":
+			return "db"
+	return "wd"
+
+func boss_counts(type: String) -> Dictionary:
+	return gl_fr if type == "gloomroot" else wd_fr
+
+func boss_rates(type: String) -> Dictionary:
+	return gl_rate if type == "gloomroot" else wd_rate
+
+func enemy_counts(type: String) -> Dictionary:
+	if en_fr.has(type):
+		return en_fr[type]
+	return en_fr.get(str(types.get(type, {}).get("art", type)), {})
+
+func enemy_rates(type: String) -> Dictionary:
+	if en_rate.has(type):
+		return en_rate[type]
+	return en_rate.get(str(types.get(type, {}).get("art", type)), {})
+
 func boss_frame_list(type: String, mood: String, anim: String) -> Array:
-	var pre := "gl" if type == "gloomroot" else "wd"
-	var frs: Dictionary = gl_fr if type == "gloomroot" else wd_fr
+	var pre := boss_prefix(type)
+	var frs: Dictionary = boss_counts(type)
 	if not frs.has(anim):
 		return []
 	return frame_list(pre + "_" + mood + "_" + anim + "_", int(frs[anim]))

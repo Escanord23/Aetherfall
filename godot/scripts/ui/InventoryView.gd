@@ -95,6 +95,15 @@ const HELD_ART := {
 	# clear of the card frame and the slot tiles while the grip stays in her hand.
 	"scythe": {"key": "wp_scythe", "grip": Vector2(15, 18), "card_scale": 0.75},
 }
+# Stage 44: Bag preview placement of held weapons. Each weapon is drawn resting
+# upright BESIDE Ayla (never horizontally across her body) and offset just
+# outside her face and torso, with the grip still next to her left hand. The
+# hero frame is 4x the 32x40 pose space (same mapping as Player._grip_local).
+const HERO_POSE_SCALE := 4.0
+const PREVIEW_HELD := {
+	"spear": {"key": "wp_spear", "grip": Vector2(16, 5), "rest_angle": -1.5707963, "card_scale": 0.82, "offset": Vector2(-10.0, 2.0)},
+	"scythe": {"key": "wp_scythe", "grip": Vector2(15, 18), "rest_angle": -1.5707963, "card_scale": 0.72, "offset": Vector2(-10.0, 0.0)},
+}
 var _action_rect := Rect2(920.0, 537.0, 72.0, 30.0)
 var _action_visible: bool = false
 var _close_rect := Rect2(1060.0, 28.0, 44.0, 44.0)
@@ -790,24 +799,71 @@ func _draw_hero_gear(art: Dictionary, slot: String, center: Vector2, s: float) -
 	var sz := Vector2(float(meta.get("fw", 0)), float(meta.get("fh", 0)))
 	draw_texture_rect(tex, Rect2(center + base * s, sz * s), false)
 
-func _draw_hero_weapon(art: Dictionary, center: Vector2, s: float) -> void:
+# Stage 44: hand position in the Bag card, using the real Player mapping
+# (pose space 32x40 -> hero frame 128x160 is a x4 scale on both axes).
+func _hero_hand_pos(center: Vector2, s: float) -> Vector2:
+	var pose := _hero_pose()
+	var dx: float = (float(pose.get("x", 16.0)) - 16.0) * HERO_POSE_SCALE
+	var dy: float = (float(pose.get("y", 20.0)) - 20.0) * HERO_POSE_SCALE
+	return center + Vector2(dx, dy) * s
+
+# Pure geometry for the held weapon preview (design units of the card). Returns
+# {} for sword-class weapons (their blade is part of the hero frames).
+func _weapon_preview_for(art: Dictionary, center: Vector2, s: float) -> Dictionary:
 	var tex: Texture2D = art.get("weapon", null)
 	if tex == null:
+		return {}
+	var wk := str(art.get("weapon_kind", ""))
+	var cfg: Dictionary = PREVIEW_HELD.get(wk, {})
+	if cfg.is_empty():
+		return {}
+	var grip: Vector2 = cfg.get("grip", Vector2.ZERO)
+	var scale_mul := float(cfg.get("card_scale", 1.0))
+	var ang := float(cfg.get("rest_angle", -PI * 0.5))
+	var origin: Vector2 = _hero_hand_pos(center, s) + (cfg.get("offset", Vector2.ZERO) as Vector2) * s
+	var px: float = HERO_WEAPON_PX * scale_mul * s
+	var sz := tex.get_size()
+	var minp := Vector2(INF, INF)
+	var maxp := Vector2(-INF, -INF)
+	for corner in [Vector2(0.0, 0.0), Vector2(sz.x, 0.0), Vector2(0.0, sz.y), Vector2(sz.x, sz.y)]:
+		var local: Vector2 = ((corner as Vector2) - grip) * px
+		var p: Vector2 = origin + local.rotated(ang)
+		minp.x = minf(minp.x, p.x)
+		minp.y = minf(minp.y, p.y)
+		maxp.x = maxf(maxp.x, p.x)
+		maxp.y = maxf(maxp.y, p.y)
+	return {
+		"kind": wk, "texture": tex, "origin": origin, "angle": ang, "grip": grip,
+		"scale": scale_mul, "pixel_scale": px, "size": sz,
+		"rect": Rect2(minp, maxp - minp), "axis_y": absf(sin(ang)),
+	}
+
+func weapon_preview(center: Vector2, s: float) -> Dictionary:
+	return _weapon_preview_for(_hero_art(), center, s)
+
+# Body/face/torso rectangles plus the held weapon preview, all in card design
+# units. Used by Stage 44 tests to verify that no weapon covers the face or torso.
+func hero_preview_layout(center: Vector2, s: float) -> Dictionary:
+	var art := _hero_art()
+	return {
+		"center": center, "scale": s,
+		"body_rect": Rect2(center + Vector2(-41.0, -77.0) * s, Vector2(87.0, 154.0) * s),
+		"face_rect": Rect2(center + Vector2(-24.0, -80.0) * s, Vector2(48.0, 50.0) * s),
+		"torso_rect": Rect2(center + Vector2(-18.0, -30.0) * s, Vector2(36.0, 85.0) * s),
+		"weapon": _weapon_preview_for(art, center, s),
+	}
+
+func _draw_hero_weapon(art: Dictionary, center: Vector2, s: float) -> void:
+	var prev := _weapon_preview_for(art, center, s)
+	if prev.is_empty():
 		return
-	var grip: Vector2 = art.get("weapon_grip", Vector2.ZERO)
-	var pose := _hero_pose()
-	var hand := center + Vector2(float(pose.get("x", 16.0)) - 16.0, float(pose.get("y", 20.0)) - 20.0) * s
-	# Transform is absolute: rebuild the current card transform around the hand.
+	# Transform is absolute: rebuild the current card transform around the grip.
 	# Tall screens draw the card with its own transform (_card_off/_card_s).
 	var base_off: Vector2 = _card_off if _tall else _off
 	var base_s: float = _card_s if _tall else _scale
-	var wp: float = HERO_WEAPON_PX * float(art.get("weapon_scale", 1.0)) * s * base_s
-	# Stage 43 polish: the spear rests beside Ayla instead of thrust in front of her.
-	var w_ang: float = float(pose.get("a", 0.0))
-	if str(art.get("weapon_kind", "")) == "spear":
-		w_ang = PI
-	draw_set_transform(base_off + hand * base_s, w_ang, Vector2(wp, wp))
-	draw_texture(tex, -grip)
+	var wp: float = float(prev["pixel_scale"]) * base_s
+	draw_set_transform(base_off + (prev["origin"] as Vector2) * base_s, float(prev["angle"]), Vector2(wp, wp))
+	draw_texture(prev["texture"], -(prev["grip"] as Vector2))
 	draw_set_transform(base_off, 0.0, Vector2(base_s, base_s))
 
 func _connector(a: Vector2, b: Vector2, tgt: Vector2) -> void:

@@ -1690,6 +1690,14 @@ func elem_impact(x: float, y: float, elm: String, power: float = 1.0, ang: float
 				var a: float = ang + (1.0 if i % 2 == 1 else -1.0) * (0.5 + randf() * 0.25) + (randf() - 0.5) * 0.2
 				var v: float = 70.0 + randf() * 36.0
 				fx_part({"tex": "emb_streak", "x": x, "y": y - 6.0, "vx": cos(a) * v, "vy": sin(a) * v, "drag": 3.4, "ao": 0.0, "life": 160.0 + randf() * 80.0, "sz0": 15.0, "sz1": 25.0, "col": 0xeafff5 if i % 2 == 1 else 0x8fe8d0, "a0": 0.72, "dep": 7, "z_mode": "player", "dz": 3})
+	# Stage 44: directional hit mark. A short bright crescent sweeps along the
+	# blow on the contact point (in the character layer, just above the enemy), so
+	# the strike direction reads clearly. It is small and short-lived, so it never
+	# covers the fighter, the enemy outline or the damage numbers.
+	fx_anim({"tag": "hitmark", "tex": "fx_slash_thin", "tint": _lerp_hex(col, 0xffffff, 0.5), "add": true,
+		"depth": 9, "z_mode": "player", "dz": 4, "x": x, "y": y - 6.0, "ogx": 0.0, "ogy": 0.5,
+		"rot0": ang - 0.55, "rot1": ang + 0.35, "sx0": 0.28 if strong else 0.2, "sx1": 0.46 if strong else 0.34,
+		"a": 0.8 if strong else 0.6, "dur": 110.0, "fin": 0.18, "fp": 1.6})
 
 func special_fx(elm: String, f: float) -> void:
 	# Stage 40: every special attack is its own effect script, with its own

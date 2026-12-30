@@ -195,8 +195,8 @@ func _play(kind: String, force: bool = false) -> void:
 		anim_kind = kind
 		anim_frame = 0
 		anim_t = 0.0
-		var fr: Dictionary = Data.en_fr.get(type, {})
-		var rt: Dictionary = Data.en_rate.get(type, {})
+		var fr: Dictionary = Data.enemy_counts(type)
+		var rt: Dictionary = Data.enemy_rates(type)
 		anim_ms = 1000.0 / max(0.1, float(rt.get(kind, 5.0)))
 		anim_loop = kind in ["idle", "move", "run", "walk"]
 		_apply_frame()
@@ -207,8 +207,8 @@ func _play(kind: String, force: bool = false) -> void:
 		anim_kind = kind
 		anim_frame = 0
 		anim_t = 0.0
-		var frs: Dictionary = Data.gl_fr if type == "gloomroot" else Data.wd_fr
-		var rates: Dictionary = Data.gl_rate if type == "gloomroot" else Data.wd_rate
+		var frs: Dictionary = Data.boss_counts(type)
+		var rates: Dictionary = Data.boss_rates(type)
 		var k := kind
 		if (type == "ashenwarden") and not frs.has(k):
 			if k == "move": k = "move"
@@ -224,9 +224,9 @@ func _apply_frame() -> void:
 	var arr: Array = []
 	if boss:
 		var k := anim_kind
-		if not Data.gl_fr.has(k) and not Data.wd_fr.has(k):
+		var frs: Dictionary = Data.boss_counts(type)
+		if not frs.has(k):
 			k = "idle"
-		var frs: Dictionary = Data.gl_fr if type == "gloomroot" else Data.wd_fr
 		if frs.has(k):
 			arr = Data.boss_frame_list(type, _mood(), k)
 		if arr.is_empty():
@@ -234,7 +234,7 @@ func _apply_frame() -> void:
 			if not _boss_tex_warned:
 				_boss_tex_warned = true
 				push_warning("Enemy._apply_frame: boss frames empty for type '%s' mood '%s' anim '%s'; attempting fallback" % [type, _mood(), anim_kind])
-			var fallback := "gl_m1_idle_0" if type == "gloomroot" else "wd_m1_idle_0"
+			var fallback := Data.boss_prefix(type) + "_m1_idle_0"
 			var tf := Data.tex(fallback)
 			if tf != null:
 				arr = [tf]
@@ -253,10 +253,10 @@ func _advance(delta_ms: float, ts: float = 1.0) -> void:
 	var arr_n := 1
 	if boss:
 		var k := anim_kind
-		var frs: Dictionary = Data.gl_fr if type == "gloomroot" else Data.wd_fr
+		var frs: Dictionary = Data.boss_counts(type)
 		arr_n = int(frs.get(k, 1))
 	else:
-		arr_n = int(Data.en_fr.get(type, {}).get(anim_kind, 1))
+		arr_n = int(Data.enemy_counts(type).get(anim_kind, 1))
 	if anim_loop:
 		anim_frame = int(floor(step)) % max(1, arr_n)
 	else:
@@ -311,16 +311,17 @@ func step(delta_ms: float) -> void:
 	if state == "windup":
 		mod_tint = mod_tint * Color(1.25, 0.72, 0.68)
 	# Stage 25: the Veil Magister wears the Warden's frame in violet veil light.
+	# Stage 44: its unique vw_ frames keep the violet veil tint that the tests and
+	# the encounter read as "veil light".
 	if type == "veilwarden":
 		mod_tint = mod_tint * Color(0.78, 0.66, 1.32)
 	# Stage 42: regional palettes on the shared reference frames.
+	# Stage 44: drownedbell, bramble_sentinel and tidebound_sentinel now own their
+	# colour palettes in their own frame sets (db_/bs_/ts_).
 	match type:
-		"bramble_sentinel": mod_tint = mod_tint * Color(0.74, 0.9, 0.62)
 		"thornling": mod_tint = mod_tint * Color(0.72, 0.86, 0.62)
 		"mossback": mod_tint = mod_tint * Color(0.6, 0.86, 0.58)
 		"gloom_moth": mod_tint = mod_tint * Color(0.86, 0.95, 1.0)
-		"tidebound_sentinel": mod_tint = mod_tint * Color(0.68, 0.86, 0.98)
-		"drownedbell": mod_tint = mod_tint * Color(0.66, 0.82, 1.0)
 		"drowned_echo": mod_tint = mod_tint * Color(0.74, 0.86, 1.0)
 		"bell_jelly": mod_tint = mod_tint * Color(0.62, 0.88, 0.96)
 		"reef_dasher": mod_tint = mod_tint * Color(0.7, 0.9, 0.95)
@@ -1173,13 +1174,13 @@ func _die() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	_set_def_anim()
-	var frs: Dictionary = Data.en_fr.get(type, {})
-	var rate: Dictionary = Data.en_rate.get(type, {})
+	var frs: Dictionary = Data.enemy_counts(type)
+	var rate: Dictionary = Data.enemy_rates(type)
 	var frames_n := 3.0
 	if boss:
-		var f: Dictionary = Data.gl_fr if type == "gloomroot" else Data.wd_fr
+		var f: Dictionary = Data.boss_counts(type)
 		frames_n = float(f.get("def", 6))
-		rate = Data.gl_rate if type == "gloomroot" else Data.wd_rate
+		rate = Data.boss_rates(type)
 	else:
 		frames_n = float(frs.get("def", 3))
 	die_at = _now() + max(60.0, frames_n / max(0.1, float(rate.get("def", 8.0))) * 1000.0 - 160.0)
@@ -1191,9 +1192,9 @@ func _set_def_anim() -> void:
 	anim_t = 0.0
 	var rate := 8.0
 	if boss:
-		rate = float((Data.gl_rate if type == "gloomroot" else Data.wd_rate).get("def", 6.0))
+		rate = float(Data.boss_rates(type).get("def", 6.0))
 	else:
-		rate = float(Data.en_rate.get(type, {}).get("def", 8.0))
+		rate = float(Data.enemy_rates(type).get("def", 8.0))
 	anim_ms = 1000.0 / max(0.1, rate)
 	_apply_frame()
 

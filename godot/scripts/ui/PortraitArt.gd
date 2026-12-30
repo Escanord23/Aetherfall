@@ -75,19 +75,19 @@ const CHARS := {
 		"trim": Color(0.86, 0.74, 0.44), "accent": Color(0.80, 0.62, 0.32),
 	},
 	"bram_tidewatch": {
-		"name": "Bram Tidewatch", "kind": "traveller", "def": "serious",
+		"name": "Bram Tidewatch", "kind": "bram", "def": "serious",
 		"skin": Color(0.85, 0.65, 0.49), "skin2": Color(0.72, 0.53, 0.39), "hair": Color(0.78, 0.80, 0.83), "hair2": Color(0.58, 0.60, 0.64),
 		"eye": Color(0.24, 0.32, 0.34), "outfit": Color(0.23, 0.48, 0.41), "outfit2": Color(0.14, 0.32, 0.27),
 		"trim": Color(0.85, 0.69, 0.38), "accent": Color(0.76, 0.60, 0.32),
 	},
 	"dockmaster_fen": {
-		"name": "Dockmaster Fen", "kind": "traveller", "def": "neutral",
+		"name": "Dockmaster Fen", "kind": "fen", "def": "neutral",
 		"skin": Color(0.78, 0.59, 0.44), "skin2": Color(0.65, 0.47, 0.34), "hair": Color(0.48, 0.42, 0.35), "hair2": Color(0.32, 0.27, 0.22),
 		"eye": Color(0.22, 0.28, 0.30), "outfit": Color(0.42, 0.29, 0.20), "outfit2": Color(0.28, 0.19, 0.13),
 		"trim": Color(0.18, 0.40, 0.45), "accent": Color(0.24, 0.46, 0.52),
 	},
 	"nia": {
-		"name": "Nia", "kind": "traveller", "def": "happy",
+		"name": "Nia", "kind": "nia", "def": "happy",
 		"skin": Color(0.91, 0.71, 0.55), "skin2": Color(0.79, 0.59, 0.44), "hair": Color(0.23, 0.16, 0.13), "hair2": Color(0.14, 0.09, 0.07),
 		"eye": Color(0.20, 0.34, 0.38), "outfit": Color(0.88, 0.42, 0.33), "outfit2": Color(0.68, 0.28, 0.21),
 		"trim": Color(0.94, 0.90, 0.82), "accent": Color(0.94, 0.78, 0.29),
@@ -241,6 +241,21 @@ static func draw_bust(ci: CanvasItem, o: Vector2, s: float, char_id: String, exp
 			ci.draw_circle(_pt(o, s, 0.0, -304.0), 86.0 * s, hair2)
 		"pip":
 			_poly(ci, o, s, [Vector2(-110, -300), Vector2(-136, -396), Vector2(-62, -344), Vector2(-20, -366), Vector2(20, -366), Vector2(62, -344), Vector2(136, -396), Vector2(110, -300), Vector2(70, -262), Vector2(-70, -262)], outfit2)
+		"bram":
+			# short grey hair and the raised collar of a sea-captain's coat
+			ci.draw_circle(_pt(o, s, 0.0, -302.0), 86.0 * s, hair2)
+			_poly(ci, o, s, [Vector2(-156, -8), Vector2(-140, -58), Vector2(-96, -92), Vector2(-70, -70), Vector2(-86, -26), Vector2(-104, -4)], outfit2)
+			_poly(ci, o, s, [Vector2(156, -8), Vector2(140, -58), Vector2(96, -92), Vector2(70, -70), Vector2(86, -26), Vector2(104, -4)], outfit2)
+		"fen":
+			# cropped grey-brown hair and a coiled dock rope behind the shoulder
+			ci.draw_circle(_pt(o, s, 0.0, -304.0), 84.0 * s, hair2)
+			ci.draw_arc(_pt(o, s, 126.0, -88.0), 42.0 * s, 0.0, TAU, 24, Color(0.66, 0.54, 0.34), 11.0 * s, true)
+			ci.draw_arc(_pt(o, s, 126.0, -88.0), 28.0 * s, 0.0, TAU, 20, Color(0.52, 0.42, 0.26), 8.0 * s, true)
+		"nia":
+			# dark hair with a high, wind-swept ponytail behind the head
+			ci.draw_circle(_pt(o, s, 0.0, -300.0), 88.0 * s, hair2)
+			_poly(ci, o, s, [Vector2(58, -366), Vector2(122, -404), Vector2(164, -352), Vector2(146, -274), Vector2(112, -238), Vector2(118, -306), Vector2(98, -352)], hair2)
+			_poly(ci, o, s, [Vector2(70, -356), Vector2(122, -390), Vector2(152, -344), Vector2(132, -292), Vector2(116, -332)], hair)
 		"traveller":
 			ci.draw_circle(_pt(o, s, 0.0, -296.0), 106.0 * s, outfit2)
 			_poly(ci, o, s, [Vector2(-106, -290), Vector2(-140, -130), Vector2(-90, -96), Vector2(-66, -190)], outfit2)
@@ -330,6 +345,55 @@ static func draw_bust(ci: CanvasItem, o: Vector2, s: float, char_id: String, exp
 			ci.draw_circle(_pt(o, s, 0.0, -106.0), 26.0 * s, Color(0.16, 0.12, 0.12))
 			ci.draw_circle(_pt(o, s, 0.0, -106.0), 18.0 * s, accent_c)
 			ci.draw_circle(_pt(o, s, 0.0, -106.0), 9.0 * s, Color(1.0, 0.90, 0.62))
+		"bram":
+			# double-breasted teal coat, white cravat, brass buttons and a compass
+			_poly(ci, o, s, [Vector2(-72, -170), Vector2(0, -128), Vector2(72, -170), Vector2(60, -120), Vector2(0, -96), Vector2(-60, -120)], Color(0.90, 0.88, 0.80))
+			ci.draw_line(_pt(o, s, 0, -152), _pt(o, s, 0, -96), trim, 7.0 * s, true)
+			for k in 3:
+				for bx: float in [-36.0, 36.0]:
+					ci.draw_circle(_pt(o, s, bx, -142.0 + k * 30.0), 8.0 * s, Color(0.72, 0.54, 0.20))
+					ci.draw_circle(_pt(o, s, bx, -144.0 + k * 30.0), 4.4 * s, Color(1.0, 0.90, 0.62))
+			# compass pendant
+			ci.draw_circle(_pt(o, s, 0.0, -112.0), 15.0 * s, Color(0.70, 0.52, 0.20))
+			ci.draw_circle(_pt(o, s, 0.0, -112.0), 10.5 * s, trim)
+			_draw_star(ci, _pt(o, s, 0.0, -112.0), 8.0 * s, Color(0.80, 0.26, 0.20))
+			ci.draw_line(_pt(o, s, -110, -70), _pt(o, s, -92, -160), trim, 6.0 * s, true)
+			ci.draw_line(_pt(o, s, 110, -70), _pt(o, s, 92, -160), trim, 6.0 * s, true)
+		"fen":
+			# leather dock vest, teal neckerchief, rope coil and a brass bell badge
+			_poly(ci, o, s, [Vector2(-68, -168), Vector2(0, -126), Vector2(68, -168), Vector2(56, -112), Vector2(0, -88), Vector2(-56, -112)], trim)
+			ci.draw_line(_pt(o, s, -52, -150), _pt(o, s, 0, -120), Color(0.24, 0.46, 0.52, 0.85), 5.0 * s, true)
+			ci.draw_line(_pt(o, s, 52, -150), _pt(o, s, 0, -120), Color(0.24, 0.46, 0.52, 0.85), 5.0 * s, true)
+			ci.draw_line(_pt(o, s, 0, -150), _pt(o, s, 0, -96), trim, 7.0 * s, true)
+			for k in 4:
+				ci.draw_circle(_pt(o, s, 0.0, -138.0 + k * 20.0), 5.0 * s, Color(0.24, 0.18, 0.12))
+			# rope coil across the chest
+			for k in 2:
+				ci.draw_arc(_pt(o, s, -86.0, -82.0 + k * 12.0), 30.0 * s, 0.1, PI * 0.95, 18, Color(0.66, 0.54, 0.34), 7.0 * s, true)
+			# small harbour bell badge
+			_poly(ci, o, s, [Vector2(64, -128), Vector2(82, -116), Vector2(82, -98), Vector2(62, -98), Vector2(62, -116)], Color(0.72, 0.54, 0.20))
+			ci.draw_line(_pt(o, s, 72, -128), _pt(o, s, 72, -134), Color(0.72, 0.54, 0.20), 4.0 * s, true)
+			ci.draw_circle(_pt(o, s, 72.0, -94.0), 3.6 * s, Color(0.94, 0.82, 0.48))
+		"nia":
+			# coral sleeveless top with white trim, pearl necklace and a satchel strap
+			_poly(ci, o, s, [Vector2(-70, -168), Vector2(0, -130), Vector2(70, -168), Vector2(58, -108), Vector2(0, -84), Vector2(-58, -108)], trim)
+			ci.draw_line(_pt(o, s, -60, -150), _pt(o, s, 0, -124), Color(0.72, 0.28, 0.22, 0.7), 4.0 * s, true)
+			ci.draw_line(_pt(o, s, 60, -150), _pt(o, s, 0, -124), Color(0.72, 0.28, 0.22, 0.7), 4.0 * s, true)
+			ci.draw_line(_pt(o, s, 0, -132), _pt(o, s, 0, -86), trim, 6.0 * s, true)
+			# pearl necklace
+			for k in 5:
+				var pa: float = -0.5 + k * 0.25
+				ci.draw_circle(_pt(o, s, -50.0 + k * 25.0, -142.0 + cos(pa * 2.2) * 14.0), 4.4 * s, Color(0.98, 0.94, 0.88))
+				ci.draw_circle(_pt(o, s, -51.4 + k * 25.0, -143.4 + cos(pa * 2.2) * 14.0), 1.8 * s, Color(1.0, 1.0, 1.0))
+			# diagonal satchel strap and satchel on the hip
+			ci.draw_line(_pt(o, s, -112, -66), _pt(o, s, 92, -10), Color(0.52, 0.34, 0.20), 11.0 * s, true)
+			ci.draw_rect(Rect2(_pt(o, s, 58, -56), Vector2(62, 56) * s), Color(0.46, 0.30, 0.18))
+			ci.draw_rect(Rect2(_pt(o, s, 64, -50), Vector2(50, 44) * s), Color(0.60, 0.42, 0.26))
+			ci.draw_circle(_pt(o, s, 89.0, -28.0), 8.0 * s, trim)
+			ci.draw_circle(_pt(o, s, 89.0, -28.0), 3.6 * s, Color(0.46, 0.30, 0.18))
+			# shell pin on the strap
+			ci.draw_circle(_pt(o, s, -30.0, -96.0), 7.0 * s, Color(0.98, 0.92, 0.84))
+			ci.draw_arc(_pt(o, s, -30.0, -96.0), 4.0 * s, 0.0, PI, 8, Color(0.80, 0.66, 0.58), 2.0 * s, true)
 		"traveller":
 			# simple leather strap and cloak clasp
 			ci.draw_line(_pt(o, s, -140, -80), _pt(o, s, 120, 0), Color(0.50, 0.36, 0.22), 12.0 * s, true)
@@ -441,6 +505,37 @@ static func draw_bust(ci: CanvasItem, o: Vector2, s: float, char_id: String, exp
 			ci.draw_line(_pt(o, s, 118, -346), _pt(o, s, 136, -430), Color(1.0, 0.62, 0.26), 5.0 * s, true)
 			_poly(ci, o, s, [Vector2(-58, -324), Vector2(-76, -272), Vector2(-44, -240), Vector2(-30, -282)], Color(0.42, 0.40, 0.47))
 			_poly(ci, o, s, [Vector2(58, -324), Vector2(76, -272), Vector2(44, -240), Vector2(30, -282)], Color(0.42, 0.40, 0.47))
+		"bram":
+			# swept grey hair, sideburns, short beard and a weathered moustache
+			_poly(ci, o, s, [Vector2(-80, -310), Vector2(-74, -364), Vector2(-32, -382), Vector2(24, -380), Vector2(72, -356), Vector2(82, -310), Vector2(58, -338), Vector2(20, -352), Vector2(-16, -344), Vector2(-48, -328)], hair)
+			_poly(ci, o, s, [Vector2(-80, -312), Vector2(-94, -250), Vector2(-76, -238), Vector2(-66, -300)], hair)
+			_poly(ci, o, s, [Vector2(80, -312), Vector2(94, -250), Vector2(76, -238), Vector2(66, -300)], hair)
+			_poly(ci, o, s, [Vector2(-68, -256), Vector2(-52, -222), Vector2(-24, -208), Vector2(24, -208), Vector2(52, -222), Vector2(68, -256), Vector2(44, -238), Vector2(18, -232), Vector2(0, -236), Vector2(-18, -232), Vector2(-44, -238)], hair)
+			_poly(ci, o, s, [Vector2(-46, -252), Vector2(-18, -264), Vector2(0, -256), Vector2(18, -264), Vector2(46, -252), Vector2(24, -242), Vector2(0, -248), Vector2(-24, -242)], hair)
+			ci.draw_line(_pt(o, s, 30, -336), _pt(o, s, 48, -322), Color(0.74, 0.58, 0.62), 3.6 * s, true)
+		"fen":
+			# teal dockmaster cap with a dark brim and a brass badge
+			_ellipse(ci, _pt(o, s, 0.0, -346.0), 138.0 * s, 26.0 * s, Color(0.14, 0.30, 0.34))
+			_ellipse(ci, _pt(o, s, 0.0, -354.0), 130.0 * s, 20.0 * s, Color(0.22, 0.42, 0.46))
+			_poly(ci, o, s, [Vector2(-80, -352), Vector2(-68, -410), Vector2(-30, -426), Vector2(30, -426), Vector2(68, -410), Vector2(80, -352)], Color(0.20, 0.40, 0.44))
+			_poly(ci, o, s, [Vector2(-82, -362), Vector2(82, -362), Vector2(78, -342), Vector2(-78, -342)], Color(0.13, 0.26, 0.30))
+			ci.draw_circle(_pt(o, s, 0.0, -392.0), 14.0 * s, Color(0.72, 0.54, 0.20))
+			ci.draw_circle(_pt(o, s, 0.0, -392.0), 9.0 * s, Color(0.16, 0.32, 0.36))
+			ci.draw_line(_pt(o, s, 0, -398), _pt(o, s, 0, -386), trim, 3.4 * s, true)
+			ci.draw_line(_pt(o, s, -4, -392), _pt(o, s, 4, -392), trim, 3.0 * s, true)
+			# grey sideburns under the cap
+			_poly(ci, o, s, [Vector2(-78, -330), Vector2(-90, -260), Vector2(-72, -252), Vector2(-64, -312)], hair)
+			_poly(ci, o, s, [Vector2(78, -330), Vector2(90, -260), Vector2(72, -252), Vector2(64, -312)], hair)
+		"nia":
+			# dark fringe, coral ribbon at the ponytail and freckles
+			_poly(ci, o, s, [Vector2(-78, -314), Vector2(-72, -366), Vector2(-30, -382), Vector2(26, -380), Vector2(70, -356), Vector2(80, -310), Vector2(58, -338), Vector2(22, -352), Vector2(-14, -344), Vector2(-46, -330)], hair)
+			_poly(ci, o, s, [Vector2(-78, -320), Vector2(-98, -248), Vector2(-80, -238), Vector2(-66, -302)], hair)
+			_poly(ci, o, s, [Vector2(-58, -352), Vector2(-42, -372), Vector2(2, -380), Vector2(26, -364), Vector2(-4, -366), Vector2(-28, -358)], Color(hair.r + 0.10, hair.g + 0.08, hair.b + 0.05, 1.0))
+			_poly(ci, o, s, [Vector2(92, -340), Vector2(138, -366), Vector2(132, -330)], accent_c)
+			_poly(ci, o, s, [Vector2(92, -340), Vector2(136, -318), Vector2(112, -326)], _shade(accent_c, 0.86))
+			ci.draw_circle(_pt(o, s, 92.0, -340.0), 9.0 * s, _shade(accent_c, 1.10))
+			for fx: float in [-52.0, -40.0, 40.0, 52.0]:
+				ci.draw_circle(_pt(o, s, fx, -268.0), 2.6 * s, Color(0.72, 0.48, 0.32, 0.75))
 		"traveller":
 			# hood rim over the forehead
 			ci.draw_arc(_pt(o, s, 0.0, -296.0), 104.0 * s, PI * 0.94, PI * 2.06, 24, outfit, 24.0 * s, true)
