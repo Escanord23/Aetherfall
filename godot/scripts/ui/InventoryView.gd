@@ -802,7 +802,11 @@ func _draw_hero_weapon(art: Dictionary, center: Vector2, s: float) -> void:
 	var base_off: Vector2 = _card_off if _tall else _off
 	var base_s: float = _card_s if _tall else _scale
 	var wp: float = HERO_WEAPON_PX * float(art.get("weapon_scale", 1.0)) * s * base_s
-	draw_set_transform(base_off + hand * base_s, float(pose.get("a", 0.0)), Vector2(wp, wp))
+	# Stage 43 polish: the spear rests beside Ayla instead of thrust in front of her.
+	var w_ang: float = float(pose.get("a", 0.0))
+	if str(art.get("weapon_kind", "")) == "spear":
+		w_ang = PI
+	draw_set_transform(base_off + hand * base_s, w_ang, Vector2(wp, wp))
 	draw_texture(tex, -grip)
 	draw_set_transform(base_off, 0.0, Vector2(base_s, base_s))
 

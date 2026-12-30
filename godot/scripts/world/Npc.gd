@@ -57,7 +57,9 @@ func setup(w, id: String, px: float, py: float, nm: String) -> void:
 		spot = Vector2(rt["spot"][0], rt["spot"][1])
 	collision_layer = 8
 	# Stage 39 correction: villagers collide with walls, Ayla and enemies.
-	collision_mask = 2 | 1 | 4
+	# Stage 43 polish: villagers no longer collide with Ayla, so they cannot be
+	# pushed or dragged along with her; Ayla walks around them instead.
+	collision_mask = 2 | 4
 	var cs := CollisionShape2D.new()
 	var shape := CircleShape2D.new()
 	# The 32x40 art has its feet at position.y + 3 (sprite offset -foot); the
@@ -148,15 +150,6 @@ func step(delta_ms: float) -> void:
 		if not near and t > look_at:
 			state = "idle"
 			next_at = t + 500.0 + randf() * 1500.0
-	elif hyper and d < 190.0 and d > 58.0 and state != "walk" and randf() < 0.02:
-		state = "run"
-	elif state == "run":
-		if d <= 58.0 or d > 210.0:
-			state = "idle"
-			next_at = t + 800.0
-		else:
-			vt = dv.normalized() * sp
-			mv = true
 	elif state == "idle":
 		if patrol and int(t / 900.0 + ph) % 3 == 0 and t > look_at:
 			flip = not flip

@@ -67,6 +67,7 @@ var changing := false
 var joystick_vec := Vector2.ZERO
 var tree_points: Array = []
 var near = null
+var last_interact_ms := 0.0
 var door_msg := 0.0
 var boss_msg_at := 0.0
 var core_msg_at := 0.0
@@ -2265,7 +2266,11 @@ func begin_travel(to: String, sp: Array) -> void:
 		load_area(to, sp)
 
 func interact_near() -> void:
+	# Stage 43 polish: debounce so a single press cannot fire the same prompt twice.
+	if now_ms - last_interact_ms < 350.0:
+		return
 	if near != null and not ui_open and player != null and not player.dead:
+		last_interact_ms = now_ms
 		interact(near)
 
 func interact(o: Dictionary) -> void:
@@ -3014,7 +3019,8 @@ func _physics_process(delta: float) -> void:
 	_apply_keyboard_input()
 	if use_pressed:
 		use_pressed = false
-		if near != null:
+		if near != null and now_ms - last_interact_ms >= 350.0:
+			last_interact_ms = now_ms
 			interact(near)
 	player.joystick_override = joystick_vec
 	player.step(dms)
