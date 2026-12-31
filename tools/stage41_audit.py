@@ -41,8 +41,8 @@ AREAS = [
     ("tobin_shop", "r1_lumen", 1, True), ("lantern_rest", "r1_lumen", 1, True), ("maren_cottage", "r1_lumen", 1, True),
     ("ruins", "r2_sunken", 2, True), ("caves", "r3_emberdeep", 2, True), ("veilgate", "r8_veilgate", 5, True), ("temple", "r8_veilgate", 10, True),
     ("tidewatch", "r2_sunken", 4, True), ("bell_deeps", "r2_sunken", 4, True), ("saltwind", "r2_sunken", 4, True),
-    ("ember_forge", "r3_emberdeep", 5, False), ("emberfall_mine", "r3_emberdeep", 5, False), ("slag_vault", "r3_emberdeep", 5, False),
-    ("ashfall_overlook", "r3_emberdeep", 5, False),
+    ("ember_forge", "r3_emberdeep", 5, True), ("emberfall_mine", "r3_emberdeep", 5, True), ("slag_vault", "r3_emberdeep", 5, True),
+    ("ashfall_overlook", "r3_emberdeep", 5, True),
     ("hollowmere", "r4_hollowmere", 6, False), ("mirewalk", "r4_hollowmere", 6, False), ("old_hall", "r4_hollowmere", 6, False),
     ("pilgrims_rest", "r5_cloister", 7, False), ("cloister", "r5_cloister", 7, False),
     ("galecliff_moors", "r6_galecliff", 8, False), ("windmere", "r6_galecliff", 8, False), ("wind_well", "r6_galecliff", 8, False), ("skywatch", "r6_galecliff", 8, False),
@@ -58,8 +58,8 @@ ROUTES = [
     ("village", "hollowmere", ["road_west"], "planned"), ("ruins", "tidewatch", [], "existing"),
     ("ruins", "bell_deeps", ["quest_pearls"], "existing"), ("tidewatch", "saltwind", ["tide_heart"], "existing"),
     ("tidewatch", "saltmere", ["tide_heart", "cloister_done", "gale_heart"], "planned"), ("tidewatch", "mirewalk", ["road_west"], "planned"),
-    ("caves", "ember_forge", [], "planned"), ("caves", "emberfall_mine", ["quest_embers"], "planned"),
-    ("emberfall_mine", "slag_vault", ["emberfall_cleared"], "planned"), ("caves", "ashfall_overlook", ["boss2"], "planned"),
+    ("caves", "ember_forge", [], "existing"), ("caves", "emberfall_mine", ["quest_embers"], "existing"),
+    ("emberfall_mine", "slag_vault", ["emberfall_cleared"], "existing"), ("caves", "ashfall_overlook", ["boss2"], "existing"),
     ("hollowmere", "mirewalk", [], "planned"), ("mirewalk", "old_hall", [], "planned"), ("hollowmere", "pilgrims_rest", ["hollowmere_done"], "planned"),
     ("mirewalk", "galecliff_moors", ["cloister_done"], "planned"), ("pilgrims_rest", "cloister", [], "planned"),
     ("cloister", "ruins", ["cloister_done"], "planned"), ("galecliff_moors", "windmere", [], "planned"), ("windmere", "wind_well", [], "planned"),
@@ -252,9 +252,9 @@ def main():
     existing_bp = {a[0] for a in AREAS if a[3]}
     if existing_bp != set(godot_areas.keys()):
         err("existing area ids differ from areas.json: missing %s extra %s" % (sorted(set(godot_areas) - existing_bp), sorted(existing_bp - set(godot_areas))))
-    if len(existing_bp) != 13: err("expected 13 existing areas")
+    if len(existing_bp) != 17: err("expected 17 existing areas")
     new_bp = {a[0] for a in AREAS if not a[3]}
-    if len(new_bp) != 17: err("expected 17 planned areas")
+    if len(new_bp) != 13: err("expected 13 planned areas")
     for aid, rid, intro, is_existing in AREAS:
         if aid not in combined: err("area id not in docs: " + aid)
         if rid not in rids: err("area %s has unknown region %s" % (aid, rid))
@@ -281,8 +281,8 @@ def main():
             if t not in TOKENS: err("route %s-%s requires unknown token %s" % (a, b, t))
         if st not in ("existing", "planned"): err("bad route status: " + st)
     if len(ROUTES) != 31: err("expected 31 routes, got %d" % len(ROUTES))
-    if sum(1 for r in ROUTES if r[3] == "existing") != 12: err("expected 12 existing routes")
-    if sum(1 for r in ROUTES if r[3] == "planned") != 19: err("expected 19 planned routes")
+    if sum(1 for r in ROUTES if r[3] == "existing") != 16: err("expected 16 existing routes")
+    if sum(1 for r in ROUTES if r[3] == "planned") != 15: err("expected 15 planned routes")
     door_pairs = set()
     for aid, ad in godot_areas.items():
         for d in ad.get("doors", []):
@@ -405,8 +405,8 @@ def main():
         if q[1] != ename: err("existing quest name changed: %s -> %s" % (eid, q[1]))
         if q[8] is not True: err("existing quest not marked existing: " + eid)
         if ("\"%s\"" % ename) not in data_gd: err("existing quest name missing in Data.gd: " + ename)
-    if 'const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden", "waterheart", "tidewatch", "locket", "bells"]' not in data_gd:
-        err("Data.gd QUEST_IDS is not the Stage 43 set")
+    if 'const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden", "waterheart", "tidewatch", "locket", "bells", "watchfire", "fireheart", "siphon", "miners"]' not in data_gd:
+        err("Data.gd QUEST_IDS is not the Stage 46 set")
     promise_ids = {q[0] for q in QUESTS if q[7]}
     if promise_ids != set(PROMISES): err("promise quest set differs from the six original quests: %s" % sorted(promise_ids))
     for q in QUESTS:

@@ -145,6 +145,42 @@
    "count": 168,
    "source": "custom",
    "atlas": "common/tideglass_charm"
+  },
+  "cinder_mantle": {
+   "fw": 33,
+   "fh": 50,
+   "ox": 48,
+   "oy": 7,
+   "cols": 14,
+   "rows": 12,
+   "pad": 2,
+   "count": 168,
+   "source": "custom",
+   "atlas": "common/cinder_mantle"
+  },
+  "emberglass_charm": {
+   "fw": 33,
+   "fh": 50,
+   "ox": 48,
+   "oy": 7,
+   "cols": 14,
+   "rows": 12,
+   "pad": 2,
+   "count": 168,
+   "source": "custom",
+   "atlas": "common/emberglass_charm"
+  },
+  "miners_lantern": {
+   "fw": 33,
+   "fh": 50,
+   "ox": 48,
+   "oy": 7,
+   "cols": 14,
+   "rows": 12,
+   "pad": 2,
+   "count": 168,
+   "source": "custom",
+   "atlas": "common/miners_lantern"
   }
  },
  "leather": {

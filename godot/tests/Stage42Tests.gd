@@ -139,7 +139,7 @@ func _t_world_data() -> void:
 		if Data.world_location(str(rd.get("from", ""))).is_empty() or Data.world_location(str(rd.get("to", ""))).is_empty():
 			routes_ok = false
 	ok(routes_ok, "world: every route connects two known locations")
-	ok(Data.world_playable_count() == 10, "world: ten visible implemented locations can be travelled to", str(Data.world_playable_count()))
+	ok(Data.world_playable_count() == 14, "world: fourteen visible implemented locations can be travelled to", str(Data.world_playable_count()))
 	# condition service
 	State.data = State.default_data()
 	State._migrate()
@@ -181,7 +181,7 @@ func _t_world_map_ui() -> void:
 			futures_nonempty += 1
 			if bool(nd2.get("open", false)):
 				future_open = true
-	ok(futures_nonempty >= 17 and not future_open, "world map: all planned future locations are drawn and none is open for travel", str(futures_nonempty))
+	ok(futures_nonempty >= 13 and not future_open, "world map: all planned future locations are drawn and none is open for travel", str(futures_nonempty))
 	# selection of a future location only selects it, never travels
 	var wpos := Vector2(-1, -1)
 	for nr in iv._map_node_rects:
@@ -354,7 +354,7 @@ func _t_r1_boss() -> void:
 func _t_r1_quests() -> void:
 	print("\n-- Region 1: quests, NPCs and world state --")
 	await _fresh("village", [400, 330])
-	ok(Data.QUEST_IDS.has("promises") and Data.QUEST_IDS.has("nooks") and Data.QUEST_IDS.has("garden") and Data.QUEST_IDS.size() == 13, "r1/r2: Region 1 and Region 2 quest ids are registered", str(Data.QUEST_IDS.size()))
+	ok(Data.QUEST_IDS.has("promises") and Data.QUEST_IDS.has("nooks") and Data.QUEST_IDS.has("garden") and Data.QUEST_IDS.size() == 17, "r1/r2/r3: Region 1, 2 and 3 quest ids are registered", str(Data.QUEST_IDS.size()))
 	ok(Data.PROMISE_QUESTS.size() == 6 and not Data.QUEST_IDS.has("maren_promises"), "r1: the six original promise quests still gate the secret ending")
 	world.talk("pip")
 	ok(menu.is_open(), "r1: talking to Pip opens the topic menu")
@@ -476,7 +476,7 @@ func _t_r1_quests() -> void:
 	menu.close()
 	var aff := Timeline.affinity()
 	ok(aff.get("selects", "x") == null and bool(aff.get("advisory", false)) == true and int(aff["scores"]["ending_water"]) >= 1, "r1: the new Maren trust choice feeds advisory ending affinity")
-	ok(Data.QUEST_IDS.size() == 13 and Data.quest_ids().size() == 13, "r1/r2: all thirteen quests are listed")
+	ok(Data.QUEST_IDS.size() == 17 and Data.quest_ids().size() == 17, "r1/r2/r3: all seventeen quests are listed")
 
 # ------------------------------------------------------------------ 5 R1 environment
 func _t_r1_env() -> void:

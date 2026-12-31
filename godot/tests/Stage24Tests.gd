@@ -16,7 +16,7 @@ var fails: Array = []
 
 const INTERIORS := ["tobin_shop", "lantern_rest", "maren_cottage"]
 # flags that open gated doors (a test may grant them to walk every route)
-const ALL_GATES := ["boss1", "boss2", "boss3", "veilgate_open", "grotto"]
+const ALL_GATES := ["boss1", "boss2", "boss3", "veilgate_open", "grotto", "emberfall_cleared"]
 
 func _ready() -> void:
 	State.use_memory = true
@@ -66,6 +66,8 @@ func _fresh(area: String = "village", sp = null, gates: bool = false) -> void:
 		# Stage 43: Region 2 door gates (pearls quest and the Drowned Bell flag)
 		State.data["flags"]["tide_heart"] = true
 		State.data["quests"]["pearls"] = {"s": "done", "base": 0}
+		# Stage 46: Emberdeep door gates (forge lit, Slag Warden down)
+		State.data["quests"]["embers"] = {"s": "done", "base": 0}
 	State.commit()
 	world.joystick_vec = Vector2.ZERO
 	world.load_area(area, sp)

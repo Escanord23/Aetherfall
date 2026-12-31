@@ -93,6 +93,34 @@
    262,
    90,
    0
+  ],
+  [
+   "ember_forge",
+   "Ember Forge",
+   196,
+   148,
+   1
+  ],
+  [
+   "emberfall_mine",
+   "Emberfall Mine",
+   176,
+   164,
+   1
+  ],
+  [
+   "slag_vault",
+   "Slag Vault",
+   200,
+   162,
+   1
+  ],
+  [
+   "ashfall_overlook",
+   "Ashfall Overlook",
+   152,
+   166,
+   1
   ]
  ],
  "MAP_LINKS": [
@@ -143,6 +171,22 @@
   [
    10,
    12
+  ],
+  [
+   4,
+   13
+  ],
+  [
+   4,
+   14
+  ],
+  [
+   14,
+   15
+  ],
+  [
+   4,
+   16
   ]
  ]
 }

@@ -10,10 +10,13 @@ const EVENT_DEFS := ["guardian_gloomroot_cleansed", "guardian_ashenwarden_quelle
 	"seal_solved_rootseal", "seal_solved_tideseal", "seal_solved_emberseal",
 	"quest_done_promises", "quest_done_nooks", "quest_done_garden", "miniboss_bramble_vanquished",
 	"quest_done_waterheart", "quest_done_tidewatch", "quest_done_locket", "quest_done_bells",
-	"miniboss_tidebound_vanquished", "guardian_drowned_bell_quelled"]
+	"miniboss_tidebound_vanquished", "guardian_drowned_bell_quelled",
+	"miniboss_slagwarden_vanquished", "miniboss_cinder_alpha_vanquished", "emberheart_siphon_broken",
+	"quest_done_watchfire", "quest_done_fireheart", "quest_done_siphon", "quest_done_miners"]
 const QUEST_CHOICE := {"flicker": "quest_flicker", "glow": "quest_glow", "secret": "quest_secret", "trial": "quest_trial", "pearls": "quest_pearls", "embers": "quest_embers",
 	"promises": "quest_promises", "nooks": "quest_nooks", "garden": "quest_garden",
-	"waterheart": "quest_waterheart", "tidewatch": "quest_tidewatch", "locket": "quest_locket", "bells": "quest_bells"}
+	"waterheart": "quest_waterheart", "tidewatch": "quest_tidewatch", "locket": "quest_locket", "bells": "quest_bells",
+	"watchfire": "quest_watchfire", "fireheart": "quest_fireheart", "siphon": "quest_siphon", "miners": "quest_miners"}
 
 func fresh_store() -> Dictionary:
 	return {"v": 1, "started": false, "choices": {}, "events": {}, "order": [], "timelines": [], "activeTimeline": null, "ending": null}
@@ -176,6 +179,13 @@ func sync() -> void:
 		_record_silent(tl, "miniboss_tidebound_vanquished")
 	if fl.get("tide_heart", false):
 		_record_silent(tl, "guardian_drowned_bell_quelled")
+	# Stage 46: Emberdeep mini-bosses and the Emberheart siphon
+	if fl.get("slagwarden_down", false):
+		_record_silent(tl, "miniboss_slagwarden_vanquished")
+	if fl.get("cinder_alpha_down", false):
+		_record_silent(tl, "miniboss_cinder_alpha_vanquished")
+	if fl.get("ed_heart_siphon", false):
+		_record_silent(tl, "emberheart_siphon_broken")
 	var end_flag := str(fl.get("ending", ""))
 	if end_flag != "" and Data.endings.has(end_flag):
 		_record_silent(tl, "ending_" + str(Data.endings[end_flag]["well"]))

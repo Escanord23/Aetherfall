@@ -78,6 +78,15 @@ var rng := RandomNumberGenerator.new()
 var intro_shown_this_session := false
 var upgrade_fx: Array = []
 var fence_points: Array = []
+# Stage 46: Emberdeep element puzzles, gates and interactive prop sprites.
+var r3_seq: Array = []
+var r3_sprites: Dictionary = {}
+var gate_sprites: Dictionary = {}
+const R3_ORDERS := {"emberfall_mine": ["water", "earth", "wind"], "slag_vault": ["earth", "water", "wind"]}
+const R3_PYLONS := {"emberfall_mine": ["pylon_water_1", "pylon_earth_1", "pylon_wind_1"], "slag_vault": ["pylon_earth_2", "pylon_water_2", "pylon_wind_2"]}
+const R3_ELEM_COL := {"water": 0x6fc8ff, "earth": 0x9fe08a, "wind": 0xf0f6ff}
+const R3_WATCH := ["ed_watch_1", "ed_watch_2", "ed_watch_3"]
+const R3_SIPHON := ["ed_siphon_1", "ed_siphon_2", "ed_siphon_3"]
 # Stage 39: every static collider added for this area, as plain records. Used for
 # spawn checks, layout-aware walkability checks and the collision tests.
 # Record: {"shape": "rect"|"circle", "pos": Vector2, "kind": String, ...}.
@@ -236,6 +245,9 @@ func load_area(id: String, spawn_override = null) -> void:
 	rng.seed = hash(id) * 7919 + 17
 	tree_points.clear()
 	solids.clear()
+	r3_seq.clear()
+	r3_sprites.clear()
+	gate_sprites.clear()
 	if spawn_override != null:
 		spawn = Vector2(float(spawn_override[0]), float(spawn_override[1]))
 	elif str(State.data.get("sa", "")) == id:
@@ -442,8 +454,14 @@ func _keep_points() -> Array:
 		keep.append(Vector2(float(l[2]), float(l[3])))
 	for c in area.get("chests", []):
 		keep.append(Vector2(float(c["x"]), float(c["y"])))
-	for s in area.get("signs", []):
+	for s in area.get("signs", []) + area.get("r3_signs", []):
 		keep.append(Vector2(float(s["x"]), float(s["y"])))
+	for n in area.get("r3_npcs", []):
+		keep.append(Vector2(float(n[1]), float(n[2])))
+	for c in area.get("r3_chests", []):
+		keep.append(Vector2(float(c["x"]), float(c["y"])))
+	for pr in area.get("r3_props", []):
+		keep.append(Vector2(float(pr["x"]), float(pr["y"])))
 	for q in area.get("props", []):
 		keep.append(Vector2(float(q[1]), float(q[2])))
 	for f in area.get("r1_foes", []):
@@ -498,6 +516,7 @@ func _add_static_shape(x: float, y: float, shape: Shape2D, meta: Dictionary = {}
 	else:
 		rec["shape"] = "circle"
 		rec["r"] = (shape as CircleShape2D).radius
+	rec["body"] = sb
 	solids.append(rec)
 	return sb
 
@@ -724,7 +743,7 @@ func _build_area() -> void:
 			pois.append({"kind": "tablet", "x": sx + 34.0, "y": sy + 20.0, "label": "Read the shrine tablet", "title": str(Data.plaques.get(area_id, {}).get("title", "Shrine Tablet"))})
 		pois.append({"kind": "shrine", "x": sx, "y": sy + 10.0, "label": "Aether Shrine: save and rest"})
 	# signs
-	for sg in area.get("signs", []):
+	for sg in area.get("signs", []) + area.get("r3_signs", []):
 		var sx2 := float(sg["x"])
 		var sy2 := float(sg["y"])
 		_add_sorted_sprite(str(sg.get("tex", "board")), sx2, sy2)
@@ -759,7 +778,7 @@ func _build_area() -> void:
 			_bob(ps)
 		pois.append({"kind": "item", "id": str(l[0]), "item": str(l[1]), "x": float(l[2]), "y": float(l[3]), "sprite": ps, "auto": 20.0})
 	# chests
-	for c in area.get("chests", []):
+	for c in area.get("chests", []) + area.get("r3_chests", []):
 		if State.data["opened"].get(str(c["id"]), false):
 			continue
 		var cs := _add_sorted_sprite("chest", float(c["x"]), float(c["y"]))
@@ -770,7 +789,7 @@ func _build_area() -> void:
 				cs.modulate.a = 0.2
 		pois.append({"kind": "chest2", "c": c, "x": float(c["x"]), "y": float(c["y"]), "sprite": cs, "hid": bool(c.get("hidden", 0) == 1), "shown": false, "label": "Sealed cache" if c.has("lock") else "Open chest"})
 	# npcs
-	for n in area.get("npcs", []):
+	for n in area.get("npcs", []) + area.get("r3_npcs", []):
 		var npc = NPC_SCRIPT.new()
 		npc.setup(self, str(n[0]), float(n[1]), float(n[2]), str(n[3]))
 		ents.add_child(npc)
@@ -879,6 +898,9 @@ func _build_s18_pois() -> void:
 			]
 	for pr in props:
 		pois.append({"kind": "s18prop", "prop": pr, "x": float(pr["x"]), "y": float(pr["y"]), "label": str(pr["label"])})
+	# Stage 46: Emberdeep interactive props (braziers, siphons, pylons, vents, forge).
+	for pr in area.get("r3_props", []):
+		pois.append({"kind": "s18prop", "prop": pr, "x": float(pr["x"]), "y": float(pr["y"]), "label": str(pr.get("label", ""))})
 
 func _build_s16_pois() -> void:
 	for fd in Data.finds16.get(area_id, []):
@@ -887,7 +909,7 @@ func _build_s16_pois() -> void:
 		var fs := _add_sorted_sprite("s16_glint", float(fd["x"]), float(fd["y"]))
 		if fs != null:
 			fs.modulate.a = 0.14
-		var nook_hid16: bool = str(fd["id"]) in ["village_nook", "yard_nook", "saltwind_pearl_cave"]
+		var nook_hid16: bool = str(fd["id"]) in ["village_nook", "yard_nook", "saltwind_pearl_cave", "ashfall_nook"]
 		pois.append({"kind": "find16", "def": fd, "x": float(fd["x"]), "y": float(fd["y"]), "sprite": fs, "hid": nook_hid16, "shown": not nook_hid16, "label": str(fd["label"])})
 
 func _build_dressing() -> void:
@@ -1126,6 +1148,9 @@ func _build_dressing() -> void:
 		if vh != null:
 			vh.modulate = Color(0.66, 0.52, 1.0, 0.35)
 			vh.scale = Vector2(1.8, 1.1)
+	# Stage 46: Emberdeep props, the Forgefire Anvil and the element gates.
+	if area_id in ["ember_forge", "emberfall_mine", "slag_vault", "ashfall_overlook", "caves"]:
+		_build_r3_dressing(fl)
 	# Stage 24/28: door markers. House fronts already draw their own door in the
 	# house art, so only real doorway art (interior exits, arches) gets a door sprite.
 	for d: Dictionary in area.get("doors", []):
@@ -1197,6 +1222,115 @@ func _build_dressing() -> void:
 				eg.modulate = Color(1.0, 0.82, 0.45, 0.22)
 				eg.scale = Vector2(0.55, 0.45)
 
+# ================================================================== Stage 46: Emberdeep gates and props
+func _build_r3_dressing(fl: Dictionary) -> void:
+	for pr in area.get("r3_props", []):
+		var pid := str(pr["id"])
+		var px := float(pr["x"])
+		var py := float(pr["y"])
+		if pid.begins_with("watch_"):
+			var lit: bool = fl.get("ed_" + pid, false)
+			var ws := _add_sorted_sprite("s16_brazier", px, py)
+			r3_sprites[pid] = ws
+			if ws != null and not lit:
+				ws.modulate = Color(0.55, 0.56, 0.62, 0.95)
+			if lit:
+				var wgl := _add_sprite(fx_layer, "lf_glow", px, py - 10.0)
+				if wgl != null:
+					wgl.modulate = Color(1.0, 0.62, 0.28, 0.5)
+					wgl.scale = Vector2(0.9, 0.9)
+		elif pid.begins_with("siphon_"):
+			var broken: bool = fl.get("ed_" + pid, false)
+			var ss := _add_sorted_sprite("ed_siphon_broken" if broken else "ed_siphon", px, py)
+			r3_sprites[pid] = ss
+			_add_static_circle(px, py + 4.0, 10.0, {"kind": "r3prop", "key": "ed_siphon"})
+			if not broken:
+				var sgl := _add_sprite(fx_layer, "lf_glow", px, py - 12.0)
+				if sgl != null:
+					sgl.modulate = Color(0.62, 0.42, 1.0, 0.4)
+					sgl.scale = Vector2(0.7, 0.9)
+		elif pid.begins_with("pylon_"):
+			var pel := _r3_el(pid)
+			var ps := _add_sorted_sprite("ed_rune_pylon", px, py)
+			r3_sprites[pid] = ps
+			if ps != null:
+				ps.modulate = Data.color_of(int(R3_ELEM_COL.get(pel, 0xffffff)), 0.4)
+			_add_static_circle(px, py + 4.0, 11.0, {"kind": "r3prop", "key": "ed_rune_pylon"})
+		elif pid == "scald_vent":
+			var vopen: bool = fl.get("ed_scald_vent", false)
+			var vs := _add_sorted_sprite("ed_scald_vent", px, py)
+			r3_sprites[pid] = vs
+			if vs != null and vopen:
+				vs.modulate = Color(0.5, 0.72, 0.9, 0.7)
+			if not vopen:
+				_add_gate(px, 0.0, area_h, py, 120.0, "ed_scald")
+		elif pid == "forgefire":
+			var fg := _add_sorted_sprite("ed_forge", 440.0, 190.0)
+			_add_static_rect(440.0, 190.0, 100.0, 56.0, {"kind": "r3prop", "key": "ed_forge"})
+			var warm: bool = Data.quest_done("embers")
+			var fgl := _add_sprite(fx_layer, "lf_glow", 440.0, 168.0)
+			if fgl != null:
+				fgl.modulate = Color(1.0, 0.62, 0.28, 0.5 if warm else 0.12)
+				fgl.scale = Vector2(1.6, 0.9)
+			if warm:
+				_add_sprite(fx_layer, "s20_flame", 440.0, 170.0)
+	# element gates: built only while their puzzle is unsolved
+	if area_id == "emberfall_mine" and not fl.get("ed_vent_order", false):
+		_add_gate(880.0, 0.0, area_h, 400.0, 120.0, "ed_vent_seal")
+		_add_gate_sprite("ed_gate_seal", 880.0, 400.0, "ed_vent_seal")
+	elif area_id == "slag_vault" and not fl.get("ed_tally_lock", false):
+		_add_gate(600.0, 0.0, area_h, 400.0, 120.0, "ed_tally_lock")
+		_add_gate_sprite("ed_gate_seal", 600.0, 400.0, "ed_tally_lock")
+
+func _r3_el(pid: String) -> String:
+	if pid.contains("water"):
+		return "water"
+	if pid.contains("earth"):
+		return "earth"
+	if pid.contains("wind"):
+		return "wind"
+	return ""
+
+# A gate is a full-height wall across the shaft with one gap. Every piece carries
+# its gate id so _open_gate can remove exactly that gate and nothing else.
+func _add_gate(x: float, y_top: float, y_bot: float, gap_y: float, gap_h: float, gate: String) -> void:
+	var top_h: float = max(0.0, gap_y - gap_h * 0.5 - y_top)
+	var bot_h: float = max(0.0, y_bot - (gap_y + gap_h * 0.5))
+	if top_h > 1.0:
+		_add_static_rect(x, y_top + top_h * 0.5, 84.0, top_h, {"kind": "gate", "gate": gate})
+	if bot_h > 1.0:
+		_add_static_rect(x, gap_y + gap_h * 0.5 + bot_h * 0.5, 84.0, bot_h, {"kind": "gate", "gate": gate})
+	_add_static_rect(x, gap_y, 84.0, gap_h, {"kind": "gate", "gate": gate, "gap": true})
+
+func _add_gate_sprite(key: String, x: float, y: float, gate: String) -> void:
+	var s := _add_sorted_sprite(key, x, y)
+	if s == null:
+		return
+	if not gate_sprites.has(gate):
+		gate_sprites[gate] = []
+	gate_sprites[gate].append(s)
+
+func _open_gate(gate: String) -> void:
+	for i in range(solids.size() - 1, -1, -1):
+		var rec: Dictionary = solids[i]
+		if str(rec.get("gate", "")) != gate:
+			continue
+		var b = rec.get("body", null)
+		if b != null and is_instance_valid(b):
+			b.queue_free()
+		solids.remove_at(i)
+	if gate_sprites.has(gate):
+		for s in gate_sprites[gate]:
+			if s != null and is_instance_valid(s):
+				s.queue_free()
+		gate_sprites.erase(gate)
+
+func _dim_pylons() -> void:
+	for pid in R3_PYLONS.get(area_id, []):
+		var sp = r3_sprites.get(pid, null)
+		if sp != null and is_instance_valid(sp):
+			sp.modulate = Data.color_of(int(R3_ELEM_COL.get(_r3_el(pid), 0xffffff)), 0.4)
+
 func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new()
 	player.world = self
@@ -1217,6 +1351,8 @@ func _spawn_foes_and_boss() -> void:
 		var mb: Dictionary = area["miniboss"]
 		if not fl.get(str(mb.get("flag", "bramble_down")), false):
 			mini_boss = spawn_enemy(str(mb.get("el", "earth")), str(mb.get("type", "bramble_sentinel")), float(mb["x"]), float(mb["y"]), 0, false)
+			if mini_boss != null and hud != null:
+				hud.set_boss(mini_boss)
 	if area.has("boss"):
 		var flag_name := str(area.get("bossFlag", "boss1"))
 		if not fl.get(flag_name, false):
@@ -1972,6 +2108,9 @@ func drop_item() -> void:
 	toast("Found: " + str(Data.items[pick]["n"]) + " (" + str(Data.rar[Data.items[pick]["r"]]["n"]) + ")")
 
 func on_enemy_killed(e) -> void:
+	# Stage 46: a siphon that dies with its Warden (after boss2 is set) gives no reward.
+	if e.type == "order_siphon" and State.data["flags"].get("boss2", false):
+		return
 	var boss_kind: bool = e.boss
 	if rng.randf() < (0.25 if e.elite else 0.05):
 		drop_item()
@@ -2003,6 +2142,21 @@ func on_enemy_killed(e) -> void:
 	elif e.type == "bell_jelly":
 		gold_gain = 4
 		xp_gain = 9
+	elif e.type == "slagwarden":
+		gold_gain = 55
+		xp_gain = 75
+	elif e.type == "cinder_alpha":
+		gold_gain = 50
+		xp_gain = 70
+	elif e.type == "order_siphon":
+		gold_gain = 0
+		xp_gain = 10
+	elif e.type == "cinder_hound" or e.type == "ash_wisp":
+		gold_gain = 4
+		xp_gain = 9
+	elif e.type == "magma_brute":
+		gold_gain = 8
+		xp_gain = 16
 	elif e.type == "reef_dasher":
 		gold_gain = 3
 		xp_gain = 7
@@ -2032,10 +2186,49 @@ func on_enemy_killed(e) -> void:
 		shake(240.0 if boss_kind else (150.0 if e.type == "bramble_sentinel" else 120.0), 0.007 if boss_kind else 0.006)
 	if e.type in ["gloomroot", "ashenwarden", "veilwarden", "drownedbell"]:
 		boss_down(e.type)
-	elif e.type == "bramble_sentinel" or e.type == "tidebound_sentinel":
+	elif e.type in ["bramble_sentinel", "tidebound_sentinel", "slagwarden", "cinder_alpha"]:
 		boss_down(e.type)
 
 func boss_down(kind: String) -> void:
+	# Stage 46: the Slag Warden guards the vault road in the Emberfall Mine.
+	if kind == "slagwarden":
+		if State.data["flags"].get("slagwarden_down", false):
+			return
+		State.data["flags"]["slagwarden_down"] = true
+		State.data["flags"]["emberfall_cleared"] = true
+		State.add_gold(40)
+		Timeline.record_event("miniboss_slagwarden_vanquished")
+		State.commit()
+		schedule(900.0, func():
+			toast("The Slag Warden cools. +40 gold")
+			if menu != null:
+				menu.say("Slag Warden", ["The great furnace chest hisses, and the iron plates cool from orange to grey. The shield that turned every blow aside sinks to the floor with it.", "The vault road is open. Rilla and the crew can work the deep again. +40 gold."], Callable(), "serious", "Slag Warden"))
+		var sw := Vector2(990, 420)
+		if player != null:
+			sw = player.position
+		popup(sw.x, sw.y - 76.0, "SLAG WARDEN COOLED", "#ffd0a0", 18)
+		flash(Color(1.0, 0.7, 0.4), 0.28)
+		Sfx.play("surge")
+		return
+	# Stage 46: the Cinder Alpha prowls the Ashfall Overlook.
+	if kind == "cinder_alpha":
+		if State.data["flags"].get("cinder_alpha_down", false):
+			return
+		State.data["flags"]["cinder_alpha_down"] = true
+		State.add_gold(80)
+		Timeline.record_event("miniboss_cinder_alpha_vanquished")
+		State.commit()
+		schedule(900.0, func():
+			toast("The Cinder Alpha is calmed. +80 gold")
+			if menu != null:
+				menu.say("Cinder Alpha", ["The great hound's ember mane dims to a soft rust-red. It circles once, then lies down at the rim of the Overlook like a dog before a hearth.", "From here you can see every fire in Emberdeep, and the cold Forge far to the north. +80 gold."], Callable(), "serious", "Cinder Alpha"))
+		var aw := Vector2(500, 300)
+		if player != null:
+			aw = player.position
+		popup(aw.x, aw.y - 76.0, "CINDER ALPHA CALMED", "#ffd0a0", 18)
+		flash(Color(1.0, 0.7, 0.4), 0.28)
+		Sfx.play("surge")
+		return
 	# Stage 43: the Tidebound Sentinel guards the stair down into Bell Deeps.
 	if kind == "tidebound_sentinel":
 		if State.data["flags"].get("tidebound_down", false):
@@ -2116,6 +2309,15 @@ func boss_down(kind: String) -> void:
 		if State.data["flags"].get("boss2", false):
 			return
 		State.data["flags"]["boss2"] = true
+		State.give_item("emberheart")
+		# Stage 46: the Emberheart Siphon dies with its Warden, and the quest completes.
+		for o in enemies.duplicate():
+			if is_instance_valid(o) and o.type == "order_siphon" and not o.dying:
+				o.hp = 0.0
+				o._die()
+		if not State.data["flags"].get("ed_heart_siphon", false):
+			State.data["flags"]["ed_heart_siphon"] = true
+			Timeline.record_event("emberheart_siphon_broken")
 		State.give_item("warden_heart")
 		# Stage 22: the Warden Heart is real equipment now (+10% damage, +15 HP, +2 DEF) and is worn at once.
 		if State.equip("warden_heart") and player != null:
@@ -2673,6 +2875,98 @@ func _interact_s18prop(o: Dictionary) -> void:
 			else:
 				toast("The blue flame bends toward your " + str(Data.el[player.el]["name"]) + ".")
 			Sfx.play("react")
+		"watch_1", "watch_2", "watch_3":
+			var wkey := "ed_" + pid
+			if fl.get(wkey, false):
+				if menu != null:
+					menu.say("Watch-Brazier", ["The brazier burns warm and steady. Its light holds the dark back a few steps."])
+				return
+			if player != null and player.el == "fire":
+				fl[wkey] = true
+				State.commit()
+				var wsp = r3_sprites.get(pid, null)
+				if wsp != null and is_instance_valid(wsp):
+					wsp.modulate = Color(1, 1, 1, 1)
+				var wg := _add_sprite(fx_layer, "lf_glow", float(o["x"]), float(o["y"]) - 10.0)
+				if wg != null:
+					wg.modulate = Color(1.0, 0.62, 0.28, 0.5)
+					wg.scale = Vector2(0.9, 0.9)
+				sparks(float(o["x"]), float(o["y"]) - 6.0, 0xffb45a, 14, 28.0)
+				ring_fx(float(o["x"]), float(o["y"]) - 6.0, 0xffc46a, 24, true)
+				Sfx.play("react")
+				var lit_n := 0
+				for k in R3_WATCH:
+					if fl.get(k, false):
+						lit_n += 1
+				if lit_n >= 3:
+					popup(float(o["x"]), float(o["y"]) - 44.0, "THE WATCH IS KEPT", "#ffe0a0", 14)
+					toast("All three watch-braziers burn. Gatewatch Orrin will want to see this.")
+					flash(Color(1.0, 0.78, 0.42), 0.16)
+					Sfx.play("surge")
+				else:
+					toast("The watch-brazier catches. %d of 3 are lit." % lit_n)
+				if menu != null:
+					menu.say("Watch-Brazier", ["You touch a spark of Fire to the cold coals. The brazier catches and throws orange light across the cavern wall."])
+			else:
+				toast("The watch-brazier is cold and black. A spark of Fire would wake it.")
+				Sfx.play("deny")
+		"siphon_1", "siphon_2", "siphon_3":
+			var skey := "ed_" + pid
+			if fl.get(skey, false):
+				if menu != null:
+					menu.say("Order Siphon Stone", ["The siphon stone is split and dark. No hum comes from it now."])
+				return
+			if player != null and player.el == "water":
+				fl[skey] = true
+				State.commit()
+				var ssp = r3_sprites.get(pid, null)
+				if ssp != null and is_instance_valid(ssp):
+					ssp.texture = Data.tex("ed_siphon_broken")
+				sparks(float(o["x"]), float(o["y"]) - 16.0, 0x9fe8ff, 16, 34.0)
+				ring_fx(float(o["x"]), float(o["y"]) - 14.0, 0x8fe0ff, 34, true)
+				popup(float(o["x"]), float(o["y"]) - 48.0, "SIPHON DROWNED", "#9fe8ff", 13)
+				Sfx.play("react")
+				if menu != null:
+					menu.say("Order Siphon Stone", ["You let a thread of Water run over the humming stone. The violet glow gutters out with a thin hiss, and the stone splits down its seam."])
+			else:
+				var pel := str(player.el) if player != null else "fire"
+				toast("The stone drinks your %s and hums louder. Only Water can crack its ward." % str(Data.el[pel]["name"]))
+				Sfx.play("deny")
+		"scald_vent":
+			if fl.get("ed_scald_vent", false):
+				if menu != null:
+					menu.say("Scald Vent", ["The vent is quiet now. Cool water drips through the grate, and the shaft is safe to cross."])
+				return
+			if player != null and player.el == "water":
+				fl["ed_scald_vent"] = true
+				State.commit()
+				_open_gate("ed_scald")
+				var vsp = r3_sprites.get("scald_vent", null)
+				if vsp != null and is_instance_valid(vsp):
+					vsp.modulate = Color(0.5, 0.72, 0.9, 0.7)
+				ring_fx(float(o["x"]), float(o["y"]), 0xdff8ff, 44, true)
+				popup(float(o["x"]), float(o["y"]) - 48.0, "VENT DROWNED", "#9fe8ff", 14)
+				toast("Steam hisses and dies. The scalding vent falls quiet and the shaft opens.")
+				Sfx.play("surge")
+			else:
+				toast("The scalding vent roars with dry heat. Water would cool it.")
+				Sfx.play("deny")
+		"pylon_water_1", "pylon_earth_1", "pylon_wind_1", "pylon_earth_2", "pylon_water_2", "pylon_wind_2":
+			_pylon_use(o)
+		"forgefire":
+			if Data.quest_done("embers"):
+				State.data["sa"] = area_id
+				State.data["sx"] = 440.0
+				State.data["sy"] = 300.0
+				if player != null:
+					player.hp = float(player.max_hp)
+					player.energy = float(Data.cfg.get("energyMax", 100))
+				State.commit()
+				ring_fx(float(o["x"]), float(o["y"]) - 10.0, 0xffb36a, 44, true)
+				toast("Warm at the Forgefire Anvil. Progress saved. Fully rested.")
+				Sfx.play("react")
+			elif menu != null:
+				menu.say("Forgefire Anvil", ["The forge is cold and grey. The anvil still holds the shape of a hundred hammers.", "Ashe, in the caverns above, is waiting for three Emberstones to wake it. The crew will come back when the fire does."])
 		"vent":
 			if player.el == "water":
 				ring_fx(float(o["x"]), float(o["y"]), 0xdff8ff, 40, true)
@@ -2808,6 +3102,62 @@ func _interact_s18prop(o: Dictionary) -> void:
 		_:
 			pass
 
+# Stage 46: the rune-pylon puzzles. A correct press wakes that pylon; a wrong press
+# dims every pylon and clears the sequence. Nothing hurts Ayla and nothing else resets.
+func _pylon_use(o: Dictionary) -> void:
+	var pr: Dictionary = o["prop"]
+	var pid := str(pr["id"])
+	var fl: Dictionary = State.data["flags"]
+	var solved_flag := "ed_vent_order" if pid.ends_with("_1") else "ed_tally_lock"
+	if fl.get(solved_flag, false):
+		if menu != null:
+			menu.say("Rune Pylon", ["The pylon glows steady. Its rune has done its work and the seal is open."])
+		return
+	var el := _r3_el(pid)
+	var pel := str(player.el) if player != null else ""
+	if pel != el:
+		toast("The %s pylon does not answer your %s. Answer it with %s." % [str(Data.el[el]["name"]), str(Data.el.get(pel, {"name": "touch"})["name"]), str(Data.el[el]["name"])])
+		Sfx.play("deny")
+		return
+	var want: Array = R3_ORDERS.get(area_id, [])
+	r3_seq.append(el)
+	var ok := r3_seq.size() <= want.size()
+	if ok:
+		for i in r3_seq.size():
+			if str(r3_seq[i]) != str(want[i]):
+				ok = false
+	if not ok:
+		r3_seq.clear()
+		_dim_pylons()
+		popup(float(o["x"]), float(o["y"]) - 46.0, "WRONG ORDER - RESET", "#ffd0a0", 13)
+		toast("The runes dim and wake again. Read the tally, then start over.")
+		Sfx.play("deny")
+		return
+	var col := int(R3_ELEM_COL.get(el, 0xffffff))
+	var sp = r3_sprites.get(pid, null)
+	if sp != null and is_instance_valid(sp):
+		sp.modulate = Data.color_of(col, 1.0)
+	sparks(float(o["x"]), float(o["y"]) - 16.0, col, 12, 26.0)
+	ring_fx(float(o["x"]), float(o["y"]) - 10.0, col, 26, true)
+	Sfx.play("react")
+	if r3_seq.size() < want.size():
+		toast("The %s rune wakes (%d/%d)." % [str(Data.el[el]["name"]), r3_seq.size(), want.size()])
+		return
+	fl[solved_flag] = true
+	r3_seq.clear()
+	State.commit()
+	if area_id == "emberfall_mine":
+		_open_gate("ed_vent_seal")
+		popup(float(o["x"]), float(o["y"]) - 46.0, "EAST SEAL OPEN", "#ffe0a0", 15)
+		toast("Cool the breath, break the stone, sweep the dust. The east seal grinds open.")
+	else:
+		_open_gate("ed_tally_lock")
+		popup(float(o["x"]), float(o["y"]) - 46.0, "VAULT GATE OPEN", "#ffe0a0", 15)
+		toast("Stone, steel, dust. The vault gate grinds open.")
+	flash(Color(1.0, 0.78, 0.42), 0.18)
+	shake(160.0, 0.005)
+	Sfx.play("surge")
+
 # ================================================================== NPC talk / quests
 func talk(id: String) -> void:
 	var S: Dictionary = Data.dialogue.get(id, {})
@@ -2836,6 +3186,9 @@ func talk(id: String) -> void:
 				opts2.append(["Ask about the Drowned Bell", func(): _talk_quest_menu("sera_waterheart")])
 			if bool(fl2.get("tide_heart", false)) and not Data.quest_done("bells"):
 				opts2.append(["Ask about the small bells", func(): _talk_quest_menu("sera_bells")])
+		# Stage 46: Ashe's main Emberdeep quest opens once the forge is lit.
+		if id == "ashe" and Data.quest_done("embers") and not Data.quest_done("fireheart"):
+			opts2.append(["Ask about the Warden's heart", func(): _talk_quest_menu("ashe_fireheart")])
 		# Stage 42: Region 1 story and side topics (the original topics stay first).
 		if id == "maren" and Data.quest_done("flicker") and fl2.get("s19_vane_done", false) and Timeline.get_choice("vane_stance") != "":
 			opts2.append(["Ask about the old promise", func(): _open_promises_topic()])
@@ -2900,7 +3253,8 @@ func _promises_finish() -> void:
 
 # Stage 38: the expression each quest giver wears in the cinematic dialogue.
 const QUEST_EXPR := {"maren": "serious", "tobin": "happy", "pip": "happy", "hask": "serious", "sera": "worried", "ashe": "worried", "ayla": "serious",
-	"sera_waterheart": "worried", "sera_bells": "worried", "bram_tidewatch": "serious", "dockmaster_fen": "serious"}
+	"sera_waterheart": "worried", "sera_bells": "worried", "bram_tidewatch": "serious", "dockmaster_fen": "serious",
+	"gatewatch_orrin": "serious", "foreman_dalk": "serious", "rilla": "neutral", "ashe_fireheart": "worried"}
 
 func _talk_quest_menu(id: String) -> void:
 	var S: Dictionary = Data.dialogue.get(id, {})
@@ -2916,6 +3270,15 @@ func _talk_quest_menu(id: String) -> void:
 	if id == "bram_tidewatch" and st == null and not State.data["flags"].get("tide_heart", false):
 		if menu != null:
 			menu.say(str(S["who"]), ["The bell under the ruins still tolls. No one rebuilds a landing while the water is angry.", "Quiet the Drowned Bell first, and I will have a proper job for you."], Callable(), "worried")
+		return
+	# Stage 46: Dalk needs a lit forge; Rilla needs the vault road cleared.
+	if id == "foreman_dalk" and st == null and not Data.quest_done("embers"):
+		if menu != null:
+			menu.say(str(S["who"]), ["The forge is cold and the crew is scattered. Light it first, then come and complain to me."], Callable(), "worried")
+		return
+	if id == "rilla" and st == null and not State.data["flags"].get("emberfall_cleared", false):
+		if menu != null:
+			menu.say(str(S["who"]), ["No use hunting tokens while the Slag Warden holds the vault road. Drop it first, then I will tell you what the crew lost."], Callable(), "worried")
 		return
 	if st == null:
 		if menu != null:
@@ -3013,6 +3376,22 @@ func _turn_in(id: String) -> void:
 		schedule(500.0, func():
 			if menu != null:
 				menu.say("Archivist Sera", ["Four small bells, all silent. The ruins are quiet enough to hear rain on the old gate now.", "Take the Hushed Bell and the tonics. The city can rest."], Callable(), "happy"))
+	elif id == "watchfire":
+		schedule(500.0, func():
+			if menu != null:
+				menu.say("Gatewatch Orrin", ["Three braziers, three flames. I had forgotten how far the light reaches.", "The count is done. Take this, and keep your lantern low."], Callable(), "serious"))
+	elif id == "fireheart":
+		schedule(500.0, func():
+			if menu != null:
+				menu.say("Ashe the Forgekeeper", ["The Fireheart beats steady in your hand. The Fire Well answered you the day you took it back.", "And the Order's siphon is silent. Whatever comes next, it comes in the light."], Callable(), "happy"))
+	elif id == "siphon":
+		schedule(500.0, func():
+			if menu != null:
+				menu.say("Foreman Dalk", ["Three stones drowned and the deep is quiet at last. I can hear my own hammer again.", "Take the Emberglass Charm. You have a place at this forge, Wellkeeper."], Callable(), "happy"))
+	elif id == "miners":
+		schedule(500.0, func():
+			if menu != null:
+				menu.say("Rilla", ["All three tokens, and one of them from past the vault gate. The crew will talk about you for a season.", "Take the Miners' Lantern. It throws light on everything, even the things that hide."], Callable(), "happy"))
 
 # ================================================================== frame update
 func _physics_process(delta: float) -> void:
@@ -3254,6 +3633,18 @@ func _build_ambient() -> void:
 		"caves":
 			_add_particles("spark", 22, 4.0, Color(1.0, 0.55, 0.25, 0.85), Vector2(0.0, -26.0), 0.14, 0.26, 22.0)
 			_add_particles("lf_glow", 8, 6.0, Color(1.0, 0.5, 0.25, 0.25), Vector2(0.0, -12.0), 0.12, 0.22, 10.0)
+		"ember_forge":
+			_add_particles("spark", 16, 4.0, Color(1.0, 0.6, 0.28, 0.8), Vector2(0.0, -22.0), 0.12, 0.22, 18.0)
+			_add_particles("lf_glow", 8, 6.0, Color(1.0, 0.55, 0.28, 0.28), Vector2(0.0, -10.0), 0.1, 0.2, 10.0)
+		"emberfall_mine":
+			_add_particles("spark", 18, 4.2, Color(1.0, 0.55, 0.25, 0.8), Vector2(0.0, -24.0), 0.12, 0.24, 20.0)
+			_add_particles("lf_glow", 8, 6.0, Color(1.0, 0.5, 0.25, 0.24), Vector2(2.0, -10.0), 0.1, 0.2, 10.0)
+		"slag_vault":
+			_add_particles("spark", 12, 4.4, Color(1.0, 0.52, 0.28, 0.75), Vector2(0.0, -20.0), 0.12, 0.22, 16.0)
+			_add_particles("lf_glow", 10, 6.5, Color(0.72, 0.5, 1.0, 0.22), Vector2(0.0, -8.0), 0.1, 0.2, 10.0)
+		"ashfall_overlook":
+			_add_particles("spark", 20, 4.6, Color(1.0, 0.6, 0.3, 0.8), Vector2(10.0, -18.0), 0.12, 0.24, 22.0)
+			_add_particles("lf_glow", 10, 6.5, Color(1.0, 0.6, 0.32, 0.24), Vector2(6.0, -10.0), 0.1, 0.2, 12.0)
 		"temple":
 			_add_particles("lf_glow", 20, 7.0, Color(0.8, 0.88, 1.0, 0.45), Vector2(0.0, -10.0), 0.08, 0.18, 14.0)
 			_add_particles("spark", 10, 5.0, Color(0.9, 0.95, 1.0, 0.7), Vector2(0.0, -8.0), 0.1, 0.2, 12.0)

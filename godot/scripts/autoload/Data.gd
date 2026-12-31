@@ -73,8 +73,12 @@ const QUEST_META := {
 	"tidewatch": {"n": "Tidewatch Rising", "t": "Side", "d": "Recover Bram's three marked crates and relight the Tidewatch beacon with Fire.", "rew": {"gold": 70, "item": "potion", "cnt": 2, "eq": "tidewatch_compass"}},
 	"locket": {"n": "The Tideworn Locket", "t": "Exploration", "d": "Find the Tideworn Locket in the Sunken Ruins and return it to Dockmaster Fen.", "rew": {"gold": 40, "item": "potion", "cnt": 1, "eq": "drowned_record"}},
 	"bells": {"n": "Still the Small Bells", "t": "Side", "d": "Silence four lesser bell jars in the ruins and Bell Deeps for Sera.", "rew": {"gold": 80, "item": "tonic", "cnt": 2, "eq": "hushed_bell"}},
+	"watchfire": {"n": "The Gatewatch's Embers", "t": "Side", "d": "Gatewatch Orrin keeps a cold watch over the Cinder Caverns. Relight the three old watch-braziers with Fire.", "rew": {"gold": 40, "item": "potion", "cnt": 1}},
+	"fireheart": {"n": "The Fireheart", "t": "Main", "d": "The Ashen Warden's heart feeds an Order siphon. Quench the Warden, break the siphon and take back the Emberheart.", "rew": {"gold": 120, "item": "tonic", "cnt": 1}},
+	"siphon": {"n": "Silence the Siphons", "t": "Side", "d": "Foreman Dalk wants the three Order siphon stones drowned with Water: in the caverns, the mine and the Overlook.", "rew": {"gold": 80, "item": "potion", "cnt": 2, "eq": "emberglass_charm"}},
+	"miners": {"n": "The Miners' Tokens", "t": "Side", "d": "Rilla's crew dropped three warded tokens: two in Emberfall Mine and one in the Slag Vault.", "rew": {"gold": 90, "item": "tonic", "cnt": 1, "eq": "miners_lantern"}},
 }
-const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden", "waterheart", "tidewatch", "locket", "bells"]
+const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden", "waterheart", "tidewatch", "locket", "bells", "watchfire", "fireheart", "siphon", "miners"]
 # Stage 41/42: only the six original promise quests gate the secret ending.
 const PROMISE_QUESTS := ["flicker", "glow", "secret", "trial", "pearls", "embers"]
 
@@ -92,7 +96,17 @@ const LORE_BASE := {
 	"sera": {"topic": "the Ruins", "lines": [
 		["A city of Wellkeepers, drowned when the Water Well was sealed in anger.", "The north gate is sealed from within. Whatever Orsolo wanted, he did not find it here. Yet."]]},
 	"ashe": {"topic": "the Cinder Well", "lines": [
-		["Fire is the first Well. Dim it and the others follow. That is why the Order came here first.", "The Gloomroot was only a test. The Veil Order wants all four."]]},
+		["Fire is the first Well. Dim it and the others follow. That is why the Order came here first.", "The Gloomroot was only a test. The Veil Order wants all four."],
+		["The Warden was the Fire Well's guardian before the Order's siphon grew into it. Quench it, break the siphon, and the Fire Well breathes free again."]]},
+	"gatewatch_orrin": {"topic": "the Order's work", "lines": [
+		["Grey cloaks came through here counting things that glow. They left three braziers dark and three stones humming.", "One siphon drinks in the deep, one drinks in the mine, one drinks on the overlook. They all bow to the same warden."],
+		["You drowned their stones and the flame is still yours. Good. A gatewatch with nothing left to watch can finally rest."]]},
+	"foreman_dalk": {"topic": "the forge crew", "lines": [
+		["The crew came back the day the Emberstones did. The forge gave them a hearth, and a hearth gives them a reason to stay.", "We work the west face now. The deep stays sealed until someone with a cool head and a Water sigil clears it."],
+		["Three shifts, three hammers, one warm forge. Take a rest at the anvil whenever the heat gets into your bones."]]},
+	"rilla": {"topic": "the deep", "lines": [
+		["My crew dug the Emberfall face for nine seasons. Then the rune seal woke, and the Slag Warden walked out of the vault road.", "The Slag Warden's plate is smith's work - old iron and hot temper. Water makes a crack in anything."],
+		["You cleared the vault road. The crew owes you their tokens and their lanterns both."]]},
 }
 
 const NPC_BASE := {
@@ -102,18 +116,21 @@ const NPC_BASE := {
 	"hask": {"sp": 30, "leash": 70, "bark": ["Halt! ...Oh. It's you.", "I saw nothing. Nothing at all.", "Keep to the path, Ayla."], "patrol": 1},
 	"sera": {"sp": 14, "leash": 28, "bark": ["Fascinating... truly.", "Mind the water. It remembers.", "Another pearl? Marvellous."], "read": 1},
 	"ashe": {"sp": 14, "leash": 24, "bark": ["Cold... so very cold.", "The anvil's been silent too long.", "Bring me embers, spark."], "work": 1},
+	"gatewatch_orrin": {"sp": 10, "leash": 18, "bark": ["I count, I do not sleep.", "Three braziers. Three dark nights.", "Your flame is your own. Prove it."]},
+	"foreman_dalk": {"sp": 16, "leash": 30, "bark": ["Hammers down, heads up!", "The forge is warm. Keep it that way.", "Water cracks the ward. Remember that."]},
+	"rilla": {"sp": 22, "leash": 40, "bark": ["Picks, tokens, lanterns - nothing goes past the seal.", "The Slag Warden does not blink. Bring Water.", "Did you hear something hum?"]},
 	"bram_tidewatch": {"sp": 16, "leash": 30, "bark": ["Tidewatch was a landing once. It will be again.", "Mind the crates - the sea gives and the sea takes.", "A fair wind and a dry hold to you."]},
 	"dockmaster_fen": {"sp": 14, "leash": 24, "bark": ["Ferry leaves on the low tide.", "Tides are wrong today.", "Saltmere is a long pull across open water."]},
 	"nia": {"sp": 26, "leash": 52, "bark": ["I can hold my breath longer than you!", "Pearls like to hide in the shallows.", "Race you to the tide line!"], "hyper": 1},
 }
-const NPC_FOOT := {"maren": 34, "tobin": 34, "pip": 36, "hask": 37, "sera": 37, "ashe": 37, "bram_tidewatch": 37, "dockmaster_fen": 37, "nia": 36}
+const NPC_FOOT := {"maren": 34, "tobin": 34, "pip": 36, "hask": 37, "sera": 37, "ashe": 37, "bram_tidewatch": 37, "dockmaster_fen": 37, "nia": 36, "gatewatch_orrin": 38, "foreman_dalk": 37, "rilla": 36}
 
 const PROLOGUE := ["Veyra was lit by four Aether Wells: Fire, Water, Earth and Wind. For a thousand years their glow kept Lumen Hollow warm. Tonight the lanterns flicker, and one by one go out.",
 	"You are Ayla, the last apprentice Wellkeeper, and the only one who can still call every element. Whatever is dimming the wells has noticed you.",
 	"Speak with Elder Maren. Move: stick or WASD. Talk and use: F or USE. Quest log: I. Map: M. Bag: B."]
 
 const FAREWELL_EARTH := ["The First Flicker is answered, but the Veil Order has noticed you, and the wells keep dimming. More of Veyra opens in the next chapter."]
-const WARDEN_EPILOGUE := ["The Warden's ember-core dims. The furnace wind settles, and the caverns fall quiet.", "You received the Warden Heart: +10% damage, +15 HP and +2 defense.", "Ashe can now rekindle the forge. The path ahead is yours to choose."]
+const WARDEN_EPILOGUE := ["The Warden's ember-core dims. The furnace wind settles, and the caverns fall quiet.", "You received the Warden Heart: +10% damage, +15 HP and +2 defense. In your bag the Fireheart beats slowly, warm as the first morning.", "The Emberheart Siphon is silent. Ashe can now rekindle the forge. The path ahead is yours to choose."]
 
 # Stage 25: the final encounter at the Veil Gate.
 const VEIL_EPILOGUE := ["Orsolo Vane sinks to one knee on the temple stair. The violet light of the veil drains out of his grey cloak like water out of a sieve.", "\"I only wanted her back,\" he says. \"The gate does not give back,\" Ayla answers. \"It only takes what we carry to it.\"", "The stair to the Skyward Temple opens. Above the clouds, four rings of light wait at the Wellheart Altar."]
@@ -269,6 +286,10 @@ func _init_stage_data() -> void:
 		"quest_tidewatch": {"cat": "quest", "label": "Answer to Bram's Tidewatch request", "options": ["accepted", "deferred"]},
 		"quest_locket": {"cat": "quest", "label": "Answer to Fen's locket request", "options": ["accepted", "deferred"]},
 		"quest_bells": {"cat": "quest", "label": "Answer to Sera's small bells request", "options": ["accepted", "deferred"]},
+		"quest_watchfire": {"cat": "quest", "label": "Answer to Orrin's watch-brazier request", "options": ["accepted", "deferred"]},
+		"quest_fireheart": {"cat": "quest", "label": "Answer to Ashe's Fireheart request", "options": ["accepted", "deferred"]},
+		"quest_siphon": {"cat": "quest", "label": "Answer to Dalk's siphon request", "options": ["accepted", "deferred"]},
+		"quest_miners": {"cat": "quest", "label": "Answer to Rilla's token request", "options": ["accepted", "deferred"]},
 		"maren_trust": {"cat": "story", "label": "Answer to Maren's old promise", "area": "village", "options": ["forgive", "together", "harsh"]},
 	}
 	affinity_rules = {
@@ -280,6 +301,8 @@ func _init_stage_data() -> void:
 		"quest_nooks": {"accepted": "ending_wind"}, "quest_garden": {"accepted": "ending_earth"},
 		"quest_waterheart": {"accepted": "ending_water"}, "quest_tidewatch": {"accepted": "ending_earth"},
 		"quest_locket": {"accepted": "ending_water"}, "quest_bells": {"accepted": "ending_water"},
+		"quest_watchfire": {"accepted": "ending_fire"}, "quest_fireheart": {"accepted": "ending_fire"},
+		"quest_siphon": {"accepted": "ending_water"}, "quest_miners": {"accepted": "ending_earth"},
 		"maren_trust": {"forgive": "ending_earth", "together": "ending_water", "harsh": "ending_fire"},
 	}
 	seals = {
@@ -297,6 +320,7 @@ func _init_stage_data() -> void:
 		"caves": [{"id": "caves_nook", "x": 80.0, "y": 430.0, "name": "Ash-Sealed Nook", "label": "Search the ash-sealed nook", "rew": {"gold": 50, "items": {"tonic": 1}}, "lines": ["A narrow crack in the basalt wall hides a wrapped bundle.", "Inside: a tonic and 50 gold, warm from the nearby vents."]}],
 		"yard": [{"id": "yard_nook", "x": 750.0, "y": 470.0, "name": "Whetstone Stash", "label": "Open the whetstone box", "rew": {"gold": 20, "items": {"potion": 1}}, "lines": ["A small wooden box sits behind the last fence post.", "Inside: a whetstone, a potion, and 20 gold in old coins."]}],
 		"saltwind": [{"id": "saltwind_pearl_cave", "x": 610.0, "y": 162.0, "name": "Saltwind Pearl Caves", "label": "Search the low-tide pearl caves", "rew": {"gold": 40, "items": {"tonic": 1}}, "lines": ["Behind the chalk-marked rocks, the low tide has bared a shallow cave lined with old shells.", "Wedged in a crevice: a tonic and 40 gold, left by pearl divers who never came back for it."]}],
+		"ashfall_overlook": [{"id": "ashfall_nook", "x": 200.0, "y": 540.0, "name": "Ashfall Nook", "label": "Search behind the rim stones", "rew": {"gold": 45, "items": {"tonic": 1}}, "lines": ["A hollow between two rim stones holds a soot-stained satchel.", "Inside: a tonic and 45 gold, stowed by a watcher who meant to come back."]}],
 	}
 	finds = {
 		"village": [{"id": "button_tin", "x": 752, "y": 474, "title": "Lost Button Tin", "label": "Open the lost button tin", "rew": {"gold": 20, "items": {"potion": 1}},
@@ -309,6 +333,16 @@ func _init_stage_data() -> void:
 			"lines": ["A leather satchel sits against the basalt, dusted grey with ash.", "Inside: a tonic and 40 gold, along with a miner's tally of ember seams that no longer exist."]}],
 		"yard": [{"id": "spar_token", "x": 466, "y": 444, "title": "Sparring Token", "label": "Pick up the sparring token", "rew": {"gold": 20, "items": {"potion": 1}},
 			"lines": ["A brass token lies half buried in the sand, stamped with a crossed sword.", "The back reads \"ONE FREE BOUT\". Beneath it: a potion and 20 gold tucked into the sand for safekeeping."]}],
+		"emberfall_mine": [
+			{"id": "token_1", "x": 420, "y": 580, "title": "Miner's Token", "label": "Pick up the dropped miner's token", "rew": {"gold": 15, "items": {"potion": 1}},
+				"lines": ["A flat iron token stamped with a pick and a number lies in the ash beside the old rails.", "A crew token. Rilla will want it back."]},
+			{"id": "token_2", "x": 1010, "y": 610, "title": "Miner's Token", "label": "Pick up the dropped miner's token", "rew": {"gold": 15, "items": {"tonic": 1}},
+				"lines": ["A second iron token lies past the east seal, half under a fallen roof beam.", "The number matches the mine's old tally board."]},
+		],
+		"slag_vault": [
+			{"id": "token_3", "x": 300, "y": 180, "title": "Miner's Token", "label": "Pick up the dropped miner's token", "rew": {"gold": 20, "items": {"tonic": 1}},
+				"lines": ["A third iron token sits on a ledge of cooled slag, warm from the vault's deep heat.", "This one was carried far past the seal. The crew will have questions."]},
+		],
 	}
 	plaques = {
 		"village": {"title": "Shrine Tablet of Lumen Hollow", "base": ["Four rings are cut into the stone: Fire, Water, Earth and Wind.", "The words beneath are worn soft by generations of Wellkeepers: \"Rest here. Remember the road.\""]},
@@ -481,6 +515,24 @@ func enemy_frames(type: String, elm: String) -> Dictionary:
 					arr_s.append(ts)
 			out[kind] = arr_s
 		return out
+	# Stage 46: Emberdeep mini-bosses own their frame sets, and the Order siphon is one static image.
+	if type == "slagwarden" or type == "cinder_alpha":
+		var pre_m := "sl" if type == "slagwarden" else "ca"
+		var base_m: Dictionary = en_fr.get("brute", {})
+		for kind in base_m.keys():
+			var arr_m: Array = []
+			for i in int(base_m[kind]):
+				var tm := tex(pre_m + "_" + kind + "_" + str(i))
+				if tm != null:
+					arr_m.append(tm)
+			out[kind] = arr_m
+		return out
+	if type == "order_siphon":
+		var tsip := tex("ed_siphon_broken" if State.data.get("flags", {}).get("ed_heart_siphon", false) else "ed_siphon")
+		if tsip != null:
+			out["idle"] = [tsip]
+			out["def"] = [tsip]
+		return out
 	if type == "gloomroot" or type == "ashenwarden":
 		var pre := "gl" if type == "gloomroot" else "wd"
 		var frs: Dictionary = gl_fr if type == "gloomroot" else wd_fr
@@ -606,6 +658,28 @@ func quest_goal(id: String) -> Dictionary:
 				if bool(fl.get(key, false)):
 					bell_count += 1
 			return {"text": "Small bells stilled %d/4" % bell_count, "ok": bell_count >= 4}
+		"watchfire":
+			var watch_n := 0
+			for key in ["ed_watch_1", "ed_watch_2", "ed_watch_3"]:
+				if bool(fl.get(key, false)):
+					watch_n += 1
+			return {"text": "Watch-braziers lit %d/3" % watch_n, "ok": watch_n >= 3}
+		"fireheart":
+			if not bool(fl.get("boss2", false)):
+				return {"text": "Quench the Ashen Warden (Cinder Caverns)", "ok": false}
+			return {"text": "Break the Order siphon that feeds the Warden", "ok": bool(fl.get("ed_heart_siphon", false))}
+		"siphon":
+			var sip_n := 0
+			for key in ["ed_siphon_1", "ed_siphon_2", "ed_siphon_3"]:
+				if bool(fl.get(key, false)):
+					sip_n += 1
+			return {"text": "Order siphon stones drowned %d/3" % sip_n, "ok": sip_n >= 3}
+		"miners":
+			var tok_n := 0
+			for key in ["s18_f_token_1", "s18_f_token_2", "s18_f_token_3"]:
+				if bool(fl.get(key, false)):
+					tok_n += 1
+			return {"text": "Miner's tokens found %d/3" % tok_n, "ok": tok_n >= 3}
 	return {"text": "", "ok": false}
 
 func quest_done(id: String) -> bool:
@@ -796,6 +870,12 @@ func map_unlocked(id: String) -> bool:
 	match id:
 		"ruins", "caves":
 			return bool(fl.get("boss1", false))
+		"emberfall_mine":
+			return quest_done("embers")
+		"slag_vault":
+			return bool(fl.get("emberfall_cleared", false))
+		"ashfall_overlook":
+			return bool(fl.get("boss2", false))
 		"bell_deeps":
 			return quest_done("pearls") or bool(fl.get("tide_heart", false))
 		"saltwind":
@@ -810,6 +890,12 @@ func map_lock_note(id: String) -> String:
 	match id:
 		"ruins", "caves":
 			return "Cleanse the Gloomroot in Whisperwood first."
+		"emberfall_mine":
+			return "Rekindle the forge with Ashe's Emberstones first."
+		"slag_vault":
+			return "Defeat the Slag Warden in the Emberfall Mine first."
+		"ashfall_overlook":
+			return "Quell the Ashen Warden in the Cinder Caverns first."
 		"bell_deeps":
 			return "Bring three Tide Pearls to Archivist Sera first."
 		"saltwind":
@@ -1020,12 +1106,42 @@ func sign_lines(area: String, title: String, base: Array) -> Array:
 			if fl.get("tide_heart", false): out.append("Fresh chalk: TIDE IS QUIET. The vault runes are awake again.")
 			else: out.append("Fresh chalk: STAY OUT. The bell is still ringing under the ruins.")
 			return out
+		"caves|The Gatewatch's Warning":
+			out = base.duplicate()
+			if fl.get("boss2", false): out.append("A fresh mark in the slate corner: three braziers lit, one siphon broken. Orrin's count is done.")
+			elif fl.get("ed_watch_1", false) and fl.get("ed_watch_2", false) and fl.get("ed_watch_3", false): out.append("All three braziers are lit. Orrin watches them with something like relief.")
+			elif fl.get("ed_watch_1", false) or fl.get("ed_watch_2", false) or fl.get("ed_watch_3", false): out.append("One of the old watch-braziers burns again. Two still wait for Fire.")
+			return out
+		"ember_forge|Miners' Board":
+			out = base.duplicate()
+			if quest_done("embers"): out.append("Fresh chalk: FORGE LIT. Day shift back on the west face. Deep shaft stays sealed.")
+			if fl.get("boss2", false): out.append("Fresh chalk: WARDEN QUIET. All faces open. Mind the vent rules.")
+			return out
+		"emberfall_mine|Miner's Tally":
+			out = base.duplicate()
+			if fl.get("ed_vent_order", false): out.append("The three pylons glow steady, blue then green then white. The east seal is open.")
+			else: out.append("The pylons hum in the east chamber. A wrong touch only wakes them again.")
+			return out
+		"slag_vault|Old Tally":
+			out = base.duplicate()
+			if fl.get("ed_tally_lock", false): out.append("The three sockets glow steady, green then blue then white. The vault gate stands open.")
+			else: out.append("The sockets hum beside the sealed vault gate. The tally reads: stone, steel, dust.")
+			return out
+		"ashfall_overlook|Ashfall Overlook":
+			out = base.duplicate()
+			if fl.get("boss2", false): out.append("Below, the caverns glitter with quiet fire. The rim is still warm, and the Warden's breath is gone from it.")
+			return out
 	return base
 
 func plaque_lines(area: String, tablet: Dictionary) -> Array:
 	var fl: Dictionary = State.data.get("flags", {})
 	var out: Array = tablet.get("base", []).duplicate()
 	out.append("The stone has been rested at %d times." % int(fl.get("s18_rests", 0)))
+	if area == "caves":
+		if bool(fl.get("boss2", false)):
+			out.append("Fresh cuts below the old line: \"The Warden is quenched. The Fire Well breathes. The gatewatch keeps its count no longer.\"")
+		elif quest_done("embers"):
+			out.append("A new line, scratched by a traveller: \"The forge burns again. The Warden still wakes below.\"")
 	if area == "village":
 		var wish: String = str(Timeline.get_choice("well_wish"))
 		var st: String = str(Timeline.get_choice("vane_stance"))

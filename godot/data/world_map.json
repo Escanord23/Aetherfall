@@ -38,8 +38,8 @@
    "cx": 630,
    "cy": 585,
    "terrain": "lava",
-   "status": "planned",
-   "blurb": "Volcanic caves and the Fire Well. Ember Forge, Emberfall Mine and the Ashen Warden."
+   "status": "implemented",
+   "blurb": "Volcanic caves and the Fire Well. Ember Forge, Emberfall Mine, the Slag Vault, Ashfall Overlook and the Ashen Warden."
   },
   {
    "id": "r4_hollowmere",
@@ -239,8 +239,8 @@
    "x": 692,
    "y": 612,
    "chapter": 5,
-   "implemented": false,
-   "desc": "Ashe's forge outpost. The forge warms and miners return after the Ashen Warden falls."
+   "implemented": true,
+   "desc": "Ashe's forge outpost. The crew's fire warms the forge again after the Emberstones return."
   },
   {
    "id": "emberfall_mine",
@@ -250,8 +250,8 @@
    "x": 616,
    "y": 752,
    "chapter": 5,
-   "implemented": false,
-   "desc": "The old Emberfall Mine. The Slag Warden guards the deep shaft. Needs Forge Embers."
+   "implemented": true,
+   "desc": "The old Emberfall Mine. Three rune pylons seal the east shaft, and the Slag Warden guards the vault road."
   },
   {
    "id": "slag_vault",
@@ -261,8 +261,8 @@
    "x": 716,
    "y": 762,
    "chapter": 5,
-   "implemented": false,
-   "desc": "Optional vault behind the Slag Warden, opened once the mine is cleared."
+   "implemented": true,
+   "desc": "The Slag Vault. A tally lock guards the old strongbox and the Cinder Mantle."
   },
   {
    "id": "ashfall_overlook",
@@ -272,8 +272,8 @@
    "x": 500,
    "y": 762,
    "chapter": 5,
-   "implemented": false,
-   "desc": "Optional overlook above the Emberdeep, opened after the Ashen Warden is quelled."
+   "implemented": true,
+   "desc": "Ashfall Overlook. The Cinder Alpha prowls the rim above the caverns."
   },
   {
    "id": "hollowmere",
@@ -862,6 +862,38 @@
    "y": 392,
    "icon": "tower",
    "desc": "The landing's beacon tower, relit after the Drowned Bell."
+  },
+  {
+   "name": "First Hearth",
+   "region": "r3_emberdeep",
+   "x": 676,
+   "y": 630,
+   "icon": "camp",
+   "desc": "The gatewatch's lost braziers in the Cinder Caverns."
+  },
+  {
+   "name": "Order Siphon",
+   "region": "r3_emberdeep",
+   "x": 648,
+   "y": 660,
+   "icon": "altar",
+   "desc": "The Order's siphon stones, and the one that feeds the Ashen Warden."
+  },
+  {
+   "name": "Emberfall Mine Head",
+   "region": "r3_emberdeep",
+   "x": 646,
+   "y": 690,
+   "icon": "bridge",
+   "desc": "The rune-pylon seal of the Emberfall Mine."
+  },
+  {
+   "name": "Ashfall Overlook",
+   "region": "r3_emberdeep",
+   "x": 600,
+   "y": 662,
+   "icon": "peak",
+   "desc": "The high rim where the Cinder Alpha prowls."
   }
  ]
 }

@@ -65,8 +65,11 @@ func _fresh(area: String = "village", sp = null, flags: bool = false, keep_foes:
 	State.data = State.default_data()
 	State._migrate()
 	if flags:
-		for g in ["boss1", "boss2", "boss3", "veilgate_open", "grotto"]:
+		for g in ["boss1", "boss2", "boss3", "veilgate_open", "grotto", "emberfall_cleared", "ed_scald_vent", "ed_vent_order", "ed_tally_lock"]:
 			State.data["flags"][g] = true
+		# Stage 46: open the Emberdeep door and puzzle gates for the walkability audit
+		State.data["quests"]["embers"] = {"s": "done", "base": 0}
+		State.data["quests"]["pearls"] = {"s": "done", "base": 0}
 	State.commit()
 	world.joystick_vec = Vector2.ZERO
 	world.load_area(area, sp)
@@ -286,7 +289,8 @@ func _t_all_areas() -> void:
 	var walk_ok := true
 	var walk_detail := ""
 	for aid: String in ids:
-		await _fresh(aid, null, false, true, false)
+		# Stage 46: gates and gated doors are opened so the whole walkable floor can be checked.
+		await _fresh(aid, null, true, true, false)
 		if world.solids.is_empty():
 			inv_ok = false
 			inv_detail += "%s:no-solids " % aid
@@ -394,7 +398,7 @@ func _t_all_areas() -> void:
 	await _fresh("ruins")
 	ok(_count("water") == 4 and _count("prop") == 8, "ruins: both pools (4 water circles), 7 pillars and the brazier are solid", "water=%d prop=%d" % [_count("water"), _count("prop")])
 	await _fresh("caves")
-	ok(_count("prop") == 6 and _count("lava") >= 2, "caves: 6 rocks and the lava pools are solid", "prop=%d lava=%d" % [_count("prop"), _count("lava")])
+	ok(_count("prop") == 6 and _count("lava") >= 2 and _count("r3prop") == 1, "caves: 6 rocks, the siphon stone and the lava pools are solid", "prop=%d lava=%d r3=%d" % [_count("prop"), _count("lava"), _count("r3prop")])
 	await _fresh("yard")
 	ok(_count("fence") == 1 and _count("dummy") == 3 and _count("bell") == 1 and _count("prop") == 1, "yard: fence, bell, 3 dummies and the weapon rack are solid", "fence=%d dummy=%d bell=%d prop=%d" % [_count("fence"), _count("dummy"), _count("bell"), _count("prop")])
 	await _fresh("veilgate")

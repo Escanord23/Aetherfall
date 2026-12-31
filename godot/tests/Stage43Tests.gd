@@ -127,15 +127,15 @@ func _run_all() -> void:
 # ------------------------------------------------------------------ 1 data
 func _t_data() -> void:
 	print("\n-- Region 2: data, world map and registered content --")
-	ok(Data.areas.has("tidewatch") and Data.areas.has("bell_deeps") and Data.areas.has("saltwind") and Data.areas.size() == 13, "r2: three new areas exist and areas total 13", str(Data.areas.size()))
-	ok(Data.map_nodes.size() == 13 and Data.map_links.size() == 12, "r2: legacy map has 13 nodes and 12 links matching all doors", "%d/%d" % [Data.map_nodes.size(), Data.map_links.size()])
+	ok(Data.areas.has("tidewatch") and Data.areas.has("bell_deeps") and Data.areas.has("saltwind") and Data.areas.size() == 17, "r2: three Region 2 areas exist and areas total 17", str(Data.areas.size()))
+	ok(Data.map_nodes.size() == 17 and Data.map_links.size() == 16, "r2: legacy map has 17 nodes and 16 links matching all doors", "%d/%d" % [Data.map_nodes.size(), Data.map_links.size()])
 	var reg: Dictionary = Data.world_region("r2_sunken")
 	ok(str(reg.get("status", "")) == "implemented", "r2: The Sunken Reach is marked implemented on the world map")
 	var loc_ok := true
 	for lid in ["ruins", "tidewatch", "bell_deeps", "saltwind"]:
 		if not bool(Data.world_location(lid).get("implemented", false)):
 			loc_ok = false
-	ok(loc_ok and Data.world_playable_count() == 10, "r2: four Region 2 locations are implemented; ten visible places are playable", str(Data.world_playable_count()))
+	ok(loc_ok and Data.world_playable_count() == 14, "r2: four Region 2 locations are implemented; fourteen visible places are playable", str(Data.world_playable_count()))
 	var lm_names: Array = []
 	var r2_lm := 0
 	for lm in Data.world_landmarks:
@@ -188,11 +188,11 @@ func _t_data() -> void:
 	ok(npc_tx, "r2: three new NPCs have sprites, dialogue and behaviour data")
 	ok(PortraitArt.char_for_title("Bram Tidewatch") == "bram_tidewatch" and PortraitArt.char_for_title("Dockmaster Fen") == "dockmaster_fen" and PortraitArt.char_for_title("Nia") == "nia" and PortraitArt.CHARS.has("bram_tidewatch") and PortraitArt.CHARS.has("nia"), "r2: new NPCs map to portrait entries")
 	# quests and timeline registrations
-	var q_ok := Data.QUEST_IDS.size() == 13
+	var q_ok := Data.QUEST_IDS.size() == 17
 	for qid in ["waterheart", "tidewatch", "locket", "bells"]:
 		if not Data.QUEST_IDS.has(qid) or Data.quest_meta(qid).is_empty() or not Data.choice_defs.has("quest_" + qid):
 			q_ok = false
-	ok(q_ok and Data.PROMISE_QUESTS.size() == 6, "r2: four new quests registered; the six promise quests still gate the secret ending")
+	ok(q_ok and Data.PROMISE_QUESTS.size() == 6, "r2: four Region 2 quests registered; the six promise quests still gate the secret ending")
 	var ev_ok := true
 	for ev in ["quest_done_waterheart", "quest_done_tidewatch", "quest_done_locket", "quest_done_bells", "miniboss_tidebound_vanquished", "guardian_drowned_bell_quelled"]:
 		if not Timeline.EVENT_DEFS.has(ev):

@@ -18,7 +18,7 @@ var passed := 0
 var failed := 0
 var fails: Array = []
 
-const ALL_FLAGS := ["boss1", "boss2", "boss3", "veilgate_open", "grotto"]
+const ALL_FLAGS := ["boss1", "boss2", "boss3", "veilgate_open", "grotto", "emberfall_cleared"]
 const ARMORS := ["tunic", "leather", "barkmail", "tidal_mail"]
 const GEAR_ITEMS := ["hood", "warden_helm", "circlet", "ashen_helm", "pendant", "ember_charm", "signet", "tidecharm", "warden_heart"]
 
@@ -71,6 +71,8 @@ func _set_all_flags() -> void:
 	# Stage 43: Region 2 door gates (pearls quest and the Drowned Bell flag)
 	State.data["flags"]["tide_heart"] = true
 	State.data["quests"]["pearls"] = {"s": "done", "base": 0}
+	# Stage 46: Emberdeep door gate
+	State.data["quests"]["embers"] = {"s": "done", "base": 0}
 	State.commit()
 
 func _fresh(area: String = "village", sp = null, flags: bool = false) -> void:
@@ -172,7 +174,7 @@ func _run_all() -> void:
 func _t_world_graph() -> void:
 	print("\n-- world graph and map --")
 	var areas := _all_areas()
-	ok(areas.size() == 13, "world: thirteen areas exist (five Lumen Hollow outdoor, three interiors, ruins, caves, Veil Gate, Skyward Temple and three Region 2 areas)", str(areas))
+	ok(areas.size() == 17, "world: seventeen areas exist (five Lumen Hollow outdoor, three interiors, ruins, caves, Veil Gate, Skyward Temple, three Region 2 areas and four Region 3 areas)", str(areas))
 	var bad := ""
 	for aid in areas:
 		var a: Dictionary = Data.areas[aid]

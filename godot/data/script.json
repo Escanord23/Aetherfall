@@ -253,5 +253,84 @@
   "after": [
    "Dive deep, Wellkeeper! The Pearl Pools are not as empty as they look."
   ]
+ },
+ "ashe_fireheart": {
+  "q": "fireheart",
+  "who": "Ashe the Forgekeeper",
+  "ask": "Will you take back the Fireheart?",
+  "offer": [
+   "You brought the forge back. Now hear the rest: the Ashen Warden was not always a monster. It was the Fire Well's guardian, and something has been drinking its heart.",
+   "I saw the Order's siphons once, in the mine. Quench the Warden with Water, and break the siphon that feeds it while it is overheated. Then the Fireheart is yours to take."
+  ],
+  "active": [
+   "Quench the Ashen Warden with Water, then break the Order siphon that feeds it while the Warden is overheated. The Fireheart follows."
+  ],
+  "done": [
+   "The Fireheart... warm as the first morning. Keep it, spark. The Fire Well answered you the day you took it back.",
+   "And the siphon is silent. The Order's eyes in the caverns are blind."
+  ],
+  "after": [
+   "The forge burns steady. Whatever the Order does next, it will do it in the light."
+  ]
+ },
+ "foreman_dalk": {
+  "q": "siphon",
+  "who": "Foreman Dalk",
+  "ask": "Will you drown the Order's siphon stones?",
+  "offer": [
+   "Wellkeeper, is it? Good. I run the forge crew now that the fire is back, and I have a complaint.",
+   "Three Order siphon stones hum around the deep: one in the caverns, one in this mine, one up at the Overlook. Fire just feeds them. Water cracks their ward clean through.",
+   "Drown all three and I will fit you with something the crew made from the slag."
+  ],
+  "active": [
+   "Three siphon stones: the caverns, the Emberfall Mine, and the Ashfall Overlook. Switch to Water and touch each one."
+  ],
+  "done": [
+   "Quiet at last. I can hear the hammers again.",
+   "Take the Emberglass Charm and the potions. You have a place at this forge, Wellkeeper."
+  ],
+  "after": [
+   "The crew is back on shift. Best sound in Emberdeep, a hammer on warm steel."
+  ]
+ },
+ "rilla": {
+  "q": "miners",
+  "who": "Rilla",
+  "ask": "Will you find the crew's tokens?",
+  "offer": [
+   "You are the one who dropped the Slag Warden? Then maybe you can find what the crew dropped.",
+   "Three warded tokens went missing when the mine shook: two down in Emberfall Mine, one in the Slag Vault past the Warden. They glimmer when you are close.",
+   "Bring them home and I will part with my lantern. It keeps the dark honest."
+  ],
+  "active": [
+   "Two tokens in the Emberfall Mine, one in the Slag Vault beyond the Slag Warden."
+  ],
+  "done": [
+   "All three! The crew will want to see these.",
+   "Take the Miners' Lantern. It throws light on everything, even the things that hide."
+  ],
+  "after": [
+   "The crew hangs their lanterns by the mine mouth again. Nobody works past the seal alone, hear?"
+  ]
+ },
+ "gatewatch_orrin": {
+  "q": "watchfire",
+  "who": "Gatewatch Orrin",
+  "ask": "Will you relight the watch-braziers?",
+  "offer": [
+   "Halt. ...You walk loud for a Wellkeeper. Or for one of the grey cloaks. I have not decided which you are yet.",
+   "Three braziers of the gatewatch went dark the night the Order came. I counted them out: the embers, the eye, the veil. I did not light them again.",
+   "Light them with Fire, all three, and I will know your flame is your own. Then ask me what the mine breathes, and what drinks a Warden's heart."
+  ],
+  "active": [
+   "Three dead braziers: one by the western wall, one high on the northern rock, one far east past the vents. Fire wakes them. Nothing else will."
+  ],
+  "done": [
+   "So the flame answers you. Good. Keep your lantern low, Wellkeeper - the dark here has learned to drink.",
+   "Take this and the warning that goes with it: down in the mine, the Order left three stones that hum. Water cracks their ward. Fire only feeds them."
+  ],
+  "after": [
+   "The count is kept. The forge is still cold, the Warden still wakes, and the Order still listens. What will you do about it, I wonder?"
+  ]
  }
 }

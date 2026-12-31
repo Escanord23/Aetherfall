@@ -275,6 +275,44 @@
    "regen": 0.1,
    "dm": 0.08,
    "d": "A smooth blue charm from the Tide Observers' Vault. It hums when the tide turns."
+  },
+  "emberheart": {
+   "n": "Emberheart",
+   "t": "quest",
+   "r": "legendary",
+   "ic": "🔥",
+   "d": "The living core of the Ashen Warden. It beats like a small furnace."
+  },
+  "cinder_mantle": {
+   "n": "Cinder Mantle",
+   "t": "accessory",
+   "r": "epic",
+   "ic": "🧣",
+   "col": 11905582,
+   "hp": 15,
+   "def": 3,
+   "d": "A mantle of cooled cinder from the Slag Vault. +15 max HP and +3 defense."
+  },
+  "emberglass_charm": {
+   "n": "Emberglass Charm",
+   "t": "accessory",
+   "r": "rare",
+   "ic": "🟠",
+   "col": 16746546,
+   "hp": 8,
+   "regen": 0.06,
+   "dm": 0.06,
+   "d": "Cool emberglass set in brass. It steadies the hand. +8 max HP, +6% damage, small health regen."
+  },
+  "miners_lantern": {
+   "n": "Miners' Lantern",
+   "t": "accessory",
+   "r": "rare",
+   "ic": "🏮",
+   "col": 16765232,
+   "dm": 0.1,
+   "hp": 5,
+   "d": "Rilla's old mine lantern. It throws light on everything. +10% damage, +5 max HP."
   }
  },
  "SLOTS": [

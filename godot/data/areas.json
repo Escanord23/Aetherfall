@@ -842,6 +842,96 @@
       630
      ],
      "label": "Whisperwood"
+    },
+    {
+     "x": 10,
+     "y": 330,
+     "w": 30,
+     "h": 90,
+     "to": "ember_forge",
+     "sp": [
+      820,
+      400
+     ],
+     "label": "Ember Forge",
+     "label_y": 280
+    },
+    {
+     "x": 990,
+     "y": 330,
+     "w": 30,
+     "h": 90,
+     "to": "emberfall_mine",
+     "sp": [
+      90,
+      400
+     ],
+     "req": "quest_embers",
+     "deny": "The forge must breathe before the mine can.",
+     "label": "Emberfall Mine",
+     "label_x": 930,
+     "label_y": 280
+    },
+    {
+     "x": 850,
+     "y": 628,
+     "w": 100,
+     "h": 22,
+     "to": "ashfall_overlook",
+     "sp": [
+      500,
+      540
+     ],
+     "req": "boss2",
+     "deny": "The Ashfall path is hot with the Warden's breath.",
+     "label": "Ashfall Overlook",
+     "label_y": 596
+    }
+   ],
+   "r3_npcs": [
+    [
+     "gatewatch_orrin",
+     620,
+     280,
+     "Gatewatch Orrin"
+    ]
+   ],
+   "r3_signs": [
+    {
+     "x": 420,
+     "y": 150,
+     "tex": "board",
+     "label": "The Gatewatch's Warning",
+     "lines": [
+      "Slate scratched with a hard hand: \"Three braziers went dark when the grey cloaks came. The gatewatch keeps no fire now, only count.\"",
+      "Below, smaller: \"The Order's stones drink heat and cannot bear cold. A siphon can only be drowned while its Warden is quenched. The old mine kept one rule: first cool the breath, then break the stone, last sweep the dust.\""
+     ]
+    }
+   ],
+   "r3_props": [
+    {
+     "id": "watch_1",
+     "x": 200,
+     "y": 250,
+     "label": "Light the old watch-brazier"
+    },
+    {
+     "id": "watch_2",
+     "x": 340,
+     "y": 120,
+     "label": "Light the old watch-brazier"
+    },
+    {
+     "id": "watch_3",
+     "x": 780,
+     "y": 130,
+     "label": "Light the old watch-brazier"
+    },
+    {
+     "id": "siphon_1",
+     "x": 170,
+     "y": 400,
+     "label": "Touch the Order siphon stone"
     }
    ]
   },
@@ -2350,6 +2440,810 @@
      ],
      "label": "Tidewatch Landing",
      "label_y": 404
+    }
+   ]
+  },
+  "ember_forge": {
+   "name": "Ember Forge",
+   "size": [
+    900,
+    620
+   ],
+   "grass": "ed_basalt",
+   "path_tex": "ed_path",
+   "trees": 0,
+   "spawn": [
+    820,
+    400
+   ],
+   "tint": [
+    42,
+    18,
+    6,
+    0.14
+   ],
+   "paths": [
+    [
+     440,
+     400,
+     800,
+     30
+    ],
+    [
+     440,
+     300,
+     30,
+     200
+    ]
+   ],
+   "deco": [
+    [
+     "lava",
+     2
+    ]
+   ],
+   "props": [
+    [
+     "s18_crate",
+     300,
+     470
+    ],
+    [
+     "s18_crate",
+     336,
+     486
+    ],
+    [
+     "s18_barrel",
+     270,
+     500
+    ],
+    [
+     "s18_barrel",
+     600,
+     470
+    ],
+    [
+     "s16_bench",
+     500,
+     300
+    ],
+    [
+     "s16_bench",
+     380,
+     300
+    ],
+    [
+     "pillar",
+     150,
+     220
+    ],
+    [
+     "pillar",
+     730,
+     220
+    ],
+    [
+     "rock",
+     120,
+     540
+    ],
+    [
+     "rock",
+     790,
+     560
+    ],
+    [
+     "s16_brazier",
+     250,
+     180
+    ],
+    [
+     "s16_brazier",
+     630,
+     180
+    ]
+   ],
+   "npcs": [
+    [
+     "foreman_dalk",
+     330,
+     330,
+     "Foreman Dalk"
+    ],
+    [
+     "rilla",
+     550,
+     330,
+     "Rilla"
+    ]
+   ],
+   "signs": [
+    {
+     "x": 690,
+     "y": 300,
+     "tex": "board",
+     "label": "Miners' Board",
+     "lines": [
+      "EMBER FORGE CREW - shifts, tools and the old vent-safe rules. Carved at the top: \"First cool the breath, then break the stone, last sweep the dust.\"",
+      "Pinned under a nail: \"When the vent roars, drown it. When the grey cloaks' stones hum, do not feed them Fire. Water cracks their ward.\""
+     ]
+    }
+   ],
+   "chests": [
+    {
+     "id": "ef_hub",
+     "x": 800,
+     "y": 540,
+     "name": "Forge Supply Chest",
+     "rew": {
+      "gold": 50,
+      "items": {
+       "potion": 1
+      }
+     },
+     "note": "The crew leaves spare potions for whoever keeps the forge lit."
+    }
+   ],
+   "doors": [
+    {
+     "x": 890,
+     "y": 400,
+     "w": 30,
+     "h": 90,
+     "to": "caves",
+     "sp": [
+      80,
+      330
+     ],
+     "label": "Cinder Caverns",
+     "label_x": 828,
+     "label_y": 352
+    }
+   ],
+   "r3_props": [
+    {
+     "id": "forgefire",
+     "x": 440,
+     "y": 250,
+     "label": "Rest at the Forgefire Anvil"
+    }
+   ]
+  },
+  "emberfall_mine": {
+   "name": "Emberfall Mine",
+   "size": [
+    1100,
+    700
+   ],
+   "grass": "ed_basalt",
+   "path_tex": "ed_path",
+   "trees": 0,
+   "spawn": [
+    90,
+    400
+   ],
+   "tint": [
+    36,
+    15,
+    6,
+    0.2
+   ],
+   "paths": [
+    [
+     560,
+     400,
+     1040,
+     30
+    ]
+   ],
+   "deco": [
+    [
+     "lava",
+     4
+    ]
+   ],
+   "props": [
+    [
+     "rock",
+     640,
+     140
+    ],
+    [
+     "rock",
+     640,
+     180
+    ],
+    [
+     "rock",
+     640,
+     220
+    ],
+    [
+     "rock",
+     640,
+     260
+    ],
+    [
+     "rock",
+     640,
+     300
+    ],
+    [
+     "rock",
+     640,
+     500
+    ],
+    [
+     "rock",
+     640,
+     540
+    ],
+    [
+     "rock",
+     640,
+     580
+    ],
+    [
+     "rock",
+     640,
+     620
+    ],
+    [
+     "rock",
+     640,
+     660
+    ],
+    [
+     "rock",
+     880,
+     140
+    ],
+    [
+     "rock",
+     880,
+     180
+    ],
+    [
+     "rock",
+     880,
+     220
+    ],
+    [
+     "rock",
+     880,
+     260
+    ],
+    [
+     "rock",
+     880,
+     300
+    ],
+    [
+     "rock",
+     880,
+     500
+    ],
+    [
+     "rock",
+     880,
+     540
+    ],
+    [
+     "rock",
+     880,
+     580
+    ],
+    [
+     "rock",
+     880,
+     620
+    ],
+    [
+     "rock",
+     880,
+     660
+    ],
+    [
+     "pillar",
+     700,
+     180
+    ],
+    [
+     "pillar",
+     700,
+     620
+    ],
+    [
+     "s18_crate",
+     520,
+     300
+    ],
+    [
+     "s18_barrel",
+     552,
+     318
+    ],
+    [
+     "s16_brazier",
+     160,
+     300
+    ]
+   ],
+   "signs": [
+    {
+     "x": 200,
+     "y": 330,
+     "tex": "board",
+     "label": "Miner's Tally",
+     "lines": [
+      "The old miners kept a tally on this board: \"First cool the breath, then break the stone, last sweep the dust.\"",
+      "Under it, in a foreman's hand: \"The east shaft is sealed by the Order's rune. Wake the three pylons in the tally's order. A wrong touch only wakes them again - nothing worse.\""
+     ]
+    }
+   ],
+   "chests": [
+    {
+     "id": "ef1",
+     "x": 560,
+     "y": 620,
+     "name": "Emberfall Tool Chest",
+     "rew": {
+      "gold": 70,
+      "items": {
+       "tonic": 1
+      }
+     },
+     "note": "Locked in the crew's old shift locker."
+    }
+   ],
+   "foes": [
+    [
+     "cinder_hound",
+     "fire",
+     320,
+     240
+    ],
+    [
+     "ash_wisp",
+     "fire",
+     470,
+     190
+    ],
+    [
+     "magma_brute",
+     "fire",
+     540,
+     280
+    ],
+    [
+     "cinder_hound",
+     "fire",
+     520,
+     560
+    ],
+    [
+     "ash_wisp",
+     "fire",
+     800,
+     300
+    ],
+    [
+     "cinder_hound",
+     "fire",
+     800,
+     610
+    ]
+   ],
+   "miniboss": {
+    "type": "slagwarden",
+    "el": "fire",
+    "x": 990,
+    "y": 420,
+    "flag": "slagwarden_down"
+   },
+   "doors": [
+    {
+     "x": 10,
+     "y": 400,
+     "w": 30,
+     "h": 90,
+     "to": "caves",
+     "sp": [
+      930,
+      330
+     ],
+     "label": "Cinder Caverns",
+     "label_y": 352
+    },
+    {
+     "x": 1090,
+     "y": 300,
+     "w": 30,
+     "h": 90,
+     "to": "slag_vault",
+     "sp": [
+      90,
+      400
+     ],
+     "req": "emberfall_cleared",
+     "deny": "The Slag Warden still bars the vault.",
+     "label": "Slag Vault",
+     "label_x": 1020,
+     "label_y": 256
+    }
+   ],
+   "r3_props": [
+    {
+     "id": "scald_vent",
+     "x": 660,
+     "y": 400,
+     "label": "Examine the scalding vent"
+    },
+    {
+     "id": "pylon_water_1",
+     "x": 750,
+     "y": 250,
+     "label": "Touch the Water rune pylon"
+    },
+    {
+     "id": "pylon_earth_1",
+     "x": 750,
+     "y": 400,
+     "label": "Touch the Earth rune pylon"
+    },
+    {
+     "id": "pylon_wind_1",
+     "x": 750,
+     "y": 550,
+     "label": "Touch the Wind rune pylon"
+    },
+    {
+     "id": "siphon_2",
+     "x": 260,
+     "y": 200,
+     "label": "Touch the Order siphon stone"
+    }
+   ]
+  },
+  "slag_vault": {
+   "name": "Slag Vault",
+   "size": [
+    900,
+    600
+   ],
+   "grass": "ed_basalt",
+   "path_tex": "ed_path",
+   "trees": 0,
+   "spawn": [
+    90,
+    400
+   ],
+   "tint": [
+    36,
+    16,
+    24,
+    0.22
+   ],
+   "paths": [
+    [
+     450,
+     400,
+     820,
+     30
+    ]
+   ],
+   "deco": [
+    [
+     "lava",
+     3
+    ]
+   ],
+   "props": [
+    [
+     "rock",
+     600,
+     140
+    ],
+    [
+     "rock",
+     600,
+     180
+    ],
+    [
+     "rock",
+     600,
+     220
+    ],
+    [
+     "rock",
+     600,
+     260
+    ],
+    [
+     "rock",
+     600,
+     300
+    ],
+    [
+     "rock",
+     600,
+     500
+    ],
+    [
+     "rock",
+     600,
+     540
+    ],
+    [
+     "rock",
+     600,
+     580
+    ],
+    [
+     "pillar",
+     760,
+     180
+    ],
+    [
+     "pillar",
+     760,
+     540
+    ],
+    [
+     "s18_crate",
+     260,
+     300
+    ],
+    [
+     "s16_brazier",
+     160,
+     250
+    ]
+   ],
+   "signs": [
+    {
+     "x": 200,
+     "y": 330,
+     "tex": "board",
+     "label": "Old Tally",
+     "lines": [
+      "A miner's tally cut deep into black stone: \"We broke the stone. We cooled the steel. We blew the dust clear.\"",
+      "Beneath: \"Three sockets. Wake them in the tally's order. If the vault spits them out, read the tally again.\""
+     ]
+    }
+   ],
+   "chests": [
+    {
+     "id": "sv_cinders",
+     "x": 780,
+     "y": 400,
+     "name": "Slag Vault Strongbox",
+     "rew": {
+      "gold": 120,
+      "eq": "cinder_mantle"
+     },
+     "note": "A mantle of cooled cinder, light as ash and warm as a hearth."
+    }
+   ],
+   "foes": [
+    [
+     "ash_wisp",
+     "fire",
+     260,
+     220
+    ],
+    [
+     "cinder_hound",
+     "fire",
+     480,
+     220
+    ],
+    [
+     "cinder_hound",
+     "fire",
+     480,
+     560
+    ],
+    [
+     "magma_brute",
+     "fire",
+     760,
+     520
+    ]
+   ],
+   "doors": [
+    {
+     "x": 10,
+     "y": 400,
+     "w": 30,
+     "h": 90,
+     "to": "emberfall_mine",
+     "sp": [
+      1020,
+      300
+     ],
+     "label": "Emberfall Mine",
+     "label_y": 352
+    }
+   ],
+   "r3_props": [
+    {
+     "id": "pylon_earth_2",
+     "x": 400,
+     "y": 250,
+     "label": "Touch the Earth rune socket"
+    },
+    {
+     "id": "pylon_water_2",
+     "x": 400,
+     "y": 400,
+     "label": "Touch the Water rune socket"
+    },
+    {
+     "id": "pylon_wind_2",
+     "x": 400,
+     "y": 550,
+     "label": "Touch the Wind rune socket"
+    }
+   ]
+  },
+  "ashfall_overlook": {
+   "name": "Ashfall Overlook",
+   "size": [
+    1000,
+    620
+   ],
+   "grass": "ed_basalt",
+   "path_tex": "ed_path",
+   "trees": 0,
+   "spawn": [
+    500,
+    540
+   ],
+   "tint": [
+    44,
+    20,
+    8,
+    0.12
+   ],
+   "paths": [
+    [
+     500,
+     330,
+     30,
+     460
+    ]
+   ],
+   "deco": [
+    [
+     "lava",
+     3
+    ]
+   ],
+   "props": [
+    [
+     "s16_menhir",
+     260,
+     170
+    ],
+    [
+     "s16_menhir",
+     740,
+     170
+    ],
+    [
+     "rock",
+     180,
+     300
+    ],
+    [
+     "rock",
+     820,
+     320
+    ],
+    [
+     "s16_brazier",
+     620,
+     520
+    ],
+    [
+     "pillar",
+     500,
+     200
+    ],
+    [
+     "s18_crate",
+     380,
+     540
+    ],
+    [
+     "s18_barrel",
+     412,
+     556
+    ]
+   ],
+   "signs": [
+    {
+     "x": 640,
+     "y": 470,
+     "tex": "board",
+     "label": "Ashfall Overlook",
+     "lines": [
+      "From the rim of the Ashfall Overlook the whole Emberdeep breathes below: basalt ribs, orange cracks, and the cold Forge far to the north.",
+      "A watcher's mark is carved on the post: \"From here we counted the Order's lights. Three stones that hissed. One that fed a Warden.\""
+     ]
+    }
+   ],
+   "chests": [
+    {
+     "id": "ao1",
+     "x": 860,
+     "y": 520,
+     "name": "Overlook Cache",
+     "rew": {
+      "gold": 80,
+      "items": {
+       "tonic": 1
+      }
+     },
+     "note": "Left at the rim by a watcher who never came back for it."
+    }
+   ],
+   "foes": [
+    [
+     "ash_wisp",
+     "fire",
+     280,
+     300
+    ],
+    [
+     "ash_wisp",
+     "fire",
+     720,
+     300
+    ],
+    [
+     "cinder_hound",
+     "fire",
+     330,
+     430
+    ],
+    [
+     "cinder_hound",
+     "fire",
+     670,
+     430
+    ]
+   ],
+   "miniboss": {
+    "type": "cinder_alpha",
+    "el": "fire",
+    "x": 500,
+    "y": 300,
+    "flag": "cinder_alpha_down"
+   },
+   "doors": [
+    {
+     "x": 500,
+     "y": 612,
+     "w": 100,
+     "h": 22,
+     "to": "caves",
+     "sp": [
+      850,
+      580
+     ],
+     "label": "Cinder Caverns",
+     "label_y": 586
+    }
+   ],
+   "r3_props": [
+    {
+     "id": "siphon_3",
+     "x": 800,
+     "y": 180,
+     "label": "Touch the Order siphon stone"
     }
    ]
   }

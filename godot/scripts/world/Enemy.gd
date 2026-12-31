@@ -85,6 +85,10 @@ var wd_dust_at := 0.0
 var wd_last_time := 0.0
 var wd_exposed := false
 var wd_shots_fired := false
+# Stage 46: Emberheart Siphon state on the Ashen Warden, and the Order siphon unit.
+var wd_siphon = null
+var wd_siphon_spawned := false
+var wd_siphon_broken := false
 
 # visuals
 var sprite: Sprite2D
@@ -121,6 +125,15 @@ func setup(w, t: String, e: String, px: float, py: float, wave_n: int = 0, is_el
 		base_scale = 1.35
 	elif type == "bramble_sentinel":
 		base_scale = 1.45
+	elif type == "slagwarden":
+		base_scale = 1.55
+		r = 26.0
+	elif type == "cinder_alpha":
+		base_scale = 1.45
+		r = 24.0
+	elif type == "order_siphon":
+		base_scale = 1.0
+		r = 13.0
 	elif type == "tidebound_sentinel":
 		base_scale = 1.35
 		r = 26.0
@@ -326,11 +339,20 @@ func step(delta_ms: float) -> void:
 		"bell_jelly": mod_tint = mod_tint * Color(0.62, 0.88, 0.96)
 		"reef_dasher": mod_tint = mod_tint * Color(0.7, 0.9, 0.95)
 		"salt_brute": mod_tint = mod_tint * Color(0.76, 0.82, 0.9)
+		"cinder_hound": mod_tint = mod_tint * Color(1.0, 0.62, 0.42)
+		"ash_wisp": mod_tint = mod_tint * Color(1.0, 0.56, 0.36)
+		"magma_brute": mod_tint = mod_tint * Color(1.0, 0.68, 0.5)
 	sprite.modulate = Color(mod_tint.r, mod_tint.g, mod_tint.b, sprite.modulate.a)
 	if type == "bramble_sentinel":
 		_sentinel_step(delta_ms, t)
 	elif type == "tidebound_sentinel":
 		_tide_sentinel_step(delta_ms, t)
+	elif type == "slagwarden":
+		_slag_step(delta_ms, t)
+	elif type == "cinder_alpha":
+		_alpha_step(delta_ms, t)
+	elif type == "order_siphon":
+		_siphon_step(delta_ms)
 	elif type == "bell_jar":
 		_stop()
 		_play("idle")
@@ -468,6 +490,9 @@ func _normal_step(delta_ms: float, t: float) -> void:
 					if type == "reef_dasher":
 						world.add_hazard({"t0": t, "x": position.x, "y": position.y + 6.0, "tele": 260.0, "r": 30.0, "dmg": round(dmg * 0.45), "el": "water", "life": 320.0, "kind": "wave"})
 						world.popup(position.x, position.y - r - 14.0, "REEF DASH", "#9fe8ff", 11)
+					elif type == "cinder_hound":
+						world.add_hazard({"t0": t, "x": position.x, "y": position.y + 6.0, "tele": 260.0, "r": 28.0, "dmg": round(dmg * 0.45), "el": "fire", "life": 320.0, "kind": "trail"})
+						world.popup(position.x, position.y - r - 14.0, "EMBER LUNGE", "#ffb36a", 11)
 					elif type == "bell_jelly":
 						world.ring_fx(position.x, position.y + 6.0, 0x9fe8ff, 48, false)
 						world.popup(position.x, position.y - r - 14.0, "BELL RING", "#9fe8ff", 11)
@@ -707,6 +732,190 @@ func _tide_sentinel_step(delta_ms: float, t: float) -> void:
 			state = "chase"
 	_advance(delta_ms)
 
+# ================================================================== Stage 46: Emberdeep mini-bosses
+# The Slag Warden (Emberfall Mine) is an armored furnace golem. Its iron shield turns
+# every blow except Water; Water cools the shield for 4.2 s and opens it to every element.
+func _mb_summon(n: int, kind: String = "cinder_hound") -> void:
+	if world == null:
+		return
+	for i in n:
+		var ang := randf() * TAU_F
+		world.spawn_enemy("fire", kind, clamp(position.x + cos(ang) * 46.0, 40.0, world.area_w - 40.0), clamp(position.y + sin(ang) * 34.0, 40.0, world.area_h - 40.0), 0, false)
+	world.popup(position.x, position.y - r - 30.0, "CINDER HOUNDS!", "#ffb36a", 13)
+	world.ring_fx(position.x, position.y + 6.0, 0xff8a3a, 58, false)
+	Sfx.play("surge")
+
+func _slag_step(delta_ms: float, t: float) -> void:
+	var pr := _dist_to_player()
+	var d: float = pr[0]
+	var a: float = pr[1]
+	var p = world.player
+	var spd_now := spd * (0.5 if t < slow_until else 1.0)
+	if not mb_adds1 and hp <= max_hp * 0.66:
+		mb_adds1 = true
+		_mb_summon(2)
+	if not mb_adds2 and hp <= max_hp * 0.33:
+		mb_adds2 = true
+		_mb_summon(2)
+	if t < stun:
+		velocity = velocity.move_toward(Vector2.ZERO, 0.35 * delta_ms)
+		_play("hurt")
+		_advance(delta_ms)
+		return
+	var vuln := _vulnerable(t)
+	var opn := t < mb_vuln_until
+	match state:
+		"idle", "chase":
+			if p == null or p.dead or d > 340.0:
+				_stop()
+				_play("idle")
+				_advance(delta_ms)
+				return
+			state = "chase"
+			if d > 72.0:
+				_go(a, spd_now * (0.7 if opn else 1.0))
+			else:
+				_go(a + PI * 0.5 * dir, spd_now * 0.4)
+			if d < r + 10.0 and vuln:
+				world.hurt_player(p, position, touch)
+			if t >= cd and d < 190.0 and p != null and not p.dead:
+				state = "prep_slam"
+				until = t + 640.0
+				aim = a
+				cd = t + 2300.0
+				_stop()
+				world.popup(position.x, position.y - r - 18.0, "VENT BURST", "#ffb36a", 12)
+				Sfx.play("warn")
+			_play("move")
+		"prep_slam":
+			_stop()
+			if t < until - 140.0:
+				aim = a
+			if t >= until:
+				var cx := position.x + cos(aim) * 70.0
+				var cy := position.y + 8.0 + sin(aim) * 70.0
+				for k in 3:
+					var ang := aim + (k - 1) * 0.9
+					world.add_hazard({"t0": t + 60.0 + k * 90.0, "x": clamp(cx + cos(ang) * 34.0, 26.0, world.area_w - 26.0), "y": clamp(cy + sin(ang) * 34.0, 26.0, world.area_h - 26.0), "tele": 720.0, "r": 30.0, "dmg": round(dmg * 0.55), "el": "fire", "life": 460.0, "kind": "vent"})
+				world.ring_fx(cx, cy, 0xff8a3a, 42, true)
+				world.shake(160.0, 0.006)
+				Sfx.play("hit")
+				state = "recover"
+				until = t + 820.0
+			_play("prep")
+		"recover":
+			_stop()
+			if t >= until:
+				state = "chase"
+				cd = max(cd, t + 300.0)
+			_play("rec")
+		_:
+			state = "chase"
+	_advance(delta_ms)
+
+# The Cinder Alpha (Ashfall Overlook) is a huge ember hound. It pounces in a line
+# and leaves a fire trail; after every pounce it is exposed for a moment.
+func _alpha_step(delta_ms: float, t: float) -> void:
+	var pr := _dist_to_player()
+	var d: float = pr[0]
+	var a: float = pr[1]
+	var p = world.player
+	var spd_now := spd * (0.5 if t < slow_until else 1.0)
+	if not mb_adds1 and hp <= max_hp * 0.5:
+		mb_adds1 = true
+		_mb_summon(2)
+	if t < stun:
+		velocity = velocity.move_toward(Vector2.ZERO, 0.35 * delta_ms)
+		_play("hurt")
+		_advance(delta_ms)
+		return
+	var vuln := _vulnerable(t)
+	match state:
+		"idle", "chase":
+			if p == null or p.dead or d > 360.0:
+				_stop()
+				_play("idle")
+				_advance(delta_ms)
+				return
+			state = "chase"
+			if t >= cd and d < 240.0 and p != null and not p.dead:
+				state = "prep_pounce"
+				until = t + 520.0
+				aim = a
+				wd_rush_hit = false
+				_stop()
+				world.popup(position.x, position.y - r - 18.0, "EMBER POUNCE", "#ffb36a", 12)
+				Sfx.play("warn")
+			else:
+				if d > 90.0:
+					_go(a, spd_now)
+				else:
+					_go(a + PI * 0.6 * dir, spd_now * 0.8)
+				if d < r + 10.0 and vuln:
+					world.hurt_player(p, position, touch)
+			_play("move")
+		"prep_pounce":
+			_stop()
+			if t < until - 150.0:
+				aim = a
+			if t >= until:
+				state = "pounce"
+				until = t + 460.0
+				wd_dash_aim = aim
+				wd_trail_at = t
+				velocity = Vector2(cos(aim), sin(aim)) * 430.0
+				world.shake(110.0, 0.004)
+				Sfx.elem("fire")
+			_play("prep")
+		"pounce":
+			velocity = Vector2(cos(wd_dash_aim), sin(wd_dash_aim)) * 430.0
+			if t > wd_trail_at:
+				wd_trail_at = t + 70.0
+				world.add_hazard({"t0": t, "x": position.x, "y": position.y + 8.0, "tele": 260.0, "dmgDur": 150.0, "r": 24.0, "dmg": round(dmg * 0.4), "el": "fire", "life": 640.0, "kind": "trail"})
+			if d < r + 16.0 and vuln and not wd_rush_hit:
+				wd_rush_hit = true
+				world.hurt_player(p, position, round(dmg * 0.9))
+			if t >= until:
+				_stop()
+				state = "recover"
+				until = t + 950.0
+				cd = t + 2500.0
+				world.popup(position.x, position.y - r - 24.0, "EXPOSED!", "#ffe0a0", 13)
+			_play("atk")
+		"recover":
+			_stop()
+			if t >= until:
+				state = "chase"
+			_play("rec")
+		_:
+			state = "chase"
+	_advance(delta_ms)
+
+# The Order siphon that the Ashen Warden grows in phase 2. It is warded except while
+# the Warden is quenched; then Water breaks it fastest.
+func _siphon_step(delta_ms: float) -> void:
+	_stop()
+	_play("idle")
+	_advance(delta_ms)
+
+func _siphon_live() -> bool:
+	return wd_siphon != null and is_instance_valid(wd_siphon) and not wd_siphon.dying
+
+func _siphon_break() -> void:
+	var wd = world.boss
+	if wd != null and is_instance_valid(wd):
+		wd.wd_siphon_broken = true
+		wd.wd_siphon = null
+	if not State.data["flags"].get("ed_heart_siphon", false):
+		State.data["flags"]["ed_heart_siphon"] = true
+		Timeline.record_event("emberheart_siphon_broken")
+	State.commit()
+	world.popup(position.x, position.y - 46.0, "SIPHON BROKEN!", "#9fe8ff", 15)
+	world.flash(Color(0.47, 0.75, 1.0), 0.22)
+	world.shake(220.0, 0.006)
+	world.toast("The heart siphon shatters. The Warden has nothing left to drink.")
+	Sfx.play("surge")
+
 # ================================================================== Stage 43: Drowned Bell
 # Major boss of Bell Deeps. Fire is resisted; Earth cracks its bronze shell.
 # Phase 2 calls three Chorus jars (bell_jar) that shield it until silenced;
@@ -928,6 +1137,23 @@ func _bell_step(delta_ms: float, t: float) -> void:
 
 func _shoot() -> void:
 	var sp := 200.0 if elm == "wind" else 150.0
+	if type == "ash_wisp":
+		# Stage 46: the wisp spits an ember bolt and leaves a delayed ember pool where Ayla stood.
+		var tx := position.x
+		var ty := position.y
+		var p0 = world.player
+		if p0 != null:
+			tx = p0.position.x
+			ty = p0.position.y
+		world.spawn_shot(position.x, position.y, aim, sp, 1700.0, dmg, elm, {})
+		world.schedule(320.0, func():
+			if not is_instance_valid(self) or dying or world == null:
+				return
+			world.add_hazard({"t0": _now(), "x": clamp(tx, 26.0, world.area_w - 26.0), "y": clamp(ty, 26.0, world.area_h - 26.0), "tele": 620.0, "r": 26.0, "dmg": round(dmg * 0.6), "el": "fire", "life": 420.0, "kind": "ember"})
+			world.popup(tx, ty - 22.0, "EMBER POOL", "#ffb36a", 11)
+		)
+		Sfx.elem(elm)
+		return
 	if type == "drowned_echo":
 		# Stage 43: the echo bolt repeats where Ayla stood when the cast began.
 		var tx := position.x
@@ -1041,7 +1267,7 @@ func take_hit(a: float, raw_dmg: float, big: bool, el_hit: String, opts: Diction
 			if state != "quench":
 				if el_hit == "water":
 					wd_quench = min(100.0, wd_quench + (22.0 if open2 else 16.0) + (4.0 if big else 0.0))
-					wd_quench_hold = t + 3200.0
+					wd_quench_hold = t + (2000.0 if _siphon_live() else 3200.0)
 					if t > world.quench_msg_at and wd_quench < 100.0:
 						world.quench_msg_at = t + 450.0
 						world.popup(position.x + randf_range(-18.0, 18.0), position.y - 78, "QUENCH %d%%" % round(wd_quench), "#9fe8ff", 11)
@@ -1052,6 +1278,53 @@ func take_hit(a: float, raw_dmg: float, big: bool, el_hit: String, opts: Diction
 						world.popup(position.x, position.y - 96, "CORE FLOODED!" if el_hit == "water" else "CORE STRUCK!", "#fff0c0", 12)
 					world.ring_fx(position.x, position.y + 8, 0x8fe0ff if el_hit == "water" else 0xffb347, 34, false)
 			return
+	# Stage 46: the Order siphon is warded except while the Warden is quenched.
+	if type == "order_siphon":
+		var wd0 = world.boss
+		var can_break: bool = wd0 != null and is_instance_valid(wd0) and wd0.type == "ashenwarden" and not wd0.dying and wd0.state == "quench"
+		if not can_break:
+			if t > world.boss_msg_at:
+				world.boss_msg_at = t + 450.0
+				world.popup(position.x, position.y - 34.0, "WARDED - QUENCH THE WARDEN", "#c9a8ff", 11)
+			return
+		_apply_hit_core(a, raw_dmg * (1.6 if el_hit == "water" else 0.7), big, el_hit, opts, true, t, 0.4)
+		if dying:
+			_siphon_break()
+		return
+	# Stage 46: the Slag Warden's iron shield turns blows until Water cools it.
+	if type == "slagwarden":
+		if t < mb_vuln_until:
+			if el_hit == "water":
+				mb_vuln_until = t + 4200.0
+			_apply_hit_core(a, raw_dmg * (1.35 if el_hit == "water" else 1.15), big, el_hit, opts, true, t, 0.5)
+		elif el_hit == "water":
+			mb_vuln_until = t + 4200.0
+			_apply_hit_core(a, raw_dmg * 1.35, big, el_hit, opts, true, t, 0.5)
+			if not dying:
+				world.popup(position.x, position.y - r - 26.0, "SHIELD COOLED!", "#9fe8ff", 14)
+				world.ring_fx(position.x, position.y + 8.0, 0x8fe0ff, 66, true)
+				Sfx.play("react")
+				world.toast("Water cools the iron shield. Strike now while the plates are brittle!")
+		else:
+			if t > world.boss_msg_at:
+				world.boss_msg_at = t + 420.0
+				world.popup(position.x, position.y - r - 22.0, "IRON SHIELD", "#c9c2b0", 11)
+			_apply_hit_core(a, raw_dmg * 0.3, big, el_hit, opts, false, t, 0.3)
+		return
+	# Stage 46: the Cinder Alpha is exposed just after each pounce.
+	if type == "cinder_alpha":
+		var amul := 1.0
+		if state == "recover":
+			amul = 1.35
+		elif el_hit == "water":
+			amul = 1.15
+		else:
+			amul = 0.7
+			if t > world.boss_msg_at:
+				world.boss_msg_at = t + 500.0
+				world.popup(position.x, position.y - r - 22.0, "NIMBLE", "#ffb36a", 11)
+		_apply_hit_core(a, raw_dmg * amul, big, el_hit, opts, true, t, 0.45)
+		return
 	# Stage 43: the Tidebound Sentinel's shell only breaks to Earth; it then stays open for 3.6s.
 	if type == "tidebound_sentinel":
 		if t < mb_vuln_until:
@@ -1531,6 +1804,9 @@ func _warden_step(delta_ms: float, t: float) -> void:
 	wd_last_time = t
 	if state != "quench" and wd_quench > 0.0 and t > wd_quench_hold:
 		wd_quench = max(0.0, wd_quench - 0.0024 * dt * 3.0)
+	# Stage 46: while the Emberheart Siphon lives, the Warden drinks it and heals.
+	if _siphon_live() and hp > 0.0 and hp < max_hp and not (state in ["phase", "quench"]):
+		hp = min(max_hp, hp + 0.006 * dt)
 	var hp_r := hp / max_hp
 	if not (state in ["phase", "quench"]):
 		if not p2 and hp_r <= 0.66:
@@ -1697,6 +1973,14 @@ func _warden_phase(t: float, n: int) -> void:
 		p2 = true
 	elif n == 3 and not p3:
 		p3 = true
+	# Stage 46: in the Cinder Caverns arena the Warden grows an Emberheart Siphon at phase 2.
+	if n == 2 and world.area_id == "caves" and not wd_siphon_spawned:
+		wd_siphon_spawned = true
+		wd_siphon_broken = false
+		wd_siphon = world.spawn_enemy("fire", "order_siphon", 860.0, 560.0, 0, false)
+		if wd_siphon != null:
+			world.popup(860.0, 560.0 - 40.0, "EMBERHEART SIPHON", "#c9a8ff", 14)
+			world.toast("An Order siphon rises beside the arena. It feeds on the Warden's heart: quench the Warden, then break it!")
 	world.clear_hazards("wd")
 	var fx_col := 0xffd27a if n == 3 else 0xff8a3a
 	world.ring_fx(position.x, position.y + 8, fx_col, 170.0 + n * 20.0, true)

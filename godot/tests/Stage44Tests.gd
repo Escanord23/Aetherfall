@@ -162,7 +162,7 @@ func _t_inventory_preview() -> void:
 	var armors := _gear_ids("armor")
 	var helmets := _gear_ids("helmet")
 	var accs := _gear_ids("accessory")
-	ok(weapons.size() == 4 and armors.size() == 4 and helmets.size() == 4 and accs.size() == 8, "preview: 4 weapons, 4 armors, 4 helmets and 8 accessories are defined", "%d/%d/%d/%d" % [weapons.size(), armors.size(), helmets.size(), accs.size()])
+	ok(weapons.size() == 4 and armors.size() == 4 and helmets.size() == 4 and accs.size() == 11, "preview: 4 weapons, 4 armors, 4 helmets and 11 accessories are defined", "%d/%d/%d/%d" % [weapons.size(), armors.size(), helmets.size(), accs.size()])
 	var kinds := {}
 	for id in weapons:
 		kinds[str(Data.items[id].get("k", "sword"))] = true
@@ -243,7 +243,7 @@ func _t_inventory_preview() -> void:
 				break
 		if cbad.length() > 300:
 			break
-	ok(combos == 512 and cbad == "", "preview: all 512 weapon/armor/helmet/accessory combinations draw the gear and keep the weapon beside Ayla", cbad.substr(0, 300) if cbad != "" else "combos=%d" % combos)
+	ok(combos == 704 and cbad == "", "preview: all 704 weapon/armor/helmet/accessory combinations draw the gear and keep the weapon beside Ayla", cbad.substr(0, 300) if cbad != "" else "combos=%d" % combos)
 
 	# C) spear is upright, not a horizontal bar through the body
 	State.data["eq"]["armor"] = "tidal_mail"
@@ -460,7 +460,7 @@ func _t_npc_visuals() -> void:
 		paths[p] = true
 		if not PortraitArt.CHARS.has(str(id)):
 			bad += str(id) + ":no-portrait "
-	ok(Data.NPC_BASE.size() == 9 and bad == "", "npc: all 9 NPCs have distinct 32x40 sprites and a portrait entry", bad)
+	ok(Data.NPC_BASE.size() == 12 and bad == "", "npc: all 12 NPCs have distinct 32x40 sprites and a portrait entry", bad)
 	var kbad := ""
 	var kinds := {}
 	for cid in PortraitArt.CHARS.keys():

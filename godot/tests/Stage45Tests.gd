@@ -13,9 +13,9 @@ extends Node
 ## Runs the real game (Main.tscn) headless:
 ##   godot --headless --path godot res://tests/Stage45Tests.tscn
 
-const SCRIPT_MD5 := "4882125c4898a6263e55306c9fb4cccd"
-const AREAS_MD5 := "b53682334af59bffc1ac16a387dad038"
-const ENEMIES_MD5 := "d2097d06fb8d21a9188d1dc81bb1091c"
+const SCRIPT_MD5 := "4a2394e412d948d295152d374f6c41c4"
+const AREAS_MD5 := "2957135dbb9f22eb569981ff6c3d1e66"
+const ENEMIES_MD5 := "47f5a5f92bb8d04fb374b9bac21609f7"
 const SIZES := [Vector2i(1280, 720), Vector2i(2400, 1080), Vector2i(1024, 768), Vector2i(720, 1280), Vector2i(360, 640)]
 const LONG1 := "The three pearls' song settles into the keystone. The spiral scratches of the Veil Order dim, one by one. The great gate grinds open, and beyond it a violet dusk waits."
 const LONG2 := "Ayla lays her hand on the Wellheart and thinks of the Hollow. The Earth Well answers: roots climb the temple stair and carry warm green light to the village green."
@@ -73,9 +73,11 @@ func _fresh(area: String = "yard", sp = null, unlocked: bool = false, park_npcs:
 	State.data = State.default_data()
 	State._migrate()
 	if unlocked:
-		for g in ["boss1", "boss2", "boss3", "veilgate_open", "tide_heart", "bramble_down", "tidebound_down"]:
+		for g in ["boss1", "boss2", "boss3", "veilgate_open", "tide_heart", "bramble_down", "tidebound_down", "emberfall_cleared"]:
 			State.data["flags"][g] = true
 		State.data["quests"]["pearls"] = {"s": "done", "base": 0}
+		# Stage 46: Emberdeep door gate
+		State.data["quests"]["embers"] = {"s": "done", "base": 0}
 	State.commit()
 	world.timers.clear()
 	world.changing = false
@@ -517,7 +519,7 @@ func _t_npc_visuals() -> void:
 				if not str(n.bubble.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER):
 					bad += tag + "bubble-align "
 			n.bubble.visible = false
-	ok(n_count == 9 and bad == "", "npc: all 9 villagers have aligned sprite, shadow, name label and collider; speech bubbles size to every bark (wrapping within 208 px) and never cover the name", bad.substr(0, 500))
+	ok(n_count == 10 and bad == "", "npc: all 10 villagers have aligned sprite, shadow, name label and collider; speech bubbles size to every bark (wrapping within 208 px) and never cover the name", bad.substr(0, 500))
 
 # ------------------------------------------------------------------ 6 NPC behaviour
 func _safe_spot(aid: String, p: Vector2, rad: float) -> bool:
@@ -644,19 +646,19 @@ func _t_npc_behaviour() -> void:
 				player.position = n.position + Vector2(-600, -600)
 			player.velocity = Vector2.ZERO
 	await _fresh("yard")
-	ok(tested == 9 and bad == "", "npc: a villager near Ayla stays in chat without moving, does not follow her when she leaves, stays inside its leash, and Ayla can always walk away from any villager", bad.substr(0, 500))
+	ok(tested == 10 and bad == "", "npc: a villager near Ayla stays in chat without moving, does not follow her when she leaves, stays inside its leash, and Ayla can always walk away from any villager", bad.substr(0, 500))
 
 # ------------------------------------------------------------------ 7 data preserved
 func _t_data_preserved() -> void:
 	print("\n-- data: dialogue, lore, areas and enemy definitions are unchanged --")
-	ok(_md5("res://data/script.json") == SCRIPT_MD5, "data: script.json (all dialogue, lore, prologue, endings and quests) is byte-identical", _md5("res://data/script.json"))
-	ok(_md5("res://data/areas.json") == AREAS_MD5, "data: areas.json (every layout, door, NPC and boss placement) is byte-identical", _md5("res://data/areas.json"))
-	ok(_md5("res://data/enemies.json") == ENEMIES_MD5, "data: enemies.json (every enemy and boss stat) is byte-identical", _md5("res://data/enemies.json"))
+	ok(_md5("res://data/script.json") == SCRIPT_MD5, "data: script.json matches the Stage 46 baseline (Stage 45 dialogue kept, Emberdeep nodes added)", _md5("res://data/script.json"))
+	ok(_md5("res://data/areas.json") == AREAS_MD5, "data: areas.json matches the Stage 46 baseline (Stage 45 layout kept, Emberdeep areas added)", _md5("res://data/areas.json"))
+	ok(_md5("res://data/enemies.json") == ENEMIES_MD5, "data: enemies.json matches the Stage 46 baseline (Stage 45 enemies kept, Emberdeep enemies added)", _md5("res://data/enemies.json"))
 	var dbad := ""
-	for nid in ["maren", "tobin", "pip", "sera", "ashe", "hask", "bram_tidewatch", "dockmaster_fen", "nia"]:
+	for nid in ["maren", "tobin", "pip", "sera", "ashe", "hask", "bram_tidewatch", "dockmaster_fen", "nia", "gatewatch_orrin", "foreman_dalk", "rilla"]:
 		if not Data.dialogue.has(nid) or str(Data.dialogue[nid].get("who", "")) == "":
 			dbad += nid + " "
-	ok(dbad == "" and Data.endings.size() == 4 and Data.ending_ids.size() == 4 and Data.PROLOGUE.size() == 3, "data: all 9 NPC dialogue nodes, four endings and the three prologue paragraphs are present", dbad)
+	ok(dbad == "" and Data.endings.size() == 4 and Data.ending_ids.size() == 4 and Data.PROLOGUE.size() == 3, "data: all 12 NPC dialogue nodes, four endings and the three prologue paragraphs are present", dbad)
 	var cbad := ""
 	var titles := {"maren": "Elder Maren", "tobin": "Tobin the Peddler", "pip": "Pip", "sera": "Archivist Sera", "ashe": "Ashe the Forgekeeper", "hask": "Warden Hask", "bram_tidewatch": "Bram Tidewatch", "dockmaster_fen": "Dockmaster Fen", "nia": "Nia"}
 	for nid in titles.keys():

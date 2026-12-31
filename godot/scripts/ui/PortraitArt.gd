@@ -92,6 +92,24 @@ const CHARS := {
 		"eye": Color(0.20, 0.34, 0.38), "outfit": Color(0.88, 0.42, 0.33), "outfit2": Color(0.68, 0.28, 0.21),
 		"trim": Color(0.94, 0.90, 0.82), "accent": Color(0.94, 0.78, 0.29),
 	},
+	"gatewatch_orrin": {
+		"name": "Gatewatch Orrin", "kind": "orrin", "def": "serious",
+		"skin": Color(0.80, 0.62, 0.49), "skin2": Color(0.66, 0.49, 0.37), "hair": Color(0.66, 0.64, 0.66), "hair2": Color(0.46, 0.44, 0.48),
+		"eye": Color(0.62, 0.36, 0.14), "outfit": Color(0.30, 0.27, 0.30), "outfit2": Color(0.18, 0.16, 0.19),
+		"trim": Color(0.78, 0.58, 0.30), "accent": Color(0.95, 0.60, 0.26),
+	},
+	"foreman_dalk": {
+		"name": "Foreman Dalk", "kind": "dalk", "def": "serious",
+		"skin": Color(0.88, 0.68, 0.52), "skin2": Color(0.74, 0.54, 0.40), "hair": Color(0.30, 0.20, 0.15), "hair2": Color(0.18, 0.11, 0.08),
+		"eye": Color(0.34, 0.26, 0.16), "outfit": Color(0.52, 0.30, 0.18), "outfit2": Color(0.36, 0.19, 0.11),
+		"trim": Color(0.92, 0.70, 0.32), "accent": Color(0.95, 0.56, 0.24),
+	},
+	"rilla": {
+		"name": "Rilla", "kind": "rilla", "def": "neutral",
+		"skin": Color(0.93, 0.76, 0.60), "skin2": Color(0.80, 0.62, 0.47), "hair": Color(0.44, 0.22, 0.14), "hair2": Color(0.30, 0.13, 0.08),
+		"eye": Color(0.24, 0.36, 0.34), "outfit": Color(0.34, 0.40, 0.34), "outfit2": Color(0.22, 0.27, 0.22),
+		"trim": Color(0.90, 0.74, 0.36), "accent": Color(0.88, 0.62, 0.28),
+	},
 }
 
 const EXPR := {
@@ -147,6 +165,12 @@ static func char_for_title(title: String) -> String:
 		return "dockmaster_fen"
 	if t.contains("nia"):
 		return "nia"
+	if t.contains("orrin") or t.contains("gatewatch"):
+		return "gatewatch_orrin"
+	if t.contains("dalk") or t.contains("foreman"):
+		return "foreman_dalk"
+	if t.contains("rilla"):
+		return "rilla"
 	if t.contains("orsolo") or t.contains("vane") or t.contains("magister"):
 		return "vane"
 	if t.contains("ayla"):
@@ -495,6 +519,27 @@ static func draw_bust(ci: CanvasItem, o: Vector2, s: float, char_id: String, exp
 			_poly(ci, o, s, [Vector2(-80, -312), Vector2(-76, -366), Vector2(-36, -390), Vector2(20, -392), Vector2(70, -366), Vector2(82, -314), Vector2(56, -344), Vector2(14, -358), Vector2(-24, -344), Vector2(-52, -328)], hair)
 			_poly(ci, o, s, [Vector2(14, -358), Vector2(44, -386), Vector2(68, -366), Vector2(58, -344)], Color(0.70, 0.68, 0.76))
 			ci.draw_line(_pt(o, s, -34, -386), _pt(o, s, -8, -392), hair2, 5.0 * s, true)
+		"orrin":
+			# iron gatewatch hood and a short grey beard, with a soot-rimmed brow band
+			_poly(ci, o, s, [Vector2(-88, -300), Vector2(-90, -372), Vector2(-48, -404), Vector2(0, -412), Vector2(48, -404), Vector2(90, -372), Vector2(88, -300), Vector2(62, -336), Vector2(20, -356), Vector2(-20, -356), Vector2(-62, -336)], outfit2)
+			_poly(ci, o, s, [Vector2(-86, -330), Vector2(86, -330), Vector2(80, -308), Vector2(-80, -308)], outfit)
+			ci.draw_line(_pt(o, s, -60, -332), _pt(o, s, 60, -332), trim, 5.0 * s, true)
+			_poly(ci, o, s, [Vector2(-66, -254), Vector2(-50, -224), Vector2(-24, -210), Vector2(24, -210), Vector2(50, -224), Vector2(66, -254), Vector2(44, -238), Vector2(0, -230), Vector2(-44, -238)], hair)
+			ci.draw_circle(_pt(o, s, 0.0, -344.0), 8.0 * s, accent_c)
+		"dalk":
+			# leather forge cap and heavy brows, with a dark soot-streaked beard
+			_poly(ci, o, s, [Vector2(-84, -344), Vector2(-72, -400), Vector2(-30, -420), Vector2(30, -420), Vector2(72, -400), Vector2(84, -344)], outfit2)
+			_poly(ci, o, s, [Vector2(-92, -346), Vector2(92, -346), Vector2(96, -330), Vector2(-96, -330)], outfit)
+			_poly(ci, o, s, [Vector2(-64, -252), Vector2(-48, -220), Vector2(-22, -206), Vector2(22, -206), Vector2(48, -220), Vector2(64, -252), Vector2(40, -236), Vector2(0, -228), Vector2(-40, -236)], hair)
+			ci.draw_line(_pt(o, s, -22, -252), _pt(o, s, 0, -258), hair2, 5.0 * s, true)
+			ci.draw_line(_pt(o, s, 22, -252), _pt(o, s, 0, -258), hair2, 5.0 * s, true)
+			ci.draw_circle(_pt(o, s, 0.0, -370.0), 9.0 * s, trim)
+		"rilla":
+			# red headscarf tied at the side, with a brass lantern clasp on the brow
+			_poly(ci, o, s, [Vector2(-84, -310), Vector2(-80, -372), Vector2(-36, -396), Vector2(36, -396), Vector2(80, -372), Vector2(84, -310), Vector2(56, -338), Vector2(16, -354), Vector2(-16, -354), Vector2(-56, -338)], outfit)
+			_poly(ci, o, s, [Vector2(-84, -318), Vector2(-120, -346), Vector2(-108, -302), Vector2(-76, -290)], outfit2)
+			ci.draw_line(_pt(o, s, -84, -326), _pt(o, s, -116, -326), trim, 5.0 * s, true)
+			ci.draw_circle(_pt(o, s, 0.0, -372.0), 8.0 * s, accent_c)
 		"warden":
 			# iron helm with horns and a glowing ember slit
 			_poly(ci, o, s, [Vector2(-84, -296), Vector2(-118, -346), Vector2(-140, -438), Vector2(-84, -398), Vector2(-44, -432), Vector2(0, -442), Vector2(44, -432), Vector2(84, -398), Vector2(140, -438), Vector2(118, -346), Vector2(84, -296), Vector2(62, -322), Vector2(0, -336), Vector2(-62, -322)], Color(0.36, 0.34, 0.40))
