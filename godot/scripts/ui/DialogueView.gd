@@ -45,6 +45,12 @@ var _choice_rects: Array = []
 var _choice_hover := -1
 var _p_tx := 0.0
 var _p_tall := false
+# Stage 45: safe-area insets and the available panel area (2D UI units)
+var _sl := 0.0
+var _st := 0.0
+var _sr := 0.0
+var _sb := 0.0
+var safe_override = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -134,13 +140,22 @@ func _choice_layout() -> Array:
 	var py := float(m["py"])
 	var tall := bool(m["tall"])
 	var panel := Rect2(px, py, pw, ph)
-	var cfs: int = max(13, int(round(20.0 * u)))
+	# Stage 45: larger touch targets and text, especially on tall phone screens
+	var cfs: int = max(14, int(round((23.0 if tall else 20.0) * u)))
 	var bw: float = pw * (0.90 if tall else 0.52)
-	var bh: float = maxf(32.0 * u, float(cfs) + 16.0 * u)
-	var gap: float = 7.0 * u
+	var bh: float = maxf((46.0 if tall else 34.0) * u, float(cfs) + (22.0 if tall else 16.0) * u)
+	var gap: float = (8.0 if tall else 7.0) * u
+	# Stage 45: on very short screens five large choices can be taller than the free
+	# space above the panel; squeeze the button height (never below the font) so
+	# the list still clears the nameplate instead of covering the panel.
+	var avail: float = panel.position.y - H * 0.12 - 8.0 * u
 	var total: float = float(n) * bh + float(n - 1) * gap
+	if total > avail and n > 0:
+		bh = maxf(float(cfs) + 6.0, (avail - float(n - 1) * gap) / float(n))
+		total = float(n) * bh + float(n - 1) * gap
 	var x: float = px + pw * 0.05
-	var y: float = panel.position.y - total - 16.0 * u
+	# tall: a little more air below the list so its plate never covers the nameplate
+	var y: float = panel.position.y - total - (24.0 if tall else 16.0) * u
 	if y < H * 0.12:
 		y = maxf(H * 0.12, panel.position.y - total - 8.0 * u)
 	for i in n:
@@ -279,23 +294,37 @@ func _metrics() -> Dictionary:
 	var w: float = maxf(size.x, 1.0)
 	var h: float = maxf(size.y, 1.0)
 	var tall: bool = w < h * 0.92
+	# Stage 45: keep the panel and the choices inside the display safe area
+	if safe_override is Dictionary:
+		_sl = float(safe_override.get("left", 0.0))
+		_st = float(safe_override.get("top", 0.0))
+		_sr = float(safe_override.get("right", 0.0))
+		_sb = float(safe_override.get("bottom", 0.0))
+	else:
+		var si: Dictionary = UiSafe.current(Vector2(w, h))
+		_sl = float(si["left"])
+		_st = float(si["top"])
+		_sr = float(si["right"])
+		_sb = float(si["bottom"])
+	var aw: float = maxf(w - _sl - _sr, 1.0)
 	var u: float = 0.667
-	var pw: float = w * 0.965
+	var pw: float = aw * 0.965
 	var tw: float = pw * 0.52
 	var base_ph: float = maxf(h * 0.29, 104.0 * u)
 	if tall:
 		u = clampf(w / 760.0, 0.55, 2.2)
-		pw = w * 0.96
+		pw = aw * 0.96
 		tw = pw * 0.90
 		base_ph = h * 0.25
 	else:
 		u = clampf(minf(w / 960.0, h / 540.0), 0.55, 3.0)
-		pw = w * 0.965
+		pw = aw * 0.965
 		# keep the text clear of the portrait on the right
 		tw = pw * 0.52
 		base_ph = maxf(h * 0.29, 104.0 * u)
-	var fs: int = int(round(19.0 * u))
-	var lh: int = int(round(float(fs) * 1.38))
+	# Stage 45: slightly larger body text with more line spacing for phone screens
+	var fs: int = int(round((21.0 if tall else 19.0) * u))
+	var lh: int = int(round(float(fs) * 1.40))
 	var top_pad: float = 40.0 * u
 	var bottom_pad: float = 48.0 * u
 	var max_lines: int = maxi(1, _max_lines)
@@ -304,9 +333,9 @@ func _metrics() -> Dictionary:
 		ph = minf(ph, h * 0.46)
 	else:
 		ph = minf(ph, h * 0.58)
-	var px: float = (w - pw) * 0.5
-	var py: float = h - ph - h * 0.022
-	return {"w": w, "h": h, "tall": tall, "u": u, "pw": pw, "ph": ph, "px": px, "py": py, "tw": tw, "fs": fs, "lh": lh, "top_pad": top_pad}
+	var px: float = _sl + (w - _sl - _sr - pw) * 0.5
+	var py: float = h - _sb - ph - h * 0.022
+	return {"w": w, "h": h, "tall": tall, "u": u, "pw": pw, "ph": ph, "px": px, "py": py, "tw": tw, "fs": fs, "lh": lh, "top_pad": top_pad, "sl": _sl, "st": _st, "sr": _sr, "sb": _sb}
 
 func _wrap_all() -> void:
 	_max_lines = 1
@@ -409,6 +438,8 @@ func _draw() -> void:
 	var tw := float(m["tw"])
 	var fs := int(m["fs"])
 	var lh := int(m["lh"])
+	var sr := float(m["sr"])
+	var st := float(m["st"])
 	_p_tall = tall
 	_p_tx = px + W * (0.045 if tall else 0.030)
 	var anim: float = (1.0 - _fade) if closing else _t
@@ -421,24 +452,25 @@ func _draw() -> void:
 
 	# portrait on the right (it rises from behind the panel)
 	if char_id != "":
-		var p_rect := _portrait_rect(W, H, px, py, pw, ph, tall)
+		var p_rect := _portrait_rect(W, H, px, py, pw, ph, tall, sr)
 		var ps: float = minf(float(p_rect.size.x) / 340.0, float(p_rect.size.y) / 440.0)
 		var po := Vector2(p_rect.position.x + float(p_rect.size.x) * 0.5, p_rect.end.y) + Vector2((1.0 - ease_k) * 36.0 * u, 0.0)
-		draw_circle(po + Vector2(0.0, -150.0 * ps), 176.0 * ps, Color(0.10, 0.03, 0.05, 0.0))
+		# Stage 45: a soft, dark vignette plate behind the portrait so the figure
+		# separates from bright grass, water and fire alike.
+		draw_circle(po + Vector2(0.0, -150.0 * ps), 188.0 * ps, Color(0.09, 0.03, 0.05, 0.16 * ease_k))
 		PortraitArt.draw_bust(self, po, ps, char_id, expr, accent)
 	else:
-		_draw_narration_emblem(_portrait_rect(W, H, px, py, pw, ph, tall), u, ease_k)
+		_draw_narration_emblem(_portrait_rect(W, H, px, py, pw, ph, tall, sr), u, ease_k)
 	# warm glow between the portrait and the panel
 	var g_c := Vector2(px + pw - 120.0 * u, py)
 	draw_circle(g_c, 150.0 * u, Color(0.98, 0.74, 0.36, 0.035))
 
 	# chapter banner at the top
 	if chapter != "":
-		_draw_chapter(W, H, u, ease_k)
+		_draw_chapter(W, H, u, ease_k, st)
 
 	# the burgundy panel
 	var panel := Rect2(px, py + slide, pw, ph)
-	draw_circle(Vector2(W * 0.5, py + slide), 230.0 * u, Color(0.04, 0.01, 0.02, 0.22))
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(BURG.r, BURG.g, BURG.b, 0.965)
 	sb.set_corner_radius_all(int(round(10.0 * u)))
@@ -523,18 +555,21 @@ func _draw() -> void:
 	else:
 		_choice_rects.clear()
 
-func _portrait_rect(W: float, H: float, px: float, py: float, pw: float, ph: float, tall: bool) -> Rect2:
+func _portrait_rect(W: float, H: float, px: float, py: float, pw: float, ph: float, tall: bool, sr: float = 0.0) -> Rect2:
+	# Stage 45: the portrait stays inside the right safe inset and is sized so the
+	# head, shoulders and the held prop are visible on wide, 16:9, 4:3 and tall screens.
+	var inset: float = minf(sr, W * 0.08)
 	if tall:
-		var pr_w: float = W * 0.52
+		var pr_w: float = (W - inset) * 0.52
 		var bottom: float = py + ph * 0.08
 		var height: float = minf(H * 0.42, bottom - H * 0.05)
-		return Rect2(W * 0.985 - pr_w, bottom - height, pr_w, height)
+		return Rect2(W - inset - pr_w, bottom - height, pr_w, height)
 	var pr_w2: float = minf(H * 0.70, W * 0.42)
 	var bottom2: float = py + ph * 0.22
 	var height2: float = bottom2 - H * 0.025
-	return Rect2(W * 0.985 - pr_w2, bottom2 - height2, pr_w2, height2)
+	return Rect2(W - inset - pr_w2, bottom2 - height2, pr_w2, height2)
 
-func _draw_chapter(W: float, H: float, u: float, k: float) -> void:
+func _draw_chapter(W: float, H: float, u: float, k: float, st: float = 0.0) -> void:
 	var cfs: int = max(13, int(round(25.0 * u)))
 	var cx: float = W * 0.5
 	var max_w: float = W * 0.92 - 92.0 * u
@@ -542,14 +577,14 @@ func _draw_chapter(W: float, H: float, u: float, k: float) -> void:
 		# keep the banner clear of the portrait on the right
 		var pr_w: float = minf(H * 0.70, W * 0.42)
 		var region_l: float = W * 0.04
-		var region_r: float = W * 0.985 - pr_w - 16.0 * u
+		var region_r: float = W - pr_w - 16.0 * u
 		cx = (region_l + region_r) * 0.5
 		max_w = region_r - region_l - 92.0 * u
 	var tw := _text_w(chapter, cfs)
 	while tw > max_w and cfs > 11:
 		cfs -= 1
 		tw = _text_w(chapter, cfs)
-	var y: float = H * (0.085 if _p_tall else 0.195) + (1.0 - k) * -12.0 * u
+	var y: float = H * (0.085 if _p_tall else 0.195) + st + (1.0 - k) * -12.0 * u
 	var c := Vector2(cx, y)
 	# soft dark plate behind the banner so it stays readable over bright grass
 	_rr(Rect2(c.x - tw * 0.5 - 46.0 * u, c.y - 24.0 * u, tw + 92.0 * u, 44.0 * u), Color(0.10, 0.02, 0.04, 0.74 * k), int(round(8.0 * u)), Color(GOLD.r, GOLD.g, GOLD.b, 0.75 * k), int(max(1, round(1.6 * u))))
@@ -562,25 +597,34 @@ func _draw_chapter(W: float, H: float, u: float, k: float) -> void:
 	draw_string(get_theme_default_font(), Vector2(c.x - tw * 0.5 + 0.8, c.y), chapter, HORIZONTAL_ALIGNMENT_LEFT, -1.0, cfs, Color(GOLD_L.r, GOLD_L.g, GOLD_L.b, k))
 
 func _draw_narration_emblem(r: Rect2, u: float, k: float) -> void:
-	var c := Vector2(r.get_center().x, r.position.y + r.size.y * 0.52)
-	var rad: float = minf(r.size.x, r.size.y) * 0.30
-	var col := Color(GOLD_L.r, GOLD_L.g, GOLD_L.b, 0.85 * k)
-	draw_circle(c, rad * 1.45, Color(0.98, 0.78, 0.40, 0.06 * k))
-	draw_arc(c, rad * 1.15, 0.0, TAU, 48, Color(GOLD.r, GOLD.g, GOLD.b, 0.55 * k), 2.2 * u, true)
-	draw_arc(c, rad * 0.94, 0.0, TAU, 48, Color(GOLD.r, GOLD.g, GOLD.b, 0.35 * k), 1.4 * u, true)
+	# Stage 45: a refined compass-rose crest instead of the oversized star.
+	var rad: float = minf(r.size.x, r.size.y) * 0.20
+	var c := Vector2(r.get_center().x, r.position.y + r.size.y * 0.62)
+	var gold := Color(GOLD.r, GOLD.g, GOLD.b, 0.80 * k)
+	var gl := Color(GOLD_L.r, GOLD_L.g, GOLD_L.b, 0.92 * k)
+	draw_circle(c, rad * 1.75, Color(0.98, 0.78, 0.40, 0.05 * k))
+	draw_arc(c, rad * 1.42, 0.0, TAU, 56, Color(GOLD.r, GOLD.g, GOLD.b, 0.45 * k), maxf(1.2, 1.6 * u), true)
+	draw_arc(c, rad * 1.22, 0.0, TAU, 56, Color(GOLD.r, GOLD.g, GOLD.b, 0.30 * k), maxf(1.0, 1.2 * u), true)
+	# leaf tips outside the ring at the four cardinal points
 	for i in 4:
-		var a: float = PI * 0.5 * float(i) + PI * 0.25
-		draw_circle(c + Vector2(cos(a), sin(a)) * rad * 1.15, 5.0 * u, col)
-	var pts := PackedVector2Array()
+		var a: float = PI * 0.5 * float(i)
+		var dir := Vector2(cos(a), sin(a))
+		var base_a := c + dir * rad * 1.42
+		var tip := c + dir * rad * 1.74
+		var side := Vector2(-dir.y, dir.x) * rad * 0.14
+		draw_colored_polygon(PackedVector2Array([base_a + side, tip, base_a - side]), gold)
+	# 8-point compass star: long cardinal points, short diagonal points
 	for i in 8:
 		var a2: float = -PI * 0.5 + float(i) * PI * 0.25
-		var rr: float = rad * 0.62 if i % 2 == 0 else rad * 0.20
-		pts.append(c + Vector2(cos(a2), sin(a2)) * rr)
-	draw_colored_polygon(pts, Color(GOLD_L.r, GOLD_L.g, GOLD_L.b, 0.95 * k))
-	draw_circle(c, rad * 0.12, Color(1.0, 0.98, 0.90, k))
-	for i in 2:
-		var s: float = -1.0 if i == 0 else 1.0
-		draw_arc(c + Vector2(s * rad * 1.5, rad * 0.2), rad * 0.55, PI * (0.30 if s > 0 else 0.70), PI * (1.0 if s > 0 else 1.70), 18, Color(GOLD.r, GOLD.g, GOLD.b, 0.55 * k), 2.0 * u, true)
+		var outer: float = rad * (1.0 if i % 2 == 0 else 0.62)
+		var inner: float = rad * 0.26
+		var v := Vector2(cos(a2), sin(a2))
+		var n := Vector2(-v.y, v.x)
+		draw_colored_polygon(PackedVector2Array([c + v * outer, c + n * inner, c - v * inner, c - n * inner]), gl if i % 2 == 0 else gold)
+	# inner ring and centre gem
+	draw_arc(c, rad * 0.44, 0.0, TAU, 36, Color(GOLD_D.r, GOLD_D.g, GOLD_D.b, 0.9 * k), maxf(1.2, 1.8 * u), true)
+	draw_circle(c, rad * 0.20, gl)
+	draw_circle(c, rad * 0.09, Color(1.0, 0.98, 0.90, k))
 
 func _draw_crest(c: Vector2, r: float) -> void:
 	# wing leaves either side
@@ -629,8 +673,18 @@ func _draw_choices(_W: float, _H: float, u: float, panel: Rect2) -> void:
 	var n: int = choices.size()
 	if n <= 0:
 		return
-	var cfs: int = max(13, int(round(20.0 * u)))
+	var cfs: int = max(14, int(round((23.0 if _p_tall else 20.0) * u)))
 	var bw: float = panel.size.x * (0.90 if _p_tall else 0.52)
+	# Stage 45: on tall screens the choice list spans the width and sits over the
+	# portrait, so a burgundy plate keeps every label clear and readable.
+	if _p_tall and not _choice_rects.is_empty():
+		var u_min: Vector2 = (_choice_rects[0] as Rect2).position
+		var u_max: Vector2 = (_choice_rects[_choice_rects.size() - 1] as Rect2).end
+		var plate := Rect2(u_min - Vector2(10.0, 8.0) * u, (u_max - u_min) + Vector2(20.0, 16.0) * u)
+		_rr(plate, Color(BURG_D.r, BURG_D.g, BURG_D.b, 0.80), int(round(11.0 * u)), Color(GOLD.r, GOLD.g, GOLD.b, 0.7), int(max(1, round(1.6 * u))))
+		for k in 4:
+			_diamond(Vector2(plate.position.x + 6.0 * u, plate.position.y + 14.0 * u + k * 14.0 * u), 3.0 * u, Color(GOLD_L.r, GOLD_L.g, GOLD_L.b, 0.55))
+			_diamond(Vector2(plate.end.x - 6.0 * u, plate.position.y + 14.0 * u + k * 14.0 * u), 3.0 * u, Color(GOLD_L.r, GOLD_L.g, GOLD_L.b, 0.55))
 	for i in n:
 		if i >= _choice_rects.size():
 			break

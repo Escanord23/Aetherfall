@@ -9,6 +9,7 @@ const DialogueViewScript := preload("res://scripts/ui/DialogueView.gd")
 
 var world = null
 var hud = null
+var touch = null
 var panel: PanelContainer
 var scroll: ScrollContainer
 var vbox: VBoxContainer
@@ -97,7 +98,16 @@ func _layout() -> void:
 func is_open() -> bool:
 	return open
 
+## Stage 45: cinematic dialogue hides the HUD and the touch controls so the
+## portrait and text have a clean stage. Any other menu brings them back.
+func _set_cast_mode(on: bool) -> void:
+	if hud != null:
+		hud.set_cinematic(on)
+	if touch != null:
+		touch.set_cinematic(on)
+
 func _show() -> void:
+	_set_cast_mode(false)
 	open = true
 	_layout()
 	if dlg != null:
@@ -112,6 +122,7 @@ func _show() -> void:
 
 func close() -> void:
 	open = false
+	_set_cast_mode(false)
 	if dlg != null:
 		dlg.hide_now()
 	panel.visible = false
@@ -272,6 +283,7 @@ func _open_cine(speaker: String, lines: Array, done: Callable, cid: String, expr
 	panel.visible = false
 	if inv_root != null:
 		inv_root.visible = false
+	_set_cast_mode(true)
 	dlg.open(speaker, lines, done, cid, expr, chap, accent, keep_open, choices)
 	open = true
 	if world != null:

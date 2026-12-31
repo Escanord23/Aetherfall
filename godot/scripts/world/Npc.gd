@@ -96,6 +96,8 @@ func setup(w, id: String, px: float, py: float, nm: String) -> void:
 	bubble.position = Vector2(-70, -84)
 	bubble.size = Vector2(140, 18)
 	bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bubble.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bubble.visible = false
 	add_child(bubble)
 	next_at = world.now_ms + 600.0 + randf() * 2500.0
@@ -110,10 +112,25 @@ func _bubble_style() -> StyleBoxFlat:
 	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 4
 	sb.content_margin_right = 4
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
 	return sb
 
 func say(txt: String, ms: float = 2200.0) -> void:
 	bubble.text = txt
+	# Stage 45: size the speech bubble to its text so long barks never spill out.
+	# Wide text is kept within 208 px and wrapped onto more lines instead of clipping.
+	var f: Font = bubble.get_theme_font("font")
+	var bw := 150.0
+	var bh := 18.0
+	if f != null:
+		var tw: float = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9).x + 20.0
+		bw = clampf(tw, 64.0, 208.0)
+		if tw > 208.0:
+			bh = maxf(18.0, f.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, bw - 10.0, 9).y + 8.0)
+	bubble.size = Vector2(bw, bh)
+	# the Label may grow to its wrapped minimum height; anchor the bottom edge above the name
+	bubble.position = Vector2(-bw * 0.5, -66.0 - bubble.size.y)
 	bubble.visible = true
 	bub_t0 = world.now_ms
 	bub_until = world.now_ms + ms
@@ -245,7 +262,8 @@ func step(delta_ms: float) -> void:
 		var k: float = min(1.0, (t - bub_t0) / 160.0)
 		var fade: float = min(1.0, (bub_until - t) / 300.0)
 		bubble.modulate.a = fade
-		bubble.position = Vector2(-70, -86 - sin(ts * 3.0) * 0.8)
+		# Stage 45: the bubble position (and its wrapped height) is set in say();
+		# never reset it here or long barks sink onto the name label.
 	else:
 		bubble.visible = false
 

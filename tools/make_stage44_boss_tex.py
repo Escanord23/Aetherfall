@@ -117,6 +117,18 @@ class Frame:
                                         (ia, ib, ox, ic, id_, oy), resample=Image.BICUBIC)
         self.d = ImageDraw.Draw(self.body)
 
+    def shrink(self, s, cx, cy):
+        # Stage 45: scale the drawn body and its ground shadow about a pivot so
+        # idle sway, attack lean and collapse never push the sprite out of the frame.
+        ss = self.ss
+        a = 1.0 / s
+        ox = cx * ss - a * cx * ss
+        oy = cy * ss - a * cy * ss
+        self.body = self.body.transform(self.body.size, Image.AFFINE, (a, 0, ox, 0, a, oy), resample=Image.BICUBIC)
+        self.fx = self.fx.transform(self.fx.size, Image.AFFINE, (a, 0, ox, 0, a, oy), resample=Image.BICUBIC)
+        self.d = ImageDraw.Draw(self.body)
+        self.fd = ImageDraw.Draw(self.fx)
+
     def flash(self, strength):
         if strength <= 0:
             return
@@ -130,9 +142,23 @@ class Frame:
         a = self.body.split()[3].point(lambda v: int(v * alpha))
         self.body.putalpha(a)
 
-    def finish(self, name):
-        full = Image.alpha_composite(self.body, self.fx)
-        full = full.resize((self.w, self.h), Image.LANCZOS)
+    def finish(self, name, line=None, ow=0.0):
+        # Stage 45: a crisp dark contour around the whole sprite so every boss
+        # reads like the hand-painted legacy atlases (Gloomroot / Ashen Warden).
+        body = self.body.resize((self.w, self.h), Image.LANCZOS)
+        fx = self.fx.resize((self.w, self.h), Image.LANCZOS)
+        full = Image.alpha_composite(body, fx)
+        if line is not None and ow > 0.0:
+            # keep only the solid sprite silhouette, then grow it by `ow` pixels
+            mask = body.split()[3].point(lambda v: 255 if v > 40 else 0)
+            k = int(round(ow)) * 2 + 1
+            grown = mask.filter(ImageFilter.MaxFilter(k))
+            # soften the stair steps a little so the contour stays round
+            grown = grown.filter(ImageFilter.GaussianBlur(0.45)).point(lambda v: 255 if v > 110 else 0)
+            contour = Image.new("RGBA", (self.w, self.h), rgba(line, 255))
+            contour.putalpha(grown)
+            full = Image.alpha_composite(contour, body)
+            full = Image.alpha_composite(full, fx)
         path = os.path.join(OUT, name)
         full.save(path)
         return path
@@ -225,8 +251,10 @@ def wd_pose(anim, i, n):
         p["sx"] = 1.0 + 0.05 * k
         p["sy"] = 1.0 + 0.05 * k
     elif anim == "rec":
-        p["bob"] = 1.0
-        p["glow"] = 0.2
+        # Stage 45: a real settle-back motion instead of four identical frames
+        p["bob"] = 2.0 * (1.0 - t)
+        p["lean"] = -5.0 * (1.0 - t)
+        p["glow"] = 0.2 + 0.15 * t
     elif anim == "rec_open":
         k = math.sin(t * math.pi)
         p["open"] = 1.0
@@ -254,13 +282,17 @@ def wd_pose(anim, i, n):
         p["open"] = 0.55
         p["bob"] = -3.0 * math.sin(t * math.pi)
     elif anim == "def":
-        p["alpha"] = 1.0 - 0.78 * t
-        p["lean"] = t * (22.0 if i % 2 == 0 else -18.0)
-        p["sx"] = 1.0 - 0.22 * t
-        p["sy"] = 1.0 - 0.16 * t
-        p["bob"] = 7.0 * t
-        p["glow"] = 0.25 * (1.0 - t)
+        # Stage 45: one steady collapse direction (no left/right wobble between frames)
+        p["alpha"] = 1.0 - 0.72 * t
+        p["lean"] = 16.0 * t
+        p["sx"] = 1.0 - 0.24 * t
+        p["sy"] = 1.0 - 0.20 * t
+        p["bob"] = 9.0 * t
+        p["glow"] = 0.3 * (1.0 - t)
         p["open"] = 0.2 * (1.0 - t)
+        # Stage 45: the core's last pulse rings outward as the body collapses
+        p["ring"] = 0.25 + 0.75 * t
+        p["ring_a"] = 0.6 * (1.0 - t * 0.65)
     return p
 
 
@@ -295,18 +327,23 @@ def short_pose(anim, i, n):
         p["ring_a"] = 0.75 * (1.0 - t * 0.5)
         p["flash"] = 0.25 * max(0.0, 1.0 - t * 2.5)
     elif anim == "rec":
-        p["bob"] = 0.7
-        p["glow"] = 0.25
+        # Stage 45: a real settle-back motion instead of identical frames
+        p["bob"] = 1.6 * (1.0 - t)
+        p["lean"] = -4.0 * (1.0 - t)
+        p["glow"] = 0.25 + 0.15 * t
     elif anim == "hurt":
         p["flash"] = 0.58 if i == 0 else 0.24
         p["lean"] = -6.0 if i == 0 else 4.0
     elif anim == "def":
-        p["alpha"] = 1.0 - 0.8 * t
-        p["lean"] = t * (16.0 if i % 2 == 0 else -12.0)
-        p["sx"] = 1.0 - 0.2 * t
-        p["sy"] = 1.0 - 0.16 * t
-        p["bob"] = 3.0 * t
-        p["glow"] = 0.2 * (1.0 - t)
+        # Stage 45: one steady collapse direction (no left/right wobble between frames)
+        p["alpha"] = 1.0 - 0.74 * t
+        p["lean"] = 14.0 * t
+        p["sx"] = 1.0 - 0.22 * t
+        p["sy"] = 1.0 - 0.20 * t
+        p["bob"] = 4.0 * t
+        p["glow"] = 0.25 * (1.0 - t)
+        p["ring"] = 0.25 + 0.75 * t
+        p["ring_a"] = 0.55 * (1.0 - t * 0.65)
     return p
 
 
@@ -381,6 +418,10 @@ def draw_drowned_bell(name, mood, anim, i, n, p):
                (cx + 20, 104), (cx + 18, 86), (cx + 12, 66)], C["light"], outline=None)
     F.poly(d, [(cx - 14, 63), (cx - 18, 76), (cx - 21, 90), (cx - 14, 94), (cx - 12, 76)], C["light"],
            outline=None)
+    # Stage 45: glossy bell highlights (specular sweep on the upper left of the dome)
+    F.arc(d, cx - 2, 71, 27, C["light"], 3.4, math.pi * 1.06, math.pi * 1.60)
+    F.arc(d, cx - 2, 71, 24.2, (240, 252, 248), 1.2, math.pi * 1.16, math.pi * 1.40)
+    F.ell(d, cx - 23, 64, 2.0, 3.2, (240, 252, 248))
     # rim band
     F.poly(d, [(cx - 49, 100), (cx + 49, 100), (cx + 47, 109), (cx - 47, 109)], C["rim"], outline=C["deep"], ow=1.8)
     F.poly(d, [(cx - 46, 101), (cx + 46, 101), (cx + 45, 104), (cx - 45, 104)], C["light"], outline=None)
@@ -444,30 +485,32 @@ def draw_drowned_bell(name, mood, anim, i, n, p):
 
     # ---------- transforms for pose
     F.transform(cx, 104, p["shake"], p["bob"], p["sx"], p["sy"], p["lean"])
+    # Stage 45: keep every pose and every effect inside the 128 px frame
+    F.shrink(0.84, cx, 66.0)
 
     # ---------- fx layer (not transformed)
     if p["ring_a"] > 0.0:
-        rr = 26.0 + p["ring"] * 38.0
-        F.arc(F.fx, cx, 108, rr, rgba(C["glow"], int(210 * p["ring_a"])), 2.6, math.pi * 0.08, math.pi * 0.92)
-        F.arc(F.fx, cx, 108, rr * 0.72, rgba((255, 255, 255), int(150 * p["ring_a"])), 1.6,
+        rr = 15.0 + p["ring"] * 18.0
+        F.arc(F.fx, cx, 90, rr, rgba(C["glow"], int(210 * p["ring_a"])), 2.6, math.pi * 0.08, math.pi * 0.92)
+        F.arc(F.fx, cx, 90, rr * 0.72, rgba((255, 255, 255), int(150 * p["ring_a"])), 1.6,
               math.pi * 0.12, math.pi * 0.88)
     if p["drops"] > 0.0:
         for k in range(4):
             for j in range(2):
-                dx2 = cx - 36 + k * 24 + (i * 5 + j * 11) % 9
-                dy2 = 30 - ((i * 9 + j * 13 + k * 7) % 26)
+                dx2 = cx - 30 + k * 20 + (i * 5 + j * 11) % 7
+                dy2 = 38 - ((i * 9 + j * 13 + k * 7) % 22)
                 F.line(F.fx, [(dx2, dy2), (dx2, dy2 - 7)], rgba(C["glow"], int(190 * p["drops"])), 2.0, cap=False)
     if p["speed"] > 0.0:
         for k in range(4):
             yy = 62 + k * 12
-            F.line(F.fx, [(cx + 30 + k * 4, yy), (cx + 30 + k * 4 - 30 * p["speed"], yy)], rgba(C["glow"], 110), 1.6, cap=False)
+            F.line(F.fx, [(cx + 24 + k * 4, yy), (cx + 24 + k * 4 - 28 * p["speed"], yy)], rgba(C["glow"], 110), 1.6, cap=False)
     if anim == "phase" or (p["aura"] > 0.55 and anim == "prep_cataclysm"):
-        F.arc(F.fx, cx, 80, 46 + p["aura"] * 10, rgba(C["glow"], int(150 * p["aura"])), 2.4)
-        F.arc(F.fx, cx, 80, 56 + p["aura"] * 8, rgba((255, 255, 255), int(90 * p["aura"])), 1.6)
+        F.arc(F.fx, cx, 76, 40 + p["aura"] * 6, rgba(C["glow"], int(150 * p["aura"])), 2.4)
+        F.arc(F.fx, cx, 76, 44 + p["aura"] * 2, rgba((255, 255, 255), int(90 * p["aura"])), 1.6)
 
     F.flash(p["flash"])
     F.fade(p["alpha"])
-    return F.finish(name)
+    return F.finish(name, line=(8, 16, 28), ow=2.0)
 
 
 # ------------------------------------------------------------------ Veil Magister
@@ -518,6 +561,11 @@ def draw_veil_magister(name, mood, anim, i, n, p):
                (cx + 12, 56)], C["robe2"], outline=None)
     F.poly(d, [(cx - 6, 56), (cx - 12, 86), (cx - 14, 112), (cx + 14, 112), (cx + 12, 86), (cx + 6, 56)],
            C["light"], outline=None)
+    # Stage 45: cloth fold shadows and rim light so the robe reads as fabric
+    F.line(d, [(cx - 20, 76), (cx - 25, 96), (cx - 23, 109)], C["dark"], 1.3, cap=False)
+    F.line(d, [(cx + 20, 76), (cx + 25, 96), (cx + 24, 109)], C["dark"], 1.3, cap=False)
+    F.line(d, [(cx + 13, 62), (cx + 18, 86), (cx + 20, 102)], C["light"], 1.5, cap=False)
+    F.line(d, [(cx - 13, 62), (cx - 17, 84), (cx - 18, 100)], C["light"], 1.1, cap=False)
     # trim: centre line and hem band
     F.line(d, [(cx, 58), (cx, 110)], C["trim"], 2.0, cap=False)
     F.line(d, [(cx - 32, 104), (cx + 32, 104)], C["trim"], 1.6, cap=False)
@@ -569,8 +617,9 @@ def draw_veil_magister(name, mood, anim, i, n, p):
     F.ell(d, cx, 41, 1.8 + open_k, 1.8 + open_k, C["trim"])
     # mouth line
     F.line(d, [(cx - 4, 51), (cx + 4, 51)], C["dark"], 1.4, cap=False)
-    # hood rim highlight
+    # hood rim highlight and a cool specular sweep over the crown of the hood
     F.arc(d, cx, 36, 23, C["trim"], 1.6, math.pi * 1.05, math.pi * 1.95)
+    F.arc(d, cx - 0.5, 35, 19.5, (232, 220, 255), 2.2, math.pi * 1.12, math.pi * 1.44)
 
     # floating veil shards / extra eyes in later phases
     if mood in ("m2", "m3"):
@@ -590,22 +639,24 @@ def draw_veil_magister(name, mood, anim, i, n, p):
                           (cx + math.cos(a) * 34, 30 + math.sin(a) * 26)], rgba(C["mag"], 170), 1.8)
 
     F.transform(cx, 108, p["shake"], p["bob"], p["sx"], p["sy"], p["lean"])
+    # Stage 45: keep every pose and every effect inside the 128 px frame
+    F.shrink(0.84, cx, 66.0)
 
     if p["ring_a"] > 0.0:
-        rr = 24.0 + p["ring"] * 36.0
-        F.arc(F.fx, cx, 106, rr, rgba(C["glow"], int(200 * p["ring_a"])), 2.4, math.pi * 0.08, math.pi * 0.92)
-        F.arc(F.fx, cx, 106, rr * 0.74, rgba((255, 255, 255), int(130 * p["ring_a"])), 1.4,
+        rr = 16.0 + p["ring"] * 18.0
+        F.arc(F.fx, cx, 88, rr, rgba(C["glow"], int(200 * p["ring_a"])), 2.4, math.pi * 0.08, math.pi * 0.92)
+        F.arc(F.fx, cx, 88, rr * 0.74, rgba((255, 255, 255), int(130 * p["ring_a"])), 1.4,
               math.pi * 0.12, math.pi * 0.88)
     if anim == "phase" or (p["aura"] > 0.5 and anim == "prep_cataclysm"):
-        F.arc(F.fx, cx, 74, 46 + p["aura"] * 10, rgba(C["mag"], int(150 * p["aura"])), 2.4)
-        F.arc(F.fx, cx, 74, 56 + p["aura"] * 8, rgba((255, 255, 255), int(90 * p["aura"])), 1.6)
+        F.arc(F.fx, cx, 72, 38 + p["aura"] * 6, rgba(C["mag"], int(150 * p["aura"])), 2.4)
+        F.arc(F.fx, cx, 72, 44 + p["aura"] * 2, rgba((255, 255, 255), int(90 * p["aura"])), 1.6)
     for k in range(3 if anim == "rec_open" else 0):
         a = k * math.tau / 3 + i * 0.8
         F.ell(F.fx, cx + math.cos(a) * 22, 44 + math.sin(a) * 14, 3.0, 3.0, rgba(C["trim"], 200))
 
     F.flash(p["flash"])
     F.fade(p["alpha"])
-    return F.finish(name)
+    return F.finish(name, line=(12, 8, 30), ow=2.0)
 
 
 # ------------------------------------------------------------------ Bramble Sentinel
@@ -660,6 +711,9 @@ def draw_bramble(name, anim, i, n, p):
     # bark grain lines
     for k in range(3):
         F.line(d, [(cx - 4 + k * 3, 28), (cx - 5 + k * 3, 44)], C["dark"], 0.9, cap=False)
+    # Stage 45: bright lit edge and deep underside shade on the trunk
+    F.line(d, [(cx + 9, 24), (cx + 10.5, 34), (cx + 8.5, 44)], (212, 176, 108), 1.5, cap=False)
+    F.poly(d, [(cx - 11, 44), (cx + 11, 44), (cx + 7, 52), (cx - 7, 52)], rgba(C["dark"], 120), outline=None)
 
     # glowing chest knot
     F.ell(d, cx, 35, 4.4, 5.0, C["dark"])
@@ -689,17 +743,19 @@ def draw_bramble(name, anim, i, n, p):
         F.poly(d, [(cx - 4 + k * 4, 14), (cx - 2 + k * 4, 9), (cx + k * 4, 14)], C["thorn"], outline=C["dark"], ow=0.7)
 
     F.transform(cx, 56, 0.0, p["bob"], p["sx"], p["sy"], p["lean"])
+    # Stage 45: fit inside the 64 px frame on every pose (no clipped claws or roots)
+    F.shrink(0.84, 32.0, 34.0)
 
     if p["ring_a"] > 0.0:
-        rr = 12.0 + p["ring"] * 18.0
-        F.arc(F.fx, cx, 58, rr, rgba(C["glow"], int(200 * p["ring_a"])), 1.8, math.pi * 0.08, math.pi * 0.92)
+        rr = 9.0 + p["ring"] * 17.0
+        F.arc(F.fx, cx, 36, rr, rgba(C["glow"], int(200 * p["ring_a"])), 1.8, math.pi * 0.08, math.pi * 0.92)
     if anim == "move":
         for k in range(2):
-            F.ell(F.fx, cx - 16 - k * 4, 58 - k * 2, 2.0, 1.4, rgba(C["moss2"], 130))
+            F.ell(F.fx, cx - 16 - k * 4, 56 - k * 2, 2.0, 1.4, rgba(C["moss2"], 130))
 
     F.flash(p["flash"])
     F.fade(p["alpha"])
-    return F.finish(name)
+    return F.finish(name, line=(22, 14, 6), ow=1.0)
 
 
 # ------------------------------------------------------------------ Tidebound Sentinel
@@ -747,6 +803,10 @@ def draw_tidebound(name, anim, i, n, p):
                (cx - 6, 22)], C["shell"])
     F.poly(d, [(cx + 5, 14), (cx + 12, 18), (cx + 16, 26), (cx + 17, 36), (cx + 12, 42), (cx + 9, 32),
                (cx + 8, 22)], C["light"], outline=None)
+    # Stage 45: wet shell specular sweep and deep underside shade
+    F.arc(d, cx, 36, 15.5, (228, 248, 242), 2.0, math.pi * 1.12, math.pi * 1.50)
+    F.ell(d, cx - 11, 24, 1.9, 3.0, (228, 248, 242))
+    F.poly(d, [(cx - 16, 40), (cx + 16, 40), (cx + 19, 43), (cx - 19, 43)], rgba(C["deep"], 105), outline=None)
     # shell plates and rim
     F.arc(d, cx, 36, 18, C["deep"], 1.4, 0.2, math.pi - 0.2)
     F.arc(d, cx, 36, 18, C["light"], 0.8, 0.3, math.pi - 0.8)
@@ -775,17 +835,19 @@ def draw_tidebound(name, anim, i, n, p):
         F.line(d, [(cx - 6 + k * 6, 14), (cx - 9 + k * 6, 8)], C["rim"], 2.4, outline=C["deep"], ow=0.9)
 
     F.transform(cx, 56, 0.0, p["bob"], p["sx"], p["sy"], p["lean"])
+    # Stage 45: fit inside the 64 px frame on every pose (no clipped claws)
+    F.shrink(0.84, 32.0, 34.0)
 
     if p["ring_a"] > 0.0:
-        rr = 12.0 + p["ring"] * 18.0
-        F.arc(F.fx, cx, 58, rr, rgba(C["glow"], int(200 * p["ring_a"])), 1.8, math.pi * 0.08, math.pi * 0.92)
+        rr = 9.0 + p["ring"] * 17.0
+        F.arc(F.fx, cx, 36, rr, rgba(C["glow"], int(200 * p["ring_a"])), 1.8, math.pi * 0.08, math.pi * 0.92)
     if anim == "move":
         for k in range(2):
-            F.arc(F.fx, cx - 16 - k * 4, 58, 3 + k, rgba(C["glow"], 110), 1.0, 0.4, 2.4)
+            F.arc(F.fx, cx - 16 - k * 4, 56, 3 + k, rgba(C["glow"], 110), 1.0, 0.4, 2.4)
 
     F.flash(p["flash"])
     F.fade(p["alpha"])
-    return F.finish(name)
+    return F.finish(name, line=(6, 16, 28), ow=1.0)
 
 
 # ------------------------------------------------------------------ run

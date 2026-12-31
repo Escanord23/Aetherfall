@@ -20,10 +20,11 @@ func _ready() -> void:
 	world.menu = menu
 	menu.world = world
 	menu.hud = hud
+	menu.touch = touch
 	touch.world = world
 	# initial load
 	var area := str(State.data.get("area", "village"))
-	var sp := [float(State.data.get("sx", 400)), float(State.data.get("sy", 330))]
+	var sp = [float(State.data.get("sx", 400)), float(State.data.get("sy", 330))]
 	world.travel_requested.connect(func(to, sp): world.load_area(to, sp))
 	world.load_area(area, sp)
 	Timeline.sync()

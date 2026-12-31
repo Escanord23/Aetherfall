@@ -47,6 +47,10 @@ var _base: Control
 var _root: Control
 var _view := Vector2(640, 360)
 var _elem_label := ""
+# Stage 45: safe-area insets and cinematic hide
+var safe := {"left": 0.0, "top": 0.0, "right": 0.0, "bottom": 0.0}
+var safe_override = null
+var cinematic := false
 
 func _ready() -> void:
 	layer = 15
@@ -123,6 +127,26 @@ func _draw_joystick() -> void:
 	if joystick_vec.length() > 0.1:
 		_base.draw_circle(c + kv, 7.0, Color(0.85, 0.92, 1.0, 0.9))
 
+## Stage 45: the touch controls step aside while a cinematic dialogue is open.
+## Any finger still held is released so nothing stays stuck afterwards.
+func set_cinematic(on: bool) -> void:
+	cinematic = on
+	if _root != null:
+		_root.visible = not on
+	if on:
+		for idx in button_touches.keys():
+			_set_button_visual(str(button_touches[idx]), false)
+		button_touches.clear()
+		if mouse_held_action != "":
+			_set_button_visual(mouse_held_action, false)
+			mouse_held_action = ""
+		joystick_touch = -1
+		joystick_vec = Vector2.ZERO
+		if world != null:
+			world.joystick_vec = Vector2.ZERO
+	if not on:
+		_layout()
+
 func _layout() -> void:
 	if _root == null:
 		return
@@ -133,12 +157,20 @@ func _layout() -> void:
 			_view = vs
 	var W := _view.x
 	var H := _view.y
+	# Stage 45: keep the buttons and stick clear of camera cutouts / rounded corners
+	if safe_override is Dictionary:
+		safe = {"left": float(safe_override.get("left", 0.0)), "top": float(safe_override.get("top", 0.0)), "right": float(safe_override.get("right", 0.0)), "bottom": float(safe_override.get("bottom", 0.0))}
+	else:
+		safe = UiSafe.current(Vector2(W, H))
+	var sl := float(safe["left"])
+	var sr := float(safe["right"])
+	var sb := float(safe["bottom"])
 	_root.size = Vector2(W, H)
 	for i in buttons.size():
 		var b: Array = _button_defs[i]
 		var sz := float(b[2])
-		var cx: float = W - float(b[0])
-		var cy: float = H - float(b[1])
+		var cx: float = W - sr - float(b[0])
+		var cy: float = H - sb - float(b[1])
 		var rect := Rect2(Vector2(cx - sz * 0.5, cy - sz * 0.5), Vector2(sz, sz))
 		buttons[i]["rect"] = rect
 		var btn: Button = buttons[i]["node"]
@@ -151,7 +183,7 @@ func _layout() -> void:
 			ic.size = rect.size
 			ic.queue_redraw()
 	if joystick_touch == -1:
-		joystick_origin = Vector2(76.0, H - 78.0)
+		joystick_origin = Vector2(76.0 + sl, H - 78.0 - sb)
 		joystick_vec = Vector2.ZERO
 		if world != null:
 			world.joystick_vec = Vector2.ZERO
@@ -240,7 +272,7 @@ func _input(event: InputEvent) -> void:
 			if event.index == joystick_touch:
 				joystick_touch = -1
 				joystick_vec = Vector2.ZERO
-				joystick_origin = Vector2(76.0, _view.y - 78.0)
+				joystick_origin = Vector2(76.0 + float(safe["left"]), _view.y - 78.0 - float(safe["bottom"]))
 				_base.position = joystick_origin - Vector2(joystick_radius + 4.0, joystick_radius + 4.0)
 				_base.queue_redraw()
 				if world != null:

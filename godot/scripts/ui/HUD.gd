@@ -37,6 +37,10 @@ var death_overlay: ColorRect
 var death_title: Label
 var death_hint: Label
 var retry_button: Button
+# Stage 45: safe-area insets (camera cutout / rounded corners) in 2D UI units
+var safe := {"left": 0.0, "top": 0.0, "right": 0.0, "bottom": 0.0}
+var safe_override = null
+var cinematic := false
 
 func _ready() -> void:
 	layer = 18
@@ -259,6 +263,13 @@ func _draw_nav_icon(ic: Control, kind: String, label: String) -> void:
 	ic.draw_string_outline(font, Vector2(tx, ty), label, HORIZONTAL_ALIGNMENT_CENTER, tw, 10, 2, Color(0.0, 0.0, 0.0, 0.8))
 	ic.draw_string(font, Vector2(tx, ty), label, HORIZONTAL_ALIGNMENT_CENTER, tw, 10, col)
 
+## Stage 45: hide the HUD and its buttons during cinematic dialogue so the
+## portrait, chapter banner and text have a clean stage on every screen shape.
+func set_cinematic(on: bool) -> void:
+	cinematic = on
+	if _root != null:
+		_root.visible = not on
+
 func _layout() -> void:
 	if _root == null:
 		return
@@ -270,12 +281,21 @@ func _layout() -> void:
 		if vs.x > 1.0 and vs.y > 1.0:
 			W = vs.x
 			H = vs.y
+	# Stage 45: keep every readout clear of a camera cutout and rounded corners
+	if safe_override is Dictionary:
+		safe = {"left": float(safe_override.get("left", 0.0)), "top": float(safe_override.get("top", 0.0)), "right": float(safe_override.get("right", 0.0)), "bottom": float(safe_override.get("bottom", 0.0))}
+	else:
+		safe = UiSafe.current(Vector2(W, H))
+	var sl := float(safe["left"])
+	var st := float(safe["top"])
+	var sr := float(safe["right"])
+	var sb := float(safe["bottom"])
 	_root.position = Vector2.ZERO
 	_root.size = Vector2(W, H)
 	flash_rect.position = Vector2.ZERO
 	flash_rect.size = Vector2(W, H)
 	# top-left status panel and bars
-	_status_panel.position = Vector2(6, 5)
+	_status_panel.position = Vector2(6 + sl, 5 + st)
 	_status_panel.size = Vector2(334, 46)
 	hp_bar.position = Vector2(14, 12)
 	hp_bar.size = Vector2(146, 16)
@@ -299,36 +319,42 @@ func _layout() -> void:
 	gold_label.size = Vector2(82, 15)
 	# top-right nav: compact, evenly spaced, right aligned 8 px from the edge
 	var bsize := Vector2(56, 28)
-	var nx := W - 8.0 - bsize.x - (nav_buttons.size() - 1) * 60.0
-	if nx < 350.0:
-		nx = 350.0
+	var nx := W - 8.0 - sr - bsize.x - (nav_buttons.size() - 1) * 60.0
+	if nx < 350.0 + sl:
+		nx = 350.0 + sl
 	for i in nav_buttons.size():
 		var b: Button = nav_buttons[i]
-		b.position = Vector2(nx + i * 60.0, 8.0)
+		b.position = Vector2(nx + i * 60.0, 8.0 + st)
 		b.size = bsize
 		if i < nav_icons.size() and is_instance_valid(nav_icons[i]):
 			var ic: Control = nav_icons[i]
 			ic.position = Vector2.ZERO
 			ic.size = bsize
 			ic.queue_redraw()
-	# centered readouts
-	area_label.position = Vector2(8, 58)
+	# centered readouts. Stage 45: the area banner, boss name, boss bar, toast and
+	# cast label each get their own row so they never draw over one another.
+	area_label.position = Vector2(8, 52 + st)
 	area_label.size = Vector2(W - 16, 24)
-	toast_label.position = Vector2(8, 84)
-	toast_label.size = Vector2(W - 16, 36)
-	boss_label.position = Vector2(8, 68)
-	boss_label.size = Vector2(W - 16, 16)
+	boss_label.position = Vector2(8, 78 + st)
+	boss_label.size = Vector2(W - 16, 18)
 	var bw: float = clamp(W - 200.0, 240.0, 420.0)
-	boss_bar.position = Vector2(W * 0.5 - bw * 0.5, 88)
+	boss_bar.position = Vector2(W * 0.5 - bw * 0.5, 102 + st)
 	boss_bar.size = Vector2(bw, 14)
-	cast_label.position = Vector2(8, 110)
+	toast_label.position = Vector2(8, 118 + st)
+	toast_label.size = Vector2(W - 16, 36)
+	cast_label.position = Vector2(8, 156 + st)
 	cast_label.size = Vector2(W - 16, 20)
-	wave_label.position = Vector2(8, H * 0.36)
+	wave_label.position = Vector2(8, maxf(H * 0.36, 182.0) + st)
 	wave_label.size = Vector2(W - 16, 32)
 	# prompt: above the bottom controls, centered
-	var pw: float = min(W - 24.0, 290.0)
-	prompt_label.position = Vector2(W * 0.5 - pw * 0.5, H - 98.0)
+	var pw: float = min(W - 24.0 - sl - sr, 290.0)
 	prompt_label.size = Vector2(pw, 18)
+	var prompt_y: float = H - 98.0 - sb
+	# Stage 45: on narrow/tall screens the USE and HEAL buttons sit under the
+	# prompt row; lift the prompt above the button cluster so it never covers them.
+	if W < 762.0:
+		prompt_y = minf(prompt_y, H - sb - 140.0 - prompt_label.size.y)
+	prompt_label.position = Vector2(sl + (W - sl - sr) * 0.5 - pw * 0.5, prompt_y)
 	# defeated overlay
 	death_overlay.position = Vector2.ZERO
 	death_overlay.size = Vector2(W, H)
@@ -345,6 +371,7 @@ func _on_retry() -> void:
 		world.retry()
 
 func show_death() -> void:
+	set_cinematic(false)
 	death_overlay.visible = true
 	toast_label.visible = false
 	boss_bar.visible = false

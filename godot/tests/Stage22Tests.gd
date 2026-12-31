@@ -212,7 +212,10 @@ func _t_layout() -> void:
 			aspect_ok = false
 			detail += "atk@%s %s " % [str(vs), str(atk_rect)]
 		# prompt sits above the bottom edge
-		if abs(hud.prompt_label.position.y - (vs.y - 98.0)) > 2.0:
+		# Stage 45: on narrow screens (logical width below 762) the prompt is lifted
+		# above the touch button cluster so it never covers the USE / HEAL buttons.
+		var want_py: float = vs.y - 98.0 if vs.x >= 762.0 else vs.y - 140.0 - hud.prompt_label.size.y
+		if abs(hud.prompt_label.position.y - want_py) > 2.0:
 			aspect_ok = false
 			detail += "prompt@%s " % str(vs)
 		# joystick sits at bottom-left

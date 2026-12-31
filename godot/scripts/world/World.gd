@@ -119,6 +119,37 @@ func _on_view_resized() -> void:
 	# Rebuild a walled interior so it keeps filling the screen after a rotation or resize.
 	if interior and player != null and not changing:
 		load_area(area_id, [player.position.x, player.position.y])
+	elif not interior and player != null and not changing and not area.is_empty():
+		# Stage 45: outdoor areas refit the camera when the screen shape changes.
+		_fit_camera(player.position)
+
+# Stage 45: camera framing for outdoor areas on any aspect ratio. On tall
+# viewports that are taller than the map, zoom in so the map fills the screen
+# height (no dark bars above and below); the camera pans across the map.
+func _fit_camera(focus: Vector2) -> void:
+	if cam == null or area.is_empty():
+		return
+	var vw: float = max(1.0, get_viewport_rect().size.x)
+	var vh: float = max(1.0, get_viewport_rect().size.y)
+	var z: float = 1.0
+	if vh > area_h:
+		z = vh / area_h
+	cam.zoom = Vector2(z, z)
+	var vis := Vector2(vw / z, vh / z)
+	if area_w <= vis.x:
+		cam.limit_left = int(floor(area_w * 0.5 - vis.x * 0.5))
+		cam.limit_right = int(ceil(area_w * 0.5 + vis.x * 0.5))
+	else:
+		cam.limit_left = 0
+		cam.limit_right = int(area_w)
+	if area_h <= vis.y:
+		cam.limit_top = int(floor(area_h * 0.5 - vis.y * 0.5))
+		cam.limit_bottom = int(ceil(area_h * 0.5 + vis.y * 0.5))
+	else:
+		cam.limit_top = 0
+		cam.limit_bottom = int(area_h)
+	cam.position = focus
+	cam.reset_smoothing()
 
 func _ensure_layers() -> void:
 	if ground_layer != null:
@@ -240,21 +271,7 @@ func load_area(id: String, spawn_override = null) -> void:
 		cam.limit_bottom = int(ceil(area_h * 0.5 + vis.y * 0.5))
 		cam.position = Vector2(area_w * 0.5, area_h * 0.5)
 	else:
-		cam.zoom = Vector2.ONE
-		if area_w <= vw:
-			cam.limit_left = int(floor(area_w * 0.5 - vw * 0.5))
-			cam.limit_right = int(ceil(area_w * 0.5 + vw * 0.5))
-		else:
-			cam.limit_left = 0
-			cam.limit_right = int(area_w)
-		if area_h <= vh:
-			cam.limit_top = int(floor(area_h * 0.5 - vh * 0.5))
-			cam.limit_bottom = int(ceil(area_h * 0.5 + vh * 0.5))
-		else:
-			cam.limit_top = 0
-			cam.limit_bottom = int(area_h)
-		cam.position = spawn
-	cam.reset_smoothing()
+		_fit_camera(spawn)
 	_build_ground()
 	_build_area()
 	_spawn_player()
