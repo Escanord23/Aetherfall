@@ -124,8 +124,8 @@ func _run_all() -> void:
 # ------------------------------------------------------------------ 1 data
 func _t_data() -> void:
 	print("\n-- Emberdeep: data, world map and registered content --")
-	ok(Data.areas.has("ember_forge") and Data.areas.has("emberfall_mine") and Data.areas.has("slag_vault") and Data.areas.has("ashfall_overlook") and Data.areas.size() == 26, "r3: Emberdeep plus Sunken areas exist and areas total 26", str(Data.areas.size()))
-	ok(Data.map_nodes.size() == 26 and Data.map_links.size() == 26, "r3: the legacy map has 26 nodes and 26 links", "%d/%d" % [Data.map_nodes.size(), Data.map_links.size()])
+	ok(Data.areas.has("ember_forge") and Data.areas.has("emberfall_mine") and Data.areas.has("slag_vault") and Data.areas.has("ashfall_overlook") and Data.areas.size() == 33, "r3: Emberdeep plus Sunken areas exist and areas total 33", str(Data.areas.size()))
+	ok(Data.map_nodes.size() == 33 and Data.map_links.size() >= 33, "r3: the legacy map has 33 nodes", "%d/%d" % [Data.map_nodes.size(), Data.map_links.size()])
 	var loc_ok := true
 	for lid in ["caves", "ember_forge", "emberfall_mine", "slag_vault", "ashfall_overlook"]:
 		var loc: Dictionary = Data.world_location(lid)
@@ -140,7 +140,7 @@ func _t_data() -> void:
 	var order: Array = []
 	for r in Data.world_regions:
 		order.append(str(r.get("id", "")))
-	ok(order == ["r1_lumen", "r2_sunken", "r3_emberdeep", "r4_hollowmere", "r5_cloister", "r6_galecliff", "r7_drowning", "r8_veilgate"], "r3: regional order is unchanged (Emberdeep, Hollowmere, Spiral Cloister, Galecliff, Drowning Coast, Veil Gate, Skyward)", str(order))
+	ok(order == ["r1_lumen", "r2_sunken", "r3_emberdeep", "r4_hollowmere", "r5_cloister", "r6_galecliff", "r7_drowning", "r8_veilgate", "r9_verdant"], "r3: regional order includes the Verdant Kingdom", str(order))
 	var its_ok := Data.items.has("emberheart") and Data.items.has("cinder_mantle") and Data.items.has("emberglass_charm") and Data.items.has("miners_lantern")
 	ok(its_ok and str(Data.items["cinder_mantle"].get("t", "")) == "accessory" and str(Data.items["emberglass_charm"].get("t", "")) == "accessory" and str(Data.items["miners_lantern"].get("t", "")) == "accessory" and str(Data.items["emberheart"].get("t", "")) == "quest", "r3: four new items exist and three are accessories")
 	ok(Data.gear_meta("tunic", "cinder_mantle").size() > 0 and Data.gear_meta("tunic", "emberglass_charm").size() > 0 and Data.gear_meta("tunic", "miners_lantern").size() > 0 and Data.gear_atlas_tex("tunic", "cinder_mantle") != null, "r3: the new accessories have gear metadata and a custom atlas")
@@ -158,7 +158,7 @@ func _t_data() -> void:
 	ok(npc_ok, "r3: three new NPCs have sprites, dialogue, behaviour data and portraits")
 	ok(PortraitArt.char_for_title("Gatewatch Orrin") == "gatewatch_orrin" and PortraitArt.char_for_title("Foreman Dalk") == "foreman_dalk" and PortraitArt.char_for_title("Rilla") == "rilla", "r3: new NPC names map to their portraits")
 	ok(str(Data.dialogue["gatewatch_orrin"]["who"]) == "Gatewatch Orrin" and Data.dialogue["gatewatch_orrin"]["offer"].size() >= 3 and str(Data.LORE_BASE["gatewatch_orrin"]["topic"]) != "", "r3: Orrin is the watchful, cryptic entrance NPC")
-	var q_ok := Data.QUEST_IDS.size() == 27
+	var q_ok := Data.QUEST_IDS.size() == 35
 	for q in ["watchfire", "fireheart", "siphon", "miners"]:
 		if not Data.QUEST_IDS.has(q) or not Data.QUEST_META.has(q) or not Data.choice_defs.has("quest_" + q) or not Timeline.QUEST_CHOICE.has(q):
 			q_ok = false

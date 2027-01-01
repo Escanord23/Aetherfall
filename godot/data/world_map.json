@@ -100,6 +100,18 @@
    "terrain": "plateau",
    "status": "finale",
    "blurb": "Plateau above the clouds. Last Step Camp, the Veil Gate, Orsolo Vane and Skyward Temple."
+  },
+  {
+   "id": "r9_verdant",
+   "name": "The Verdant Kingdom",
+   "element": "earth",
+   "chapters": "4",
+   "color": "#4a8f4e",
+   "cx": 500,
+   "cy": 360,
+   "terrain": "forest",
+   "status": "implemented",
+   "blurb": "Elven kingdom and World Tree."
   }
  ],
  "LOCATIONS": [
@@ -552,6 +564,83 @@
    "desc": "The Drowned Sovereign's arena and the three tide wells.",
    "req": "sr_deep_open",
    "deny": "The Gatekeeper bars the core stair."
+  },
+  {
+   "id": "aeloria",
+   "name": "Aeloria",
+   "region": "r9_verdant",
+   "kind": "city",
+   "x": 500,
+   "y": 400,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Capital of the Verdant Kingdom."
+  },
+  {
+   "id": "thornhollow",
+   "name": "Thornhollow",
+   "region": "r9_verdant",
+   "kind": "town",
+   "x": 420,
+   "y": 340,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Hunter's village."
+  },
+  {
+   "id": "mossreach",
+   "name": "Mossreach",
+   "region": "r9_verdant",
+   "kind": "town",
+   "x": 580,
+   "y": 340,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Lakeside village."
+  },
+  {
+   "id": "briarwatch",
+   "name": "Briarwatch",
+   "region": "r9_verdant",
+   "kind": "town",
+   "x": 500,
+   "y": 480,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Border settlement."
+  },
+  {
+   "id": "forgotten_grove",
+   "name": "Forgotten Grove",
+   "region": "r9_verdant",
+   "kind": "dungeon",
+   "x": 500,
+   "y": 320,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Ancient grove."
+  },
+  {
+   "id": "rootbound_catacombs",
+   "name": "Rootbound Catacombs",
+   "region": "r9_verdant",
+   "kind": "dungeon",
+   "x": 500,
+   "y": 260,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Rootbound catacombs."
+  },
+  {
+   "id": "emerald_citadel",
+   "name": "Emerald Citadel",
+   "region": "r9_verdant",
+   "kind": "dungeon",
+   "x": 500,
+   "y": 200,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Emerald citadel."
   }
  ],
  "ROUTES": [
@@ -847,6 +936,55 @@
    "req": "sr_deep_open",
    "deny": "The Gatekeeper bars the core stair.",
    "kind": "gate"
+  },
+  {
+   "from": "aeloria",
+   "to": "thornhollow",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "aeloria",
+   "to": "mossreach",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "aeloria",
+   "to": "briarwatch",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "aeloria",
+   "to": "forgotten_grove",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "forgotten_grove",
+   "to": "rootbound_catacombs",
+   "req": "",
+   "deny": "",
+   "kind": "gate"
+  },
+  {
+   "from": "rootbound_catacombs",
+   "to": "emerald_citadel",
+   "req": "",
+   "deny": "",
+   "kind": "gate"
+  },
+  {
+   "from": "village",
+   "to": "aeloria",
+   "req": "",
+   "deny": "",
+   "kind": "road"
   }
  ],
  "LANDMARKS": [

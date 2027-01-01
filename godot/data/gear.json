@@ -205,6 +205,18 @@
    "count": 168,
    "source": "custom",
    "atlas": "common/sovereign_crown"
+  },
+  "verdant_crown": {
+   "fw": 33,
+   "fh": 50,
+   "ox": 48,
+   "oy": 7,
+   "cols": 14,
+   "rows": 12,
+   "pad": 2,
+   "count": 168,
+   "source": "custom",
+   "atlas": "common/verdant_crown"
   }
  },
  "leather": {

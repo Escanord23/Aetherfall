@@ -193,6 +193,62 @@
    68,
    0,
    0
+  ],
+  [
+   "aeloria",
+   "Aeloria",
+   500,
+   400,
+   0,
+   0
+  ],
+  [
+   "thornhollow",
+   "Thornhollow",
+   420,
+   340,
+   0,
+   0
+  ],
+  [
+   "mossreach",
+   "Mossreach",
+   580,
+   340,
+   0,
+   0
+  ],
+  [
+   "briarwatch",
+   "Briarwatch",
+   500,
+   480,
+   0,
+   0
+  ],
+  [
+   "forgotten_grove",
+   "Forgotten Grove",
+   500,
+   320,
+   0,
+   0
+  ],
+  [
+   "rootbound_catacombs",
+   "Rootbound Catacombs",
+   500,
+   260,
+   0,
+   0
+  ],
+  [
+   "emerald_citadel",
+   "Emerald Citadel",
+   500,
+   200,
+   0,
+   0
   ]
  ],
  "MAP_LINKS": [
@@ -299,6 +355,34 @@
   [
    24,
    25
+  ],
+  [
+   26,
+   27
+  ],
+  [
+   26,
+   28
+  ],
+  [
+   26,
+   29
+  ],
+  [
+   26,
+   30
+  ],
+  [
+   30,
+   31
+  ],
+  [
+   31,
+   32
+  ],
+  [
+   0,
+   26
   ]
  ]
 }

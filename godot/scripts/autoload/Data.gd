@@ -87,8 +87,16 @@ const QUEST_META := {
 	"sr_water": {"n": "Calm the Tide Pools", "t": "Side", "d": "Keeper Maelin wants three restless tide pools calmed with Water.", "rew": {"gold": 90, "item": "potion", "cnt": 1}},
 	"sr_sanctum": {"n": "The Drowned Sanctum", "t": "Main", "d": "Descend through the Drowned Sanctum, quiet the Coral Warden, pass the Gatekeeper and face the Drowned Sovereign.", "rew": {"gold": 150, "item": "tonic", "cnt": 1, "eq": "sovereign_crown"}},
 	"sr_oldways": {"n": "The Old Ways", "t": "Side", "d": "Weaver Ysra wants the three memory stones of Oldwater woken with Water, Earth and Wind.", "rew": {"gold": 50, "item": "potion", "cnt": 1}},
+	"vk_main": {"n": "The World Tree's Silence", "t": "Main", "d": "Investigate the World Tree's strange behavior in Aeloria.", "rew": {"gold": 120, "item": "tonic", "cnt": 1}},
+	"vk_politics": {"n": "The Silent Decree", "t": "Side", "d": "Resolve the political tension in Aeloria's council.", "rew": {"gold": 80, "item": "potion", "cnt": 1}},
+	"vk_grove": {"n": "Forgotten Grove", "t": "Exploration", "d": "Explore the Forgotten Grove and its ancient inscriptions.", "rew": {"gold": 70, "item": "tonic", "cnt": 1}},
+	"vk_catacombs": {"n": "Rootbound Catacombs", "t": "Exploration", "d": "Descend the Rootbound Catacombs beneath the kingdom.", "rew": {"gold": 90, "item": "tonic", "cnt": 1}},
+	"vk_thorn": {"n": "Thornhollow Hunt", "t": "Side", "d": "Help Thornhollow with strange creatures near the village.", "rew": {"gold": 60, "item": "potion", "cnt": 1}},
+	"vk_moss": {"n": "Mossreach Knowledge", "t": "Side", "d": "Recover ancient knowledge in Mossreach.", "rew": {"gold": 60, "item": "potion", "cnt": 1}},
+	"vk_briar": {"n": "Briarwatch Defense", "t": "Side", "d": "Defend Briarwatch's borders.", "rew": {"gold": 70, "item": "potion", "cnt": 1}},
+	"vk_citadel": {"n": "Emerald Citadel", "t": "Main", "d": "Enter the Emerald Citadel and face the Verdant Warden.", "rew": {"gold": 150, "item": "tonic", "cnt": 1, "eq": "verdant_crown"}},
 }
-const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden", "waterheart", "tidewatch", "locket", "bells", "watchfire", "fireheart", "siphon", "miners", "sr_hunt", "sr_market", "sr_smith", "sr_lost", "sr_salt", "sr_pearls", "sr_smuggle", "sr_water", "sr_sanctum", "sr_oldways"]
+const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden", "waterheart", "tidewatch", "locket", "bells", "watchfire", "fireheart", "siphon", "miners", "sr_hunt", "sr_market", "sr_smith", "sr_lost", "sr_salt", "sr_pearls", "sr_smuggle", "sr_water", "sr_sanctum", "sr_oldways", "vk_main", "vk_politics", "vk_grove", "vk_catacombs", "vk_thorn", "vk_moss", "vk_briar", "vk_citadel"]
 # Stage 41/42: only the six original promise quests gate the secret ending.
 const PROMISE_QUESTS := ["flicker", "glow", "secret", "trial", "pearls", "embers"]
 
@@ -162,8 +170,16 @@ const NPC_BASE := {
 	"wren": {"sp": 20, "leash": 40, "bark": ["Look at my goggles!", "The old stairs under the harbor wall.", "I am not scared of the dark."], "hyper": 1},
 	"archivist_thal": {"sp": 8, "leash": 16, "bark": ["The chronicle is open.", "Nerathis was not always under water.", "Read the tablets."], "read": 1},
 	"chancellor_vessa": {"sp": 8, "leash": 16, "bark": ["The Council keeps its patience.", "Bring answers, not fear.", "Nerathis is a city of the living."]},
+	"king_aerandor": {"sp": 6, "leash": 12, "bark": ["The tree drinks silence.", "Roots remember what we forget.", "Aeloria endures."]},
+	"elyndra": {"sp": 8, "leash": 16, "bark": ["The roots are waking.", "Old inscriptions speak.", "The World Tree listens."]},
+	"lord_vaelthor": {"sp": 8, "leash": 16, "bark": ["The passages must be sealed.", "The king hides the truth.", "Aeloria must be safe."]},
+	"greenwood_captain": {"sp": 12, "leash": 24, "bark": ["Hold the line.", "The borders are watched.", "Greenwood Guard stands."]},
+	"thorn_leader": {"sp": 12, "leash": 24, "bark": ["The forest stirs.", "Hunters stand ready.", "Strange tracks in the wood."]},
+	"moss_scholar": {"sp": 8, "leash": 16, "bark": ["The lake remembers.", "Old inscriptions.", "Knowledge endures."]},
+	"briar_commander": {"sp": 10, "leash": 20, "bark": ["Hold the wall.", "Briarwatch stands.", "No passage."]},
+	"grove_keeper": {"sp": 8, "leash": 16, "bark": ["The grove is old.", "Roots run deep.", "Silence here."]},
 }
-const NPC_FOOT := {"maren": 34, "tobin": 34, "pip": 36, "hask": 37, "sera": 37, "ashe": 37, "bram_tidewatch": 37, "dockmaster_fen": 37, "nia": 36, "gatewatch_orrin": 38, "foreman_dalk": 37, "rilla": 36, "captain_orla": 37, "mira_vell": 37, "brannoch": 37, "little_pell": 36, "farmer_odo": 37, "netmender_sila": 37, "broker_jessa": 37, "hunter_rook": 37, "keeper_maelin": 37, "weaver_ysra": 37, "drummer_halden": 37, "elder_nyx": 37, "wren": 36, "archivist_thal": 37, "chancellor_vessa": 37}
+const NPC_FOOT := {"maren": 34, "tobin": 34, "pip": 36, "hask": 37, "sera": 37, "ashe": 37, "bram_tidewatch": 37, "dockmaster_fen": 37, "nia": 36, "gatewatch_orrin": 38, "foreman_dalk": 37, "rilla": 36, "captain_orla": 37, "mira_vell": 37, "brannoch": 37, "little_pell": 36, "farmer_odo": 37, "netmender_sila": 37, "broker_jessa": 37, "hunter_rook": 37, "keeper_maelin": 37, "weaver_ysra": 37, "drummer_halden": 37, "elder_nyx": 37, "wren": 36, "archivist_thal": 37, "chancellor_vessa": 37, "king_aerandor": 37, "elyndra": 37, "lord_vaelthor": 37, "greenwood_captain": 37, "thorn_leader": 37, "moss_scholar": 37, "briar_commander": 37, "grove_keeper": 37}
 
 const PROLOGUE := ["Veyra was lit by four Aether Wells: Fire, Water, Earth and Wind. For a thousand years their glow kept Lumen Hollow warm. Tonight the lanterns flicker, and one by one go out.",
 	"You are Ayla, the last apprentice Wellkeeper, and the only one who can still call every element. Whatever is dimming the wells has noticed you.",

@@ -351,6 +351,17 @@
    "def": 2,
    "regen": 0.1,
    "d": "A black pearl set in a sea-leaf clasp. +8 max HP, +2 defense and a gentle healing."
+  },
+  "verdant_crown": {
+   "n": "Verdant Crown",
+   "t": "accessory",
+   "r": "legendary",
+   "ic": "\ud83d\udc51",
+   "col": 4886350,
+   "hp": 20,
+   "def": 3,
+   "regen": 0.12,
+   "d": "Crown of the Verdant Kingdom."
   }
  },
  "SLOTS": [

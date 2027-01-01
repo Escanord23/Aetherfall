@@ -2165,6 +2165,21 @@ func on_enemy_killed(e) -> void:
 	elif e.type == "abyssal_gatekeeper":
 		gold_gain = 70
 		xp_gain = 90
+	elif e.type == "hollow_treant":
+		gold_gain = 60
+		xp_gain = 80
+	elif e.type == "emerald_sentinel":
+		gold_gain = 70
+		xp_gain = 90
+	elif e.type == "verdant_warden":
+		gold_gain = 200
+		xp_gain = 220
+	elif e.type in ["corrupted_forest_creature", "forest_spirit"]:
+		gold_gain = 4
+		xp_gain = 9
+	elif e.type in ["ancient_root_guardian", "ruin_protector"]:
+		gold_gain = 7
+		xp_gain = 16
 	elif e.type == "tideking":
 		gold_gain = 200
 		xp_gain = 220
@@ -2206,7 +2221,7 @@ func on_enemy_killed(e) -> void:
 		shake(240.0 if boss_kind else (150.0 if e.type == "bramble_sentinel" else 120.0), 0.007 if boss_kind else 0.006)
 	if e.type in ["gloomroot", "ashenwarden", "veilwarden", "drownedbell"]:
 		boss_down(e.type)
-	elif e.type in ["bramble_sentinel", "tidebound_sentinel", "slagwarden", "cinder_alpha", "coral_warden", "abyssal_gatekeeper", "tideking"]:
+	elif e.type in ["bramble_sentinel", "tidebound_sentinel", "slagwarden", "cinder_alpha", "coral_warden", "abyssal_gatekeeper", "tideking", "hollow_treant", "emerald_sentinel", "verdant_warden"]:
 		boss_down(e.type)
 
 func boss_down(kind: String) -> void:
@@ -2285,6 +2300,61 @@ func boss_down(kind: String) -> void:
 			ag = player.position
 		popup(ag.x, ag.y - 76.0, "GATEKEEPER FALLEN", "#9fe8ff", 18)
 		flash(Color(0.4, 0.7, 0.95), 0.28)
+		Sfx.play("surge")
+		return
+	# Stage 48: Hollow Treant mini-boss.
+	if kind == "hollow_treant":
+		if State.data["flags"].get("hollow_treant_down", false):
+			return
+		State.data["flags"]["hollow_treant_down"] = true
+		State.add_gold(60)
+		State.commit()
+		schedule(900.0, func():
+			toast("The Hollow Treant is calmed. +60 gold")
+			if menu != null:
+				menu.say("Hollow Treant", ["The corrupted guardian settles. The grove breathes easier. +60 gold."]))
+		var ht := Vector2(500, 300)
+		if player != null:
+			ht = player.position
+		popup(ht.x, ht.y - 76.0, "HOLLOW TREANT CALMED", "#9fe8a0", 18)
+		flash(Color(0.5, 0.9, 0.5), 0.28)
+		Sfx.play("surge")
+		return
+	# Stage 48: Emerald Sentinel mini-boss.
+	if kind == "emerald_sentinel":
+		if State.data["flags"].get("emerald_sentinel_down", false):
+			return
+		State.data["flags"]["emerald_sentinel_down"] = true
+		State.add_gold(70)
+		State.commit()
+		schedule(900.0, func():
+			toast("The Emerald Sentinel falls. +70 gold")
+			if menu != null:
+				menu.say("Emerald Sentinel", ["The citadel guardian crumbles. The way opens. +70 gold."]))
+		var es := Vector2(500, 300)
+		if player != null:
+			es = player.position
+		popup(es.x, es.y - 76.0, "EMERALD SENTINEL FALLEN", "#9fe8a0", 18)
+		flash(Color(0.3, 0.85, 0.4), 0.28)
+		Sfx.play("surge")
+		return
+	# Stage 48: Verdant Warden main boss.
+	if kind == "verdant_warden":
+		if State.data["flags"].get("verdant_warden_down", false):
+			return
+		State.data["flags"]["verdant_warden_down"] = true
+		State.give_item("verdant_crown")
+		State.add_gold(200)
+		State.commit()
+		schedule(900.0, func():
+			toast("The Verdant Warden is quelled. +200 gold")
+			if menu != null:
+				menu.say("Verdant Warden", ["The guardian of the World Tree is calmed. The roots settle. +200 gold."]))
+		var vw := Vector2(500, 300)
+		if player != null:
+			vw = player.position
+		popup(vw.x, vw.y - 86.0, "VERDANT WARDEN QUELLED", "#9fe8a0", 19)
+		flash(Color(0.4, 0.9, 0.5), 0.3)
 		Sfx.play("surge")
 		return
 	# Stage 47: Drowned Sovereign main boss.

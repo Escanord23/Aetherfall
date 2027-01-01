@@ -13,11 +13,13 @@ const EVENT_DEFS := ["guardian_gloomroot_cleansed", "guardian_ashenwarden_quelle
 	"miniboss_tidebound_vanquished", "guardian_drowned_bell_quelled",
 	"miniboss_slagwarden_vanquished", "miniboss_cinder_alpha_vanquished", "emberheart_siphon_broken",
 	"miniboss_coral_warden_vanquished", "miniboss_abyssal_gatekeeper_vanquished", "guardian_tideking_quelled",
+	"miniboss_hollow_treant_vanquished", "miniboss_emerald_sentinel_vanquished", "guardian_verdant_warden_quelled",
 	"quest_done_watchfire", "quest_done_fireheart", "quest_done_siphon", "quest_done_miners"]
 const QUEST_CHOICE := {"flicker": "quest_flicker", "glow": "quest_glow", "secret": "quest_secret", "trial": "quest_trial", "pearls": "quest_pearls", "embers": "quest_embers",
 	"promises": "quest_promises", "nooks": "quest_nooks", "garden": "quest_garden",
 	"waterheart": "quest_waterheart", "tidewatch": "quest_tidewatch", "locket": "quest_locket", "bells": "quest_bells",
-	"watchfire": "quest_watchfire", "fireheart": "quest_fireheart", "siphon": "quest_siphon", "miners": "quest_miners"}
+	"watchfire": "quest_watchfire", "fireheart": "quest_fireheart", "siphon": "quest_siphon", "miners": "quest_miners",
+	"vk_main": "quest_vk_main", "vk_politics": "quest_vk_politics", "vk_grove": "quest_vk_grove", "vk_catacombs": "quest_vk_catacombs", "vk_thorn": "quest_vk_thorn", "vk_moss": "quest_vk_moss", "vk_briar": "quest_vk_briar", "vk_citadel": "quest_vk_citadel"}
 
 func fresh_store() -> Dictionary:
 	return {"v": 1, "started": false, "choices": {}, "events": {}, "order": [], "timelines": [], "activeTimeline": null, "ending": null}
@@ -193,6 +195,12 @@ func sync() -> void:
 		_record_silent(tl, "miniboss_abyssal_gatekeeper_vanquished")
 	if fl.get("tideking_down", false):
 		_record_silent(tl, "guardian_tideking_quelled")
+	if fl.get("hollow_treant_down", false):
+		_record_silent(tl, "miniboss_hollow_treant_vanquished")
+	if fl.get("emerald_sentinel_down", false):
+		_record_silent(tl, "miniboss_emerald_sentinel_vanquished")
+	if fl.get("verdant_warden_down", false):
+		_record_silent(tl, "guardian_verdant_warden_quelled")
 	var end_flag := str(fl.get("ending", ""))
 	if end_flag != "" and Data.endings.has(end_flag):
 		_record_silent(tl, "ending_" + str(Data.endings[end_flag]["well"]))

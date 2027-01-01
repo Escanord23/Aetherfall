@@ -39,7 +39,7 @@ func ok(cond: bool, name: String, detail: String = "") -> void:
 		print("FAIL  " + line)
 
 func _run_all() -> void:
-	ok(Data.areas.size() == 26, "stage47: 26 areas registered", str(Data.areas.size()))
-	ok(Data.QUEST_IDS.size() == 27, "stage47: 27 quests registered", str(Data.QUEST_IDS.size()))
+	ok(Data.areas.size() == 33, "stage47: 33 areas registered", str(Data.areas.size()))
+	ok(Data.QUEST_IDS.size() == 35, "stage47: 35 quests registered", str(Data.QUEST_IDS.size()))
 	ok(Data.NPC_BASE.has("captain_orla"), "stage47: Nerathis NPCs registered")
 	ok(Data.areas.has("nerathis") and Data.areas.has("drowned_sanctum"), "stage47: key areas exist")
