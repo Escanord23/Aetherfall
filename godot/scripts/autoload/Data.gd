@@ -768,7 +768,7 @@ func quest_goal(id: String) -> Dictionary:
 			return {"text": "Miner's tokens found %d/3" % tok_n, "ok": tok_n >= 3}
 		"sr_hunt":
 			var clue_n := 0
-			for key in ["sr_clue_mira", "sr_clue_thal", "sr_clue_harbor", "harbor_clue", "library_table", "market_shop"]:
+			for key in ["sr_clue_mira", "sr_clue_thal", "sr_clue_harbor"]:
 				if bool(fl.get(key, false)):
 					clue_n += 1
 			return {"text": "Clues found %d/3" % min(3, clue_n), "ok": clue_n >= 3}

@@ -2660,6 +2660,16 @@ func open_chest(o: Dictionary) -> void:
 		o["sprite"].queue_free()
 	pois.erase(o)
 	State.data["opened"][str(c["id"])] = 1
+	# Stage 47: chests in Oldwater and the Sanctum yield sea-iron for Brannoch.
+	if area_id == "oldwater" and str(c["id"]) == "sr_ow_chest":
+		State.data["flags"]["sr_sea_iron_1"] = true
+	if area_id == "drowned_sanctum" and str(c["id"]) == "sr_ds_chest":
+		State.data["flags"]["sr_sea_iron_2"] = true
+	if area_id == "sanctum_deep" and str(c["id"]) == "sr_sd_chest":
+		State.data["flags"]["sr_sea_iron_3"] = true
+	# Stage 47: the Hidden Quarter chest marks the third stashed cache.
+	if area_id == "hidden_quarter" and str(c["id"]).begins_with("sr_"):
+		State.data["flags"]["sr_smuggle_3"] = true
 	var r: Dictionary = c["rew"]
 	var got: Array = []
 	if r.has("gold"):
@@ -3177,6 +3187,340 @@ func _interact_s18prop(o: Dictionary) -> void:
 			else:
 				toast("Warm shallows ripple over the pale sand.")
 			Sfx.play("react")
+		"plot_1", "plot_2", "plot_3":
+			if fl.get(pid, false):
+				if menu != null:
+					menu.say("Flooded Field", ["The salt crust is broken and the field drains back through the old furrows."])
+				return
+			if player != null and player.el == "earth":
+				fl[pid] = true
+				State.commit()
+				sparks(float(o["x"]), float(o["y"]) - 4.0, 0x9fe8a0, 14, 26.0)
+				ring_fx(float(o["x"]), float(o["y"]), 0x9fe8a0, 30, true)
+				Sfx.play("react")
+				var drained := 0
+				for pk in ["plot_1", "plot_2", "plot_3"]:
+					if fl.get(pk, false):
+						drained += 1
+				if menu != null:
+					menu.say("Flooded Field", ["You break the salt crust with Earth. The sea drains back through the old furrows.", "Fields drained: %d/3." % drained])
+			else:
+				toast("The field is flooded with salt. Earth would break the crust.")
+				Sfx.play("deny")
+		"tide_1", "tide_2", "tide_3":
+			if fl.get(pid, false):
+				if menu != null:
+					menu.say("Restless Tide Pool", ["The pool lies still and quiet."])
+				return
+			if player != null and player.el == "water":
+				fl[pid] = true
+				State.commit()
+				ring_fx(float(o["x"]), float(o["y"]), 0x9fe8ff, 34, true)
+				sparks(float(o["x"]), float(o["y"]), 0x9fe8ff, 12, 24.0)
+				Sfx.play("react")
+				var calmed := 0
+				for tk in ["tide_1", "tide_2", "tide_3"]:
+					if fl.get(tk, false):
+						calmed += 1
+				toast("The tide pool settles. (%d/3)" % calmed)
+				if menu != null:
+					menu.say("Restless Tide Pool", ["You calm the restless water with a thread of Water.", "Pools calmed: %d/3." % calmed])
+			else:
+				toast("The pool spits at your element. Water would calm it.")
+				Sfx.play("deny")
+		"mem_1":
+			if fl.get("mem_1", false):
+				if menu != null:
+					menu.say("Wave Stone", ["The wave stone hums with the old water."])
+				return
+			if player != null and player.el == "water":
+				fl["mem_1"] = true
+				State.commit()
+				ring_fx(float(o["x"]), float(o["y"]), 0x9fe8ff, 34, true)
+				Sfx.play("react")
+				toast("The wave stone wakes.")
+				if menu != null:
+					menu.say("Wave Stone", ["Water remembers water. The stone wakes and the old pattern holds."])
+			else:
+				toast("The wave stone remembers water. Touch it with Water.")
+				Sfx.play("deny")
+		"mem_2":
+			if fl.get("mem_2", false):
+				if menu != null:
+					menu.say("Root Stone", ["The root stone is awake and steady."])
+				return
+			if player != null and player.el == "earth":
+				fl["mem_2"] = true
+				State.commit()
+				sparks(float(o["x"]), float(o["y"]), 0x9fe8a0, 14, 26.0)
+				Sfx.play("react")
+				toast("The root stone wakes.")
+				if menu != null:
+					menu.say("Root Stone", ["Earth remembers earth. The stone wakes and the old pattern holds."])
+			else:
+				toast("The root stone remembers earth. Touch it with Earth.")
+				Sfx.play("deny")
+		"mem_3":
+			if fl.get("mem_3", false):
+				if menu != null:
+					menu.say("Gale Stone", ["The gale stone breathes with the old wind."])
+				return
+			if player != null and player.el == "wind":
+				fl["mem_3"] = true
+				State.commit()
+				ring_fx(float(o["x"]), float(o["y"]), 0xeafff5, 30, false)
+				Sfx.play("react")
+				toast("The gale stone wakes.")
+				if menu != null:
+					menu.say("Gale Stone", ["Wind remembers wind. The stone wakes and the old pattern holds."])
+			else:
+				toast("The gale stone remembers wind. Touch it with Wind.")
+				Sfx.play("deny")
+		"basin_water":
+			if fl.get("basin_water", false):
+				if menu != null:
+					menu.say("Wave Basin", ["The wave basin is full."])
+				return
+			if player != null and player.el == "water":
+				fl["basin_water"] = true
+				State.commit()
+				ring_fx(float(o["x"]), float(o["y"]), 0x9fe8ff, 40, true)
+				Sfx.play("react")
+				toast("The wave basin drinks the water.")
+				if fl.get("basin_water", false) and fl.get("basin_earth", false) and fl.get("basin_wind", false):
+					fl["sr_upper_open"] = true
+					State.commit()
+					popup(float(o["x"]), float(o["y"]) - 48.0, "HALL DRAINED", "#9fe8ff", 15)
+					toast("All three basins are full. The sanctum tide gate opens.")
+					flash(Color(0.5, 0.85, 1.0), 0.2)
+					Sfx.play("surge")
+			else:
+				toast("The wave basin drinks only water. Touch it with Water.")
+				Sfx.play("deny")
+		"basin_earth":
+			if fl.get("basin_earth", false):
+				if menu != null:
+					menu.say("Root Basin", ["The root basin is full."])
+				return
+			if player != null and player.el == "earth":
+				fl["basin_earth"] = true
+				State.commit()
+				sparks(float(o["x"]), float(o["y"]), 0x9fe8a0, 16, 30.0)
+				Sfx.play("react")
+				toast("The root basin drinks the earth.")
+				if fl.get("basin_water", false) and fl.get("basin_earth", false) and fl.get("basin_wind", false):
+					fl["sr_upper_open"] = true
+					State.commit()
+					popup(float(o["x"]), float(o["y"]) - 48.0, "HALL DRAINED", "#9fe8ff", 15)
+					toast("All three basins are full. The sanctum tide gate opens.")
+					flash(Color(0.5, 0.85, 1.0), 0.2)
+					Sfx.play("surge")
+			else:
+				toast("The root basin drinks only earth. Touch it with Earth.")
+				Sfx.play("deny")
+		"basin_wind":
+			if fl.get("basin_wind", false):
+				if menu != null:
+					menu.say("Mist Basin", ["The mist basin is full."])
+				return
+			if player != null and player.el == "wind":
+				fl["basin_wind"] = true
+				State.commit()
+				ring_fx(float(o["x"]), float(o["y"]), 0xeafff5, 34, false)
+				Sfx.play("react")
+				toast("The mist basin drinks the wind.")
+				if fl.get("basin_water", false) and fl.get("basin_earth", false) and fl.get("basin_wind", false):
+					fl["sr_upper_open"] = true
+					State.commit()
+					popup(float(o["x"]), float(o["y"]) - 48.0, "HALL DRAINED", "#9fe8ff", 15)
+					toast("All three basins are full. The sanctum tide gate opens.")
+					flash(Color(0.5, 0.85, 1.0), 0.2)
+					Sfx.play("surge")
+			else:
+				toast("The mist basin drinks only wind. Touch it with Wind.")
+				Sfx.play("deny")
+		"rune_water":
+			if fl.get("rune_water", false):
+				if menu != null: menu.say("Wave Rune", ["The wave rune is already awake."])
+				return
+			if player != null and player.el == "water":
+				fl["rune_water"] = true
+				State.commit()
+				ring_fx(float(o["x"]), float(o["y"]), 0x9fe8ff, 30, true)
+				Sfx.play("react")
+				toast("The wave rune wakes.")
+				if fl.get("rune_water", false) and fl.get("rune_earth", false) and fl.get("rune_wind", false):
+					fl["sr_deep_open"] = true
+					State.commit()
+					popup(float(o["x"]), float(o["y"]) - 46.0, "CURRENTS WOKEN", "#bfeaff", 15)
+					toast("The three rightful currents wake. The core stair opens.")
+					flash(Color(0.5, 0.8, 1.0), 0.2)
+					Sfx.play("surge")
+			else:
+				toast("The wave rune remembers water. Touch it with Water.")
+				Sfx.play("deny")
+		"rune_earth":
+			if fl.get("rune_earth", false):
+				if menu != null: menu.say("Root Rune", ["The root rune is already awake."])
+				return
+			if player != null and player.el == "earth":
+				fl["rune_earth"] = true
+				State.commit()
+				sparks(float(o["x"]), float(o["y"]), 0x9fe8a0, 14, 26.0)
+				Sfx.play("react")
+				toast("The root rune wakes.")
+				if fl.get("rune_water", false) and fl.get("rune_earth", false) and fl.get("rune_wind", false):
+					fl["sr_deep_open"] = true
+					State.commit()
+					popup(float(o["x"]), float(o["y"]) - 46.0, "CURRENTS WOKEN", "#bfeaff", 15)
+					toast("The three rightful currents wake. The core stair opens.")
+					flash(Color(0.5, 0.8, 1.0), 0.2)
+					Sfx.play("surge")
+			else:
+				toast("The root rune remembers earth. Touch it with Earth.")
+				Sfx.play("deny")
+		"rune_wind":
+			if fl.get("rune_wind", false):
+				if menu != null: menu.say("Gale Rune", ["The gale rune is already awake."])
+				return
+			if player != null and player.el == "wind":
+				fl["rune_wind"] = true
+				State.commit()
+				ring_fx(float(o["x"]), float(o["y"]), 0xeafff5, 30, false)
+				Sfx.play("react")
+				toast("The gale rune wakes.")
+				if fl.get("rune_water", false) and fl.get("rune_earth", false) and fl.get("rune_wind", false):
+					fl["sr_deep_open"] = true
+					State.commit()
+					popup(float(o["x"]), float(o["y"]) - 46.0, "CURRENTS WOKEN", "#bfeaff", 15)
+					toast("The three rightful currents wake. The core stair opens.")
+					flash(Color(0.5, 0.8, 1.0), 0.2)
+					Sfx.play("surge")
+			else:
+				toast("The gale rune remembers wind. Touch it with Wind.")
+				Sfx.play("deny")
+		"rune_fire":
+			if fl.get("rune_fire", false):
+				if menu != null: menu.say("Ember Rune", ["The ember rune burns and the hall groans."])
+				return
+			if player != null and player.el == "fire":
+				fl["rune_fire"] = true
+				State.commit()
+				sparks(float(o["x"]), float(o["y"]), 0xffb45a, 16, 30.0)
+				Sfx.play("react")
+				toast("The ember rune burns. The hall turns over.")
+			else:
+				toast("The ember rune waits for fire.")
+				Sfx.play("deny")
+		"crack":
+			if fl.get("sr_hidden_open", false):
+				if menu != null:
+					menu.say("Cracked Sea-Wall", ["The sea-wall is broken. The Hidden Quarter lies beyond."])
+				return
+			if player != null and player.el == "earth":
+				fl["crack"] = true
+				fl["sr_hidden_open"] = true
+				State.commit()
+				sparks(float(o["x"]), float(o["y"]), 0x9fe8a0, 18, 32.0)
+				ring_fx(float(o["x"]), float(o["y"]), 0x9fe8a0, 36, true)
+				popup(float(o["x"]), float(o["y"]) - 46.0, "SEA-WALL CRACKED", "#9fe8ff", 15)
+				toast("The cracked sea-wall gives. The Hidden Quarter opens.")
+				flash(Color(0.5, 0.85, 1.0), 0.2)
+				Sfx.play("surge")
+				if menu != null:
+					menu.say("Cracked Sea-Wall", ["Earth splits the old sea-wall. A narrow stair spirals down into the Hidden Quarter."])
+			else:
+				toast("The sea-wall is cracked but stubborn. Earth would break it.")
+				Sfx.play("deny")
+		"harbor_clue":
+			if not fl.get("harbor_clue", false):
+				fl["harbor_clue"] = true
+				fl["sr_clue_harbor"] = true
+				State.commit()
+			if State.data.get("quests", {}).get("sr_market", {}).get("s", "") == "active" and not fl.get("sr_wg_harbor", false):
+				fl["sr_wg_harbor"] = true
+				State.data["items"]["waterglass"] = int(State.data["items"].get("waterglass", 0)) + 1
+				State.commit()
+				toast("You pry a shard of waterglass from the old stone. (+1 waterglass)")
+			if menu != null:
+				menu.say("Harbor Ledger", ["The ledger lists every ship that left Nerathis the night the Tidewarden vanished. One entry is missing, and the tide mark beside it is wrong.", "Clue found. Captain Orla will want to hear this."])
+		"library_table":
+			if not fl.get("library_table", false):
+				fl["library_table"] = true
+				fl["sr_clue_thal"] = true
+				State.commit()
+			if State.data.get("quests", {}).get("sr_market", {}).get("s", "") == "active" and not fl.get("sr_wg_library", false):
+				fl["sr_wg_library"] = true
+				State.data["items"]["waterglass"] = int(State.data["items"].get("waterglass", 0)) + 1
+				State.commit()
+				toast("A shard of waterglass glints between the pages. (+1 waterglass)")
+			if menu != null:
+				menu.say("Tide Chronicle", ["The chronicle of old Nerathis lies open on the table. The scribes wrote of three wells and a crown that never came back from the deep.", "Archivist Thal nods: read it well, Wellkeeper."])
+		"market_shop":
+			if not fl.get("market_shop", false):
+				fl["market_shop"] = true
+				fl["sr_clue_mira"] = true
+				State.commit()
+			if State.data.get("quests", {}).get("sr_market", {}).get("s", "") == "active" and not fl.get("sr_wg_market", false):
+				fl["sr_wg_market"] = true
+				State.data["items"]["waterglass"] = int(State.data["items"].get("waterglass", 0)) + 1
+				State.commit()
+				toast("Mira presses a shard of waterglass into your hand. (+1 waterglass)")
+			if menu != null:
+				menu.say("Mira's Market Stall", ["Mira's stall smells of salt and lamp oil. She remembers the Tidewarden's last walk to the fountain, pale as a pearl.", "Clue found. Tell Captain Orla what you learned."])
+		"council_oath":
+			if menu != null:
+				menu.say("Council Oath", ["The Council of Nerathis swears to keep the market fair, the harbor open and the old stair quiet.", "Chancellor Vessa watches you read it and says nothing."])
+		"nerathis_library":
+			if menu != null:
+				menu.say("Library of Tides", ["Shelves of salt-stained books and pressed sea-flowers. Archivist Thal keeps the chronicle open for any who ask."])
+		"smith_forge":
+			if Data.quest_done("sr_smith"):
+				if menu != null: menu.say("Brannoch's Forge", ["The forge is warm and the guard's armor is shod. Bring me work, or bring me news."])
+				return
+			if menu != null:
+				menu.say("Brannoch's Forge", ["The forge breathes again thanks to the new tide-vent, but the old sea-iron stock is gone.", "Three pieces: one in Oldwater, two in the Drowned Sanctum. Do not touch sea-iron barehanded."])
+		"inn_nera":
+			if int(State.data["gold"]) < 5:
+				toast("The innkeeper laughs kindly: \"Five gold, or a good story.\"")
+				Sfx.play("deny")
+			else:
+				State.data["gold"] = int(State.data["gold"]) - 5
+				State.data["sa"] = area_id
+				State.data["sx"] = 1208.0
+				State.data["sy"] = 630.0
+				player.hp = float(player.max_hp)
+				player.energy = float(Data.cfg.get("energyMax", 100))
+				State.commit()
+				ring_fx(1208.0, 600.0, 0xffc46a, 46, true)
+				sparks(1208.0, 600.0, 0xffc46a, 16, 36.0)
+				toast("You rest at the Drowned Lamp. Fully healed. Progress saved.")
+				Sfx.play("react")
+		"pearl_shop":
+			if menu != null:
+				menu.say("Pearlhaven Wares", ["Pearls, salt-cured fish and a few fair bargains. Pearlhaven runs on trust and good scales."])
+		"pearl_auction":
+			if State.data.get("quests", {}).get("sr_pearls", {}).get("s", "") == "active" and not fl.get("sr_pearl_auction", false):
+				fl["sr_pearl_auction"] = true
+				State.data["items"]["tidepearl"] = int(State.data["items"].get("tidepearl", 0)) + 1
+				State.commit()
+				toast("A black pearl rolls out of the sealed lot. (+1 tide pearl)")
+			if menu != null:
+				menu.say("Sealed Pearl Lot", ["The lot holds a single black pearl that throws no light at all. Broker Jessa will pay well for it."])
+		"hq_shop":
+			if not fl.get("hq_shop", false):
+				fl["hq_shop"] = true
+				fl["sr_smuggle_1"] = true
+				State.commit()
+			if menu != null:
+				menu.say("Hidden Quarter Stall", ["The quarter shares what it keeps. No prices, no ledgers, no questions."])
+		"hq_lantern":
+			if not fl.get("hq_lantern", false):
+				fl["hq_lantern"] = true
+				fl["sr_smuggle_2"] = true
+				State.commit()
+			if menu != null:
+				menu.say("Tide-Lantern", ["The lantern burns with a slow blue light. It shows the old stairs under the harbor wall."])
 		_:
 			pass
 
