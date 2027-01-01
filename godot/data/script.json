@@ -615,5 +615,157 @@
   "after": [
    "Did you find the caches? Rook pays for caches. I told him about the quarter for free."
   ]
+ },
+ "king_aerandor": {
+  "q": "vk_main",
+  "who": "King Aerandor",
+  "ask": "Will you help the World Tree?",
+  "offer": [
+   "The World Tree has fallen silent. Its roots drink, but no song rises.",
+   "I fear the corruption in the Emerald Citadel. Go, and find what ails the heart of the kingdom."
+  ],
+  "active": [
+   "The World Tree waits. The Emerald Citadel holds the answer."
+  ],
+  "done": [
+   "You have faced the Verdant Warden. The roots stir again.",
+   "Take this crown, and the thanks of Aeloria."
+  ],
+  "after": [
+   "Aeloria endures. The World Tree sings once more."
+  ]
+ },
+ "lord_vaelthor": {
+  "q": "vk_politics",
+  "who": "Lord Vaelthor",
+  "ask": "Will you help seal the passages?",
+  "offer": [
+   "The council is divided. I say seal the root passages before corruption spreads.",
+   "Speak to the people, then decide. Aeloria must be safe."
+  ],
+  "active": [
+   "The passages remain open. The council waits for your word."
+  ],
+  "done": [
+   "The passages are sealed. The council stands united.",
+   "Aeloria is safer now."
+  ],
+  "after": [
+   "The kingdom's roots are guarded. Thank you."
+  ]
+ },
+ "elyndra": {
+  "q": "vk_citadel",
+  "who": "Elyndra",
+  "ask": "Will you enter the Emerald Citadel?",
+  "offer": [
+   "The inscriptions point to the Emerald Citadel. The Verdant Warden guards the heart.",
+   "Take care. The roots there are old and angry."
+  ],
+  "active": [
+   "The Citadel awaits. The Warden will not yield easily."
+  ],
+  "done": [
+   "The Warden is quelled. The heart beats again.",
+   "The World Tree remembers your name."
+  ],
+  "after": [
+   "The Citadel is quiet. The kingdom breathes."
+  ]
+ },
+ "greenwood_captain": {
+  "q": "vk_catacombs",
+  "who": "Greenwood Captain",
+  "ask": "Will you clear the catacombs?",
+  "offer": [
+   "The Rootbound Catacombs crawl with corruption. Our scouts do not return.",
+   "Clear the roots and the Hollow Treant within."
+  ],
+  "active": [
+   "The catacombs are still dangerous. Press on."
+  ],
+  "done": [
+   "The catacombs are clear. The roots settle.",
+   "The Greenwood Guard thanks you."
+  ],
+  "after": [
+   "The paths beneath Aeloria are safe again."
+  ]
+ },
+ "thorn_leader": {
+  "q": "vk_thorn",
+  "who": "Thorn Leader",
+  "ask": "Will you hunt the corrupted creatures?",
+  "offer": [
+   "Strange tracks in the wood. Corrupted creatures stalk our hunters.",
+   "Thin their numbers and bring peace to Thornhollow."
+  ],
+  "active": [
+   "The hunt is not done. The forest still stirs."
+  ],
+  "done": [
+   "The creatures are driven back. Thornhollow breathes.",
+   "Take this reward."
+  ],
+  "after": [
+   "The woods are quiet. For now."
+  ]
+ },
+ "moss_scholar": {
+  "q": "vk_moss",
+  "who": "Moss Scholar",
+  "ask": "Will you recover the old knowledge?",
+  "offer": [
+   "The lake remembers. Ancient inscriptions lie beneath the water.",
+   "Bring back what you find, and Mossreach will remember."
+  ],
+  "active": [
+   "The inscriptions wait. The lake is patient."
+  ],
+  "done": [
+   "The knowledge is recovered. Mossreach grows wiser.",
+   "Thank you, traveller."
+  ],
+  "after": [
+   "The lake keeps its secrets no longer."
+  ]
+ },
+ "briar_commander": {
+  "q": "vk_briar",
+  "who": "Briar Commander",
+  "ask": "Will you defend Briarwatch?",
+  "offer": [
+   "Briarwatch guards the border. Strange forces test our walls.",
+   "Hold the line, and the border holds."
+  ],
+  "active": [
+   "The border is still tested. Stand firm."
+  ],
+  "done": [
+   "Briarwatch stands. The border is secure.",
+   "You have our gratitude."
+  ],
+  "after": [
+   "Briarwatch endures."
+  ]
+ },
+ "grove_keeper": {
+  "q": "vk_grove",
+  "who": "Grove Keeper",
+  "ask": "Will you explore the Forgotten Grove?",
+  "offer": [
+   "The grove is old. Its inscriptions speak of the World Tree's first song.",
+   "Read them, and the grove will answer."
+  ],
+  "active": [
+   "The grove waits. The inscriptions are not yet read."
+  ],
+  "done": [
+   "The inscriptions are read. The grove stirs.",
+   "The World Tree remembers."
+  ],
+  "after": [
+   "The grove is quiet. The roots run deep."
+  ]
  }
 }

@@ -14,6 +14,7 @@ const EVENT_DEFS := ["guardian_gloomroot_cleansed", "guardian_ashenwarden_quelle
 	"miniboss_slagwarden_vanquished", "miniboss_cinder_alpha_vanquished", "emberheart_siphon_broken",
 	"miniboss_coral_warden_vanquished", "miniboss_abyssal_gatekeeper_vanquished", "guardian_tideking_quelled",
 	"miniboss_hollow_treant_vanquished", "miniboss_emerald_sentinel_vanquished", "guardian_verdant_warden_quelled",
+	"world_tree_awakened",
 	"quest_done_watchfire", "quest_done_fireheart", "quest_done_siphon", "quest_done_miners"]
 const QUEST_CHOICE := {"flicker": "quest_flicker", "glow": "quest_glow", "secret": "quest_secret", "trial": "quest_trial", "pearls": "quest_pearls", "embers": "quest_embers",
 	"promises": "quest_promises", "nooks": "quest_nooks", "garden": "quest_garden",
@@ -201,6 +202,8 @@ func sync() -> void:
 		_record_silent(tl, "miniboss_emerald_sentinel_vanquished")
 	if fl.get("verdant_warden_down", false):
 		_record_silent(tl, "guardian_verdant_warden_quelled")
+	if fl.get("world_tree_awakened", false):
+		_record_silent(tl, "world_tree_awakened")
 	var end_flag := str(fl.get("ending", ""))
 	if end_flag != "" and Data.endings.has(end_flag):
 		_record_silent(tl, "ending_" + str(Data.endings[end_flag]["well"]))

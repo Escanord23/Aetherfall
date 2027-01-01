@@ -13,7 +13,7 @@ extends Node
 ## Runs the real game (Main.tscn) headless:
 ##   godot --headless --path godot res://tests/Stage45Tests.tscn
 
-const SCRIPT_MD5 := "4a2394e412d948d295152d374f6c41c4"
+const SCRIPT_MD5 := "837e18fb8007fae2ac27f111af6b7982"
 const AREAS_MD5 := "2957135dbb9f22eb569981ff6c3d1e66"
 const ENEMIES_MD5 := "47f5a5f92bb8d04fb374b9bac21609f7"
 const SIZES := [Vector2i(1280, 720), Vector2i(2400, 1080), Vector2i(1024, 768), Vector2i(720, 1280), Vector2i(360, 640)]

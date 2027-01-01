@@ -5868,6 +5868,18 @@
       700
      ],
      "label": "Forgotten Grove"
+    },
+    {
+     "x": 50,
+     "y": 700,
+     "w": 100,
+     "h": 22,
+     "to": "village",
+     "sp": [
+      400,
+      100
+     ],
+     "label": "Lumen Hollow"
     }
    ],
    "signs": [
@@ -5879,6 +5891,17 @@
      "lines": [
       "AELORIA - capital of the Verdant Kingdom.",
       "The World Tree stands at the heart of the city."
+     ]
+    },
+    {
+     "x": 600,
+     "y": 180,
+     "tex": "board",
+     "label": "World Tree",
+     "lines": [
+      "THE WORLD TREE - heart of the Verdant Kingdom.",
+      "Its roots bind the land. Its silence is the kingdom's sorrow.",
+      "When the Verdant Warden falls, the song returns."
      ]
     }
    ],

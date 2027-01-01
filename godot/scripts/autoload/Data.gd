@@ -356,6 +356,14 @@ func _init_stage_data() -> void:
 	"quest_sr_water": {"cat": "quest", "label": "Answer to Maelin's tide pool request", "options": ["accepted", "deferred"]},
 	"quest_sr_sanctum": {"cat": "quest", "label": "Answer to Maelin's sanctum request", "options": ["accepted", "deferred"]},
 	"quest_sr_oldways": {"cat": "quest", "label": "Answer to Ysra's memory stone request", "options": ["accepted", "deferred"]},
+	"quest_vk_main": {"cat": "quest", "label": "Answer to the King's World Tree request", "options": ["accepted", "deferred"]},
+	"quest_vk_politics": {"cat": "quest", "label": "Answer to Vaelthor's passage request", "options": ["accepted", "deferred"]},
+	"quest_vk_grove": {"cat": "quest", "label": "Answer to the Grove Keeper's inscription request", "options": ["accepted", "deferred"]},
+	"quest_vk_catacombs": {"cat": "quest", "label": "Answer to the Captain's catacombs request", "options": ["accepted", "deferred"]},
+	"quest_vk_thorn": {"cat": "quest", "label": "Answer to the Thorn Leader's hunt request", "options": ["accepted", "deferred"]},
+	"quest_vk_moss": {"cat": "quest", "label": "Answer to the Scholar's knowledge request", "options": ["accepted", "deferred"]},
+	"quest_vk_briar": {"cat": "quest", "label": "Answer to the Commander's defense request", "options": ["accepted", "deferred"]},
+	"quest_vk_citadel": {"cat": "quest", "label": "Answer to Elyndra's citadel request", "options": ["accepted", "deferred"]},
 		"maren_trust": {"cat": "story", "label": "Answer to Maren's old promise", "area": "village", "options": ["forgive", "together", "harsh"]},
 	}
 	affinity_rules = {
@@ -373,7 +381,11 @@ func _init_stage_data() -> void:
 	"quest_sr_smith": {"accepted": "ending_water"}, "quest_sr_lost": {"accepted": "ending_water"},
 	"quest_sr_salt": {"accepted": "ending_earth"}, "quest_sr_pearls": {"accepted": "ending_water"},
 	"quest_sr_smuggle": {"accepted": "ending_water"}, "quest_sr_water": {"accepted": "ending_water"},
-	"quest_sr_sanctum": {"accepted": "ending_water"}, "quest_sr_oldways": {"accepted": "ending_water"},
+	"quest_sr_sanctum": {"accepted": "ending_water"}, 	"quest_sr_oldways": {"accepted": "ending_water"},
+	"quest_vk_main": {"accepted": "ending_earth"}, "quest_vk_politics": {"accepted": "ending_earth"},
+	"quest_vk_grove": {"accepted": "ending_earth"}, "quest_vk_catacombs": {"accepted": "ending_earth"},
+	"quest_vk_thorn": {"accepted": "ending_earth"}, "quest_vk_moss": {"accepted": "ending_earth"},
+	"quest_vk_briar": {"accepted": "ending_earth"}, "quest_vk_citadel": {"accepted": "ending_earth"},
 		"maren_trust": {"forgive": "ending_earth", "together": "ending_water", "harsh": "ending_fire"},
 	}
 	seals = {
@@ -830,6 +842,22 @@ func quest_goal(id: String) -> Dictionary:
 				if bool(fl.get(key, false)):
 					stone_n += 1
 			return {"text": "Memory stones woken %d/3" % min(3, stone_n), "ok": stone_n >= 3}
+		"vk_main":
+			return {"text": "Face the Verdant Warden", "ok": bool(fl.get("verdant_warden_down", false))}
+		"vk_politics":
+			return {"text": "Resolve the council dispute", "ok": bool(fl.get("council_resolved", false))}
+		"vk_grove":
+			return {"text": "Read the Forgotten Grove inscriptions", "ok": bool(fl.get("grove_inscriptions", false))}
+		"vk_catacombs":
+			return {"text": "Clear the Rootbound Catacombs", "ok": bool(fl.get("catacombs_cleared", false))}
+		"vk_thorn":
+			return {"text": "Hunt the corrupted creatures", "ok": bool(fl.get("thorn_hunt_done", false))}
+		"vk_moss":
+			return {"text": "Recover ancient knowledge", "ok": bool(fl.get("moss_knowledge", false))}
+		"vk_briar":
+			return {"text": "Defend Briarwatch's borders", "ok": bool(fl.get("briar_defended", false))}
+		"vk_citadel":
+			return {"text": "Face the Verdant Warden", "ok": bool(fl.get("verdant_warden_down", false))}
 	return {"text": "", "ok": false}
 
 func quest_done(id: String) -> bool:

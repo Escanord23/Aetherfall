@@ -95,6 +95,18 @@
    "count": 168,
    "source": "reference",
    "atlas": "barkmail/warden_helm"
+  },
+  "verdant_crown": {
+   "fw": 33,
+   "fh": 50,
+   "ox": 48,
+   "oy": 7,
+   "cols": 14,
+   "rows": 12,
+   "pad": 2,
+   "count": 168,
+   "source": "custom",
+   "atlas": "common/verdant_crown"
   }
  },
  "common": {
@@ -315,6 +327,18 @@
    "count": 168,
    "source": "reference",
    "atlas": "leather/warden_helm"
+  },
+  "verdant_crown": {
+   "fw": 33,
+   "fh": 50,
+   "ox": 48,
+   "oy": 7,
+   "cols": 14,
+   "rows": 12,
+   "pad": 2,
+   "count": 168,
+   "source": "custom",
+   "atlas": "common/verdant_crown"
   }
  },
  "tidal_mail": {
@@ -413,6 +437,18 @@
    "count": 168,
    "source": "reference",
    "atlas": "tidal_mail/warden_helm"
+  },
+  "verdant_crown": {
+   "fw": 33,
+   "fh": 50,
+   "ox": 48,
+   "oy": 7,
+   "cols": 14,
+   "rows": 12,
+   "pad": 2,
+   "count": 168,
+   "source": "custom",
+   "atlas": "common/verdant_crown"
   }
  },
  "tunic": {
@@ -511,6 +547,18 @@
    "count": 168,
    "source": "reference",
    "atlas": "tunic/warden_helm"
+  },
+  "verdant_crown": {
+   "fw": 33,
+   "fh": 50,
+   "ox": 48,
+   "oy": 7,
+   "cols": 14,
+   "rows": 12,
+   "pad": 2,
+   "count": 168,
+   "source": "custom",
+   "atlas": "common/verdant_crown"
   }
  }
 }

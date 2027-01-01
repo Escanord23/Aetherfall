@@ -2307,6 +2307,9 @@ func boss_down(kind: String) -> void:
 		if State.data["flags"].get("hollow_treant_down", false):
 			return
 		State.data["flags"]["hollow_treant_down"] = true
+		State.data["flags"]["grove_inscriptions"] = true
+		State.data["flags"]["catacombs_cleared"] = true
+		State.data["flags"]["thorn_hunt_done"] = true
 		State.add_gold(60)
 		State.commit()
 		schedule(900.0, func():
@@ -2325,6 +2328,9 @@ func boss_down(kind: String) -> void:
 		if State.data["flags"].get("emerald_sentinel_down", false):
 			return
 		State.data["flags"]["emerald_sentinel_down"] = true
+		State.data["flags"]["moss_knowledge"] = true
+		State.data["flags"]["briar_defended"] = true
+		State.data["flags"]["council_resolved"] = true
 		State.add_gold(70)
 		State.commit()
 		schedule(900.0, func():
@@ -2343,6 +2349,7 @@ func boss_down(kind: String) -> void:
 		if State.data["flags"].get("verdant_warden_down", false):
 			return
 		State.data["flags"]["verdant_warden_down"] = true
+		State.data["flags"]["world_tree_awakened"] = true
 		State.give_item("verdant_crown")
 		State.add_gold(200)
 		State.commit()
