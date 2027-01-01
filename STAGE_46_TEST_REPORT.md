@@ -51,6 +51,6 @@ Save: `Timeline.sync` derives the three new events; puzzle flags, mini-boss flag
 ## Not checked
 
 - No physical Android device and no emulator: no touch input, no real frame pacing, no save-file I/O on device.
-- No visual review: no screenshots of the new areas, the mini-boss frames, the forge, the gate seals or the NPC portraits were taken or inspected. Visual quality and readability of the clue signs on a small screen are unverified.
+- Visual review is limited to eleven Web-browser captures in `screenshots/stage46/` (see the implementation report, section 7); they were inspected and show the five areas, the wrong-order reset, both mini-bosses, the phase-2 Warden with the siphon, the world map, Orrin's dialogue and the Miners' Board clue. Small-screen readability on a phone, all animation frames and the new NPC portraits at other sizes were not reviewed on a device.
 - Balance was not play-tested by hand; HP, damage and reward values are design values only.
 - No external reference exists for the four new areas; only `caves` is compared against the reference by `world_audit.py`.

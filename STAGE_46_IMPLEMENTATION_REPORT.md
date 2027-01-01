@@ -63,3 +63,9 @@ All clues are in-world text; nothing needs guessing, and no wrong answer hurts A
 - Everything was verified headless: logic, data, collision, flood-fill walkability, live door triggers, scripted mini-boss/boss states, save round trip, and text audits. No real device or emulator was used, no touch input was tried, and no frame was viewed by eye. The new areas, bosses and UI wording should be judged on a device before this stage is treated as finished.
 - Balance numbers (HP, damage, rewards) are set by design and checked by tests; they were not tuned by live play.
 - The `caves` reference comparison passes, but the four new areas have no external reference: they follow the game's own conventions.
+
+## 7. Screenshots (added after the test run)
+
+`screenshots/stage46/` holds eleven real captures of the running game: `01_cinder_caverns_orrin`, `02_ember_forge_hub`, `03_emberfall_mine_entry`, `04_mine_pylon_wrong_order_reset`, `05_slag_vault_sockets`, `06_slagwarden_fight`, `07_cinder_alpha_fight`, `08_ashen_warden_siphon_phase2`, `09_world_map`, `10_orrin_dialogue`, `11_forge_sign`.
+
+How they were made: a small capture harness (`godot/vis46/Vis46Capture.gd/.tscn`, not part of the game; the main scene is still `res://scenes/Main.tscn`) drives the real `Main.tscn` through those eleven situations. The project was exported to Web with that scene as the temporary entry, served locally, and a headless Chromium browser took one 1280x720 picture per situation. For the three boss shots the touch buttons were hidden so the boss and the siphon are visible; the HUD stays. No game logic or data was changed for the captures. These are desktop-browser renders, not Android device captures.
