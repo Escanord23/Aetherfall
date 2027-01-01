@@ -77,8 +77,18 @@ const QUEST_META := {
 	"fireheart": {"n": "The Fireheart", "t": "Main", "d": "The Ashen Warden's heart feeds an Order siphon. Quench the Warden, break the siphon and take back the Emberheart.", "rew": {"gold": 120, "item": "tonic", "cnt": 1}},
 	"siphon": {"n": "Silence the Siphons", "t": "Side", "d": "Foreman Dalk wants the three Order siphon stones drowned with Water: in the caverns, the mine and the Overlook.", "rew": {"gold": 80, "item": "potion", "cnt": 2, "eq": "emberglass_charm"}},
 	"miners": {"n": "The Miners' Tokens", "t": "Side", "d": "Rilla's crew dropped three warded tokens: two in Emberfall Mine and one in the Slag Vault.", "rew": {"gold": 90, "item": "tonic", "cnt": 1, "eq": "miners_lantern"}},
+	"sr_hunt": {"n": "The Vanished Tidewarden", "t": "Main", "d": "Captain Orla wants three clues to Lady Mirelle's vanishing: Mira's market tale, Archivist Thal's chronicle and the harbor ledger.", "rew": {"gold": 80, "item": "potion", "cnt": 1}},
+	"sr_market": {"n": "Tidewater Glass", "t": "Side", "d": "Mira Vell needs three shards of waterglass from old stone.", "rew": {"gold": 60, "item": "potion", "cnt": 2}},
+	"sr_smith": {"n": "Sea-Iron for the Forge", "t": "Side", "d": "Brannoch needs three pieces of sea-iron: one in Oldwater, two in the Drowned Sanctum.", "rew": {"gold": 60, "item": "tonic", "cnt": 1}},
+	"sr_lost": {"n": "Pell's Lost Things", "t": "Exploration", "d": "Little Pell lost a shell token, a ribbon and a lucky spoon around Nerathis.", "rew": {"gold": 40, "item": "potion", "cnt": 1}},
+	"sr_salt": {"n": "Drain the Salt Fields", "t": "Side", "d": "Farmer Odo's three flooded fields need Earth to drain the salt crust.", "rew": {"gold": 60, "item": "potion", "cnt": 1}},
+	"sr_pearls": {"n": "Black Pearls", "t": "Side", "d": "Broker Jessa wants three black pearls from Pearlhaven and the Saltwind Shallows.", "rew": {"gold": 80, "item": "tonic", "cnt": 1, "eq": "pearl_brooch"}},
+	"sr_smuggle": {"n": "Stashed Caches", "t": "Exploration", "d": "Rook wants the locations of three stashed caches in the Hidden Quarter.", "rew": {"gold": 90, "item": "tonic", "cnt": 1}},
+	"sr_water": {"n": "Calm the Tide Pools", "t": "Side", "d": "Keeper Maelin wants three restless tide pools calmed with Water.", "rew": {"gold": 90, "item": "potion", "cnt": 1}},
+	"sr_sanctum": {"n": "The Drowned Sanctum", "t": "Main", "d": "Descend through the Drowned Sanctum, quiet the Coral Warden, pass the Gatekeeper and face the Drowned Sovereign.", "rew": {"gold": 150, "item": "tonic", "cnt": 1, "eq": "sovereign_crown"}},
+	"sr_oldways": {"n": "The Old Ways", "t": "Side", "d": "Weaver Ysra wants the three memory stones of Oldwater woken with Water, Earth and Wind.", "rew": {"gold": 50, "item": "potion", "cnt": 1}},
 }
-const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden", "waterheart", "tidewatch", "locket", "bells", "watchfire", "fireheart", "siphon", "miners"]
+const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden", "waterheart", "tidewatch", "locket", "bells", "watchfire", "fireheart", "siphon", "miners", "sr_hunt", "sr_market", "sr_smith", "sr_lost", "sr_salt", "sr_pearls", "sr_smuggle", "sr_water", "sr_sanctum", "sr_oldways"]
 # Stage 41/42: only the six original promise quests gate the secret ending.
 const PROMISE_QUESTS := ["flicker", "glow", "secret", "trial", "pearls", "embers"]
 
@@ -107,6 +117,21 @@ const LORE_BASE := {
 	"rilla": {"topic": "the deep", "lines": [
 		["My crew dug the Emberfall face for nine seasons. Then the rune seal woke, and the Slag Warden walked out of the vault road.", "The Slag Warden's plate is smith's work - old iron and hot temper. Water makes a crack in anything."],
 		["You cleared the vault road. The crew owes you their tokens and their lanterns both."]]},
+	"captain_orla": {"topic": "the Tidewarden", "lines": [["Lady Mirelle walked out of the palace three nights ago and did not come back.", "The tide has been wrong ever since. The Council calls it an accident; I call it a door left open."], ["Three clues pointed down. The tide pools are restless because something below them is awake."]]},
+	"mira_vell": {"topic": "the market", "lines": [["I sell what the sea leaves behind. Waterglass is the fairest of it.", "I saw the Tidewarden that night: the water rose to meet her hand, and then she was gone."], ["Ask me about the night the Tidewarden vanished. I remember every customer."]]},
+	"brannoch": {"topic": "sea-iron", "lines": [["The forge breathes again, thanks to the new tide-vent.", "Three pieces of sea-iron: one in Oldwater, two from the Drowned Sanctum."], ["Good iron, clean seams. The forge is warm and the guard will stand dry."]]},
+	"little_pell": {"topic": "lost things", "lines": [["I am not supposed to run on the docks, but I did, and I lost three things.", "One by the canal steps, one by the east houses, one inside the library."], ["You are the best! I will draw you a picture of the city someday."]]},
+	"farmer_odo": {"topic": "salt fields", "lines": [["Tidewatch soil grows the best salt-cabbage on the reach.", "When the sea stays in it, nothing grows at all."], ["Dry as an old slate. The furrows are drinking again."]]},
+	"netmender_sila": {"topic": "the fish", "lines": [["The fish swim deeper every night, toward the old stair under Oldwater.", "My nets come up light and cold."], ["If the sea is pulling them somewhere, it is pulling them home."]]},
+	"broker_jessa": {"topic": "pearls", "lines": [["I buy and sell pearls. Right now I need three black ones.", "You will know a black pearl when you see it. It throws no light at all."], ["No light at all, just as I said. These will fetch a fine price."]]},
+	"hunter_rook": {"topic": "the Hidden Quarter", "lines": [["I am a treasure hunter. Some things belong to people who do not wish to be found.", "There is a Hidden Quarter behind the cracked sea-wall of the Nerathis harbor."], ["Three caches, all found. So the quarter is real and still standing."]]},
+	"keeper_maelin": {"topic": "the old water", "lines": [["Oldwater remembers what Nerathis forgot.", "The pools have been turning all week, each one around a stone we laid."], ["The pools are still. You have the touch of an old keeper."]]},
+	"weaver_ysra": {"topic": "the old ways", "lines": [["The old faith was kept in the weaving: water, earth and wind.", "Three memory stones stand in Oldwater."], ["The threads are whole again. A pattern is only lost when no one remembers."]]},
+	"drummer_halden": {"topic": "the drum", "lines": [["Every full tide Oldwater beats the drum at the shore.", "The Tidewarden used to come down for it."], ["When the stones wake, we will beat a new rhythm."]]},
+	"elder_nyx": {"topic": "the Quarter", "lines": [["We are the Quarter, and we have been here since before the palace was built.", "We mend what the tide brings and keep what the city has forgotten."], ["The Quarter is yours to walk. Do not sell what you find here."]]},
+	"wren": {"topic": "the old stairs", "lines": [["Look at my goggles! Rook fixed them.", "They show the really old stairs under the harbor wall."], ["I am not scared of the dark. I just do not go in it after lunch."]]},
+	"archivist_thal": {"topic": "Nerathis", "lines": [["Nerathis was not always under the water.", "When the Water Well dimmed and the sea came in, the Council sank the temple."], ["Every king since wore the Tide Crown. The last was Sovereign Nerath."]]},
+	"chancellor_vessa": {"topic": "the Council", "lines": [["The Council of Nerathis governs a city of the living.", "The Tidewarden is our office, not our ruler."], ["Bring me proof before you bring me fear, Wellkeeper."]]},
 }
 
 const NPC_BASE := {
@@ -122,8 +147,23 @@ const NPC_BASE := {
 	"bram_tidewatch": {"sp": 16, "leash": 30, "bark": ["Tidewatch was a landing once. It will be again.", "Mind the crates - the sea gives and the sea takes.", "A fair wind and a dry hold to you."]},
 	"dockmaster_fen": {"sp": 14, "leash": 24, "bark": ["Ferry leaves on the low tide.", "Tides are wrong today.", "Saltmere is a long pull across open water."]},
 	"nia": {"sp": 26, "leash": 52, "bark": ["I can hold my breath longer than you!", "Pearls like to hide in the shallows.", "Race you to the tide line!"], "hyper": 1},
+	"captain_orla": {"sp": 12, "leash": 24, "bark": ["The quay is quiet without the Tidewarden's lantern.", "Keep your eyes on the water.", "Nerathis keeps its secrets close."]},
+	"mira_vell": {"sp": 14, "leash": 28, "bark": ["Fresh stock, fair prices.", "Waterglass wanted: see me.", "I remember every customer."]},
+	"brannoch": {"sp": 12, "leash": 24, "bark": ["The forge is warm. Bring me work.", "Sea-iron bites like a crab.", "Hammers down, heads up!"], "work": 1},
+	"little_pell": {"sp": 24, "leash": 48, "bark": ["I am not supposed to run on the docks.", "I lost three things!", "It is fish."], "hyper": 1},
+	"farmer_odo": {"sp": 12, "leash": 24, "bark": ["Salt air is good for cabbages.", "Salt water is not.", "Stubborn soil, stubborn farmer."]},
+	"netmender_sila": {"sp": 10, "leash": 20, "bark": ["Nets are dry and the fish are shy.", "The sea pulls them home.", "Talk to Bram for work."]},
+	"broker_jessa": {"sp": 12, "leash": 24, "bark": ["Fair trade for fair tides.", "Black pearls throw no light.", "Pearlhaven runs on trust."]},
+	"hunter_rook": {"sp": 16, "leash": 32, "bark": ["Treasure is patient. So am I.", "I know the cracks in the sea-wall.", "Bring me a rumour."]},
+	"keeper_maelin": {"sp": 10, "leash": 20, "bark": ["Oldwater remembers what Nerathis forgot.", "The stones remember.", "The sea forgets nothing."], "read": 1},
+	"weaver_ysra": {"sp": 10, "leash": 20, "bark": ["Water, earth and wind: three threads.", "The old faith was kept in weaving.", "A pattern is only lost when no one remembers."], "work": 1},
+	"drummer_halden": {"sp": 10, "leash": 20, "bark": ["Every full tide, the drum.", "The sea knows we are still here.", "Listen to the oldest song."]},
+	"elder_nyx": {"sp": 8, "leash": 16, "bark": ["We were here before the palace.", "The sea keeps our doors.", "What is found here is shared."]},
+	"wren": {"sp": 20, "leash": 40, "bark": ["Look at my goggles!", "The old stairs under the harbor wall.", "I am not scared of the dark."], "hyper": 1},
+	"archivist_thal": {"sp": 8, "leash": 16, "bark": ["The chronicle is open.", "Nerathis was not always under water.", "Read the tablets."], "read": 1},
+	"chancellor_vessa": {"sp": 8, "leash": 16, "bark": ["The Council keeps its patience.", "Bring answers, not fear.", "Nerathis is a city of the living."]},
 }
-const NPC_FOOT := {"maren": 34, "tobin": 34, "pip": 36, "hask": 37, "sera": 37, "ashe": 37, "bram_tidewatch": 37, "dockmaster_fen": 37, "nia": 36, "gatewatch_orrin": 38, "foreman_dalk": 37, "rilla": 36}
+const NPC_FOOT := {"maren": 34, "tobin": 34, "pip": 36, "hask": 37, "sera": 37, "ashe": 37, "bram_tidewatch": 37, "dockmaster_fen": 37, "nia": 36, "gatewatch_orrin": 38, "foreman_dalk": 37, "rilla": 36, "captain_orla": 37, "mira_vell": 37, "brannoch": 37, "little_pell": 36, "farmer_odo": 37, "netmender_sila": 37, "broker_jessa": 37, "hunter_rook": 37, "keeper_maelin": 37, "weaver_ysra": 37, "drummer_halden": 37, "elder_nyx": 37, "wren": 36, "archivist_thal": 37, "chancellor_vessa": 37}
 
 const PROLOGUE := ["Veyra was lit by four Aether Wells: Fire, Water, Earth and Wind. For a thousand years their glow kept Lumen Hollow warm. Tonight the lanterns flicker, and one by one go out.",
 	"You are Ayla, the last apprentice Wellkeeper, and the only one who can still call every element. Whatever is dimming the wells has noticed you.",
@@ -290,6 +330,16 @@ func _init_stage_data() -> void:
 		"quest_fireheart": {"cat": "quest", "label": "Answer to Ashe's Fireheart request", "options": ["accepted", "deferred"]},
 		"quest_siphon": {"cat": "quest", "label": "Answer to Dalk's siphon request", "options": ["accepted", "deferred"]},
 		"quest_miners": {"cat": "quest", "label": "Answer to Rilla's token request", "options": ["accepted", "deferred"]},
+	"quest_sr_hunt": {"cat": "quest", "label": "Answer to Orla's Tidewarden request", "options": ["accepted", "deferred"]},
+	"quest_sr_market": {"cat": "quest", "label": "Answer to Mira's waterglass request", "options": ["accepted", "deferred"]},
+	"quest_sr_smith": {"cat": "quest", "label": "Answer to Brannoch's sea-iron request", "options": ["accepted", "deferred"]},
+	"quest_sr_lost": {"cat": "quest", "label": "Answer to Pell's lost things", "options": ["accepted", "deferred"]},
+	"quest_sr_salt": {"cat": "quest", "label": "Answer to Odo's salt field request", "options": ["accepted", "deferred"]},
+	"quest_sr_pearls": {"cat": "quest", "label": "Answer to Jessa's pearl request", "options": ["accepted", "deferred"]},
+	"quest_sr_smuggle": {"cat": "quest", "label": "Answer to Rook's cache request", "options": ["accepted", "deferred"]},
+	"quest_sr_water": {"cat": "quest", "label": "Answer to Maelin's tide pool request", "options": ["accepted", "deferred"]},
+	"quest_sr_sanctum": {"cat": "quest", "label": "Answer to Maelin's sanctum request", "options": ["accepted", "deferred"]},
+	"quest_sr_oldways": {"cat": "quest", "label": "Answer to Ysra's memory stone request", "options": ["accepted", "deferred"]},
 		"maren_trust": {"cat": "story", "label": "Answer to Maren's old promise", "area": "village", "options": ["forgive", "together", "harsh"]},
 	}
 	affinity_rules = {
@@ -303,6 +353,11 @@ func _init_stage_data() -> void:
 		"quest_locket": {"accepted": "ending_water"}, "quest_bells": {"accepted": "ending_water"},
 		"quest_watchfire": {"accepted": "ending_fire"}, "quest_fireheart": {"accepted": "ending_fire"},
 		"quest_siphon": {"accepted": "ending_water"}, "quest_miners": {"accepted": "ending_earth"},
+	"quest_sr_hunt": {"accepted": "ending_water"}, "quest_sr_market": {"accepted": "ending_water"},
+	"quest_sr_smith": {"accepted": "ending_water"}, "quest_sr_lost": {"accepted": "ending_water"},
+	"quest_sr_salt": {"accepted": "ending_earth"}, "quest_sr_pearls": {"accepted": "ending_water"},
+	"quest_sr_smuggle": {"accepted": "ending_water"}, "quest_sr_water": {"accepted": "ending_water"},
+	"quest_sr_sanctum": {"accepted": "ending_water"}, "quest_sr_oldways": {"accepted": "ending_water"},
 		"maren_trust": {"forgive": "ending_earth", "together": "ending_water", "harsh": "ending_fire"},
 	}
 	seals = {
@@ -527,6 +582,31 @@ func enemy_frames(type: String, elm: String) -> Dictionary:
 					arr_m.append(tm)
 			out[kind] = arr_m
 		return out
+	# Stage 47: Sunken Ruins mini-bosses own their frame sets.
+	if type == "coral_warden" or type == "abyssal_gatekeeper":
+		var pre_sr := "cw" if type == "coral_warden" else "ag"
+		var base_sr: Dictionary = en_fr.get("brute", {})
+		for kind in base_sr.keys():
+			var arr_sr: Array = []
+			for i in int(base_sr[kind]):
+				var tsr := tex(pre_sr + "_" + kind + "_" + str(i))
+				if tsr != null:
+					arr_sr.append(tsr)
+			out[kind] = arr_sr
+		return out
+	if type == "tide_well":
+		var tww := tex("sr_well_water")
+		if tww != null:
+			out["idle"] = [tww]
+			out["def"] = [tww]
+		return out
+	if type == "tideking":
+		for mood in ["m1", "m2", "m3"]:
+			var md := {}
+			for act in wd_fr.keys():
+				md[act] = frame_list("tk_" + mood + "_" + act + "_", int(wd_fr[act]))
+			out[mood] = md
+		return out
 	if type == "order_siphon":
 		var tsip := tex("ed_siphon_broken" if State.data.get("flags", {}).get("ed_heart_siphon", false) else "ed_siphon")
 		if tsip != null:
@@ -570,12 +650,18 @@ func boss_prefix(type: String) -> String:
 			return "vw"
 		"drownedbell":
 			return "db"
+		"tideking":
+			return "tk"
 	return "wd"
 
 func boss_counts(type: String) -> Dictionary:
+	if type == "tideking":
+		return wd_fr
 	return gl_fr if type == "gloomroot" else wd_fr
 
 func boss_rates(type: String) -> Dictionary:
+	if type == "tideking":
+		return wd_rate
 	return gl_rate if type == "gloomroot" else wd_rate
 
 func enemy_counts(type: String) -> Dictionary:
@@ -680,6 +766,54 @@ func quest_goal(id: String) -> Dictionary:
 				if bool(fl.get(key, false)):
 					tok_n += 1
 			return {"text": "Miner's tokens found %d/3" % tok_n, "ok": tok_n >= 3}
+		"sr_hunt":
+			var clue_n := 0
+			for key in ["sr_clue_mira", "sr_clue_thal", "sr_clue_harbor", "harbor_clue", "library_table", "market_shop"]:
+				if bool(fl.get(key, false)):
+					clue_n += 1
+			return {"text": "Clues found %d/3" % min(3, clue_n), "ok": clue_n >= 3}
+		"sr_market":
+			return {"text": "Waterglass %d/3" % min(3, int(items_d.get("waterglass", 0))), "ok": int(items_d.get("waterglass", 0)) >= 3}
+		"sr_smith":
+			var si_n := 0
+			for key in ["sr_sea_iron_1", "sr_sea_iron_2", "sr_sea_iron_3", "sea_iron"]:
+				if bool(fl.get(key, false)):
+					si_n += 1
+			return {"text": "Sea-iron %d/3" % min(3, si_n), "ok": si_n >= 3}
+		"sr_lost":
+			var lost_n := 0
+			for key in ["sr_lost_shell", "sr_lost_ribbon", "sr_lost_spoon", "sr_lost_1", "sr_lost_2", "sr_lost_3"]:
+				if bool(fl.get(key, false)):
+					lost_n += 1
+			return {"text": "Lost things found %d/3" % min(3, lost_n), "ok": lost_n >= 3}
+		"sr_salt":
+			var salt_n := 0
+			for key in ["sr_salt_1", "sr_salt_2", "sr_salt_3", "plot_1", "plot_2", "plot_3"]:
+				if bool(fl.get(key, false)):
+					salt_n += 1
+			return {"text": "Salt fields drained %d/3" % min(3, salt_n), "ok": salt_n >= 3}
+		"sr_pearls":
+			return {"text": "Black pearls %d/3" % min(3, int(items_d.get("tidepearl", 0))), "ok": int(items_d.get("tidepearl", 0)) >= 3}
+		"sr_smuggle":
+			var cache_n := 0
+			for key in ["sr_cache_1", "sr_cache_2", "sr_cache_3", "sr_smuggle_1", "sr_smuggle_2", "sr_smuggle_3"]:
+				if bool(fl.get(key, false)):
+					cache_n += 1
+			return {"text": "Caches found %d/3" % min(3, cache_n), "ok": cache_n >= 3}
+		"sr_water":
+			var pool_n := 0
+			for key in ["sr_tide_1", "sr_tide_2", "sr_tide_3", "tide_1", "tide_2", "tide_3"]:
+				if bool(fl.get(key, false)):
+					pool_n += 1
+			return {"text": "Tide pools calmed %d/3" % min(3, pool_n), "ok": pool_n >= 3}
+		"sr_sanctum":
+			return {"text": "Face the Drowned Sovereign", "ok": bool(fl.get("tideking_down", false))}
+		"sr_oldways":
+			var stone_n := 0
+			for key in ["sr_stone_1", "sr_stone_2", "sr_stone_3", "mem_1", "mem_2", "mem_3"]:
+				if bool(fl.get(key, false)):
+					stone_n += 1
+			return {"text": "Memory stones woken %d/3" % min(3, stone_n), "ok": stone_n >= 3}
 	return {"text": "", "ok": false}
 
 func quest_done(id: String) -> bool:

@@ -332,5 +332,288 @@
   "after": [
    "The count is kept. The forge is still cold, the Warden still wakes, and the Order still listens. What will you do about it, I wonder?"
   ]
+ },
+ "captain_orla": {
+  "q": "sr_hunt",
+  "who": "Captain Orla",
+  "ask": "Will you look into the Tidewarden's vanishing?",
+  "offer": [
+   "You are the one who quieted the Bell? Then listen. Lady Mirelle, Tidewarden of Nerathis, walked out of the palace three nights ago and did not come back.",
+   "That same night the fountains answered her, and the tide has been wrong ever since. The Council calls it an accident. I call it a door left open.",
+   "Ask Mira at the market, Archivist Thal in the Library of Tides, and read the harbor ledger by the docks. Bring me what you learn."
+  ],
+  "active": [
+   "Three clues: Mira at the market stall, Archivist Thal in the Library of Tides, and the harbor ledger by the docks."
+  ],
+  "done": [
+   "Three clues, and every one of them points down. The tide pools are restless because something below them is awake.",
+   "Take this. Then go to Oldwater and speak with Keeper Maelin. He knows the old water better than any of us."
+  ],
+  "after": [
+   "The quay is quiet without the Tidewarden's lantern. Keep your eyes on the water, Wellkeeper."
+  ]
+ },
+ "mira_vell": {
+  "q": "sr_market",
+  "who": "Mira Vell",
+  "ask": "Will you gather three shards of waterglass?",
+  "offer": [
+   "Orla sent you? Good. I sell what the sea leaves behind. Waterglass is the fairest of it, and I have a commission for three shards.",
+   "And yes, I saw the Tidewarden that night. She walked to the market fountain, pale as a pearl, and the water rose to meet her hand. Then she was gone.",
+   "The shards glint blue near old stone. One by the east canal, one inside the Library of Tides, one down in Pearlhaven."
+  ],
+  "active": [
+   "Three shards of waterglass: by Nerathis's east canal, inside the library, and in Pearlhaven."
+  ],
+  "done": [
+   "Beautiful. Three shards, all sound. Take these potions, and tell Orla what I told you about the fountain."
+  ],
+  "after": [
+   "Ask me about the night the Tidewarden vanished. I remember every customer, and I remember her."
+  ]
+ },
+ "brannoch": {
+  "q": "sr_smith",
+  "who": "Brannoch",
+  "ask": "Fetch three pieces of sea-iron for the forge?",
+  "offer": [
+   "Hear that? That is my forge breathing again, thanks to the new tide-vent. But the old sea-iron stock is gone.",
+   "Three pieces. One in Oldwater, two from the Drowned Sanctum. With them I can shoe the Council guard's armor before the wet season.",
+   "Do not touch the sea-iron barehanded. It bites like a crab."
+  ],
+  "active": [
+   "Sea-iron: one piece in Oldwater, two in the Drowned Sanctum."
+  ],
+  "done": [
+   "Good iron. Clean seams, no rot. The forge is warm and the guard will stand dry. Take this tonic for the road."
+  ],
+  "after": [
+   "The forge is warm. Bring me work, or bring me news, and I will feed you either way."
+  ]
+ },
+ "archivist_thal": {
+  "q": "",
+  "who": "Archivist Thal",
+  "ask": "",
+  "offer": [
+   "Nerathis was not always under the water. Once the whole reach was green shore and a fisher city. When the Water Well dimmed and the sea came in, the Council sank the temple to keep its heart from the Veil Order.",
+   "Every king since wore the Tide Crown and kept the three wells in the Throne of Tides. The last was Sovereign Nerath, and the sea never let him go.",
+   "If the tide is turning again, the answers are in the Drowned Sanctum. Take a lantern, and read the tablets before you wake anything."
+  ],
+  "active": [],
+  "done": [],
+  "after": [
+   "The chronicle is open on the table. Read what the scribes wrote, and ask me what they meant."
+  ]
+ },
+ "chancellor_vessa": {
+  "q": "",
+  "who": "Chancellor Vessa",
+  "ask": "",
+  "offer": [
+   "The Council of Nerathis governs a city of the living, even if we live underwater. We keep the market fair, the harbor open, and the old stair quiet.",
+   "The Tidewarden is our office, not our ruler. Mirelle was the most careful of us. If she went down the stair, she had a reason.",
+   "Bring me proof before you bring me fear, Wellkeeper."
+  ],
+  "active": [],
+  "done": [],
+  "after": [
+   "The Council keeps its patience, Wellkeeper. Bring us answers, and Nerathis will remember it."
+  ]
+ },
+ "little_pell": {
+  "q": "sr_lost",
+  "who": "Little Pell",
+  "ask": "Will you find the three things I lost?",
+  "offer": [
+   "You are the new Wellkeeper! I am Pell. I am not supposed to run on the docks, but I did, and I lost three things.",
+   "My shell token, my ribbon, and my lucky spoon. One by the canal steps, one by the east houses, and one I dropped inside the library.",
+   "I will share my lunch with you. It is fish."
+  ],
+  "active": [
+   "Pell lost a shell token, a ribbon and a lucky spoon: canal steps, east houses and the library."
+  ],
+  "done": [
+   "All three! You are the best! Here, I saved you a potion from my hiding place. It is a good one."
+  ],
+  "after": [
+   "I will draw you a picture of the city someday. With a wave on it."
+  ]
+ },
+ "farmer_odo": {
+  "q": "sr_salt",
+  "who": "Farmer Odo",
+  "ask": "Will you drain my three flooded fields?",
+  "offer": [
+   "Tidewatch soil grows the best salt-cabbage on the reach. When the sea stays in it, nothing grows at all.",
+   "Three fields flooded overnight when the water went strange. My signs say Earth breaks the salt crust and the sea drains back through the old furrows.",
+   "Drain them for me and I will make it worth your boots."
+  ],
+  "active": [
+   "Touch the three flooded fields with Earth. The fields lie south of my fence."
+  ],
+  "done": [
+   "Dry as an old slate! The furrows are drinking again. Here, for your time, and the thanks of a stubborn old farmer."
+  ],
+  "after": [
+   "Cabbages are up. You cannot eat a Wellkeeper, but you can always eatmy soup."
+  ]
+ },
+ "netmender_sila": {
+  "q": "",
+  "who": "Netmender Sila",
+  "ask": "",
+  "offer": [
+   "Bram says you are the one who quieted the Bell. Then you should know: the fish changed too.",
+   "They swim deeper and deeper every night, toward the old stair under Oldwater. My nets come up light and cold.",
+   "If the sea is pulling them somewhere, it is pulling them home. Some creatures remember more than we do."
+  ],
+  "active": [],
+  "done": [],
+  "after": [
+   "Nets are dry and the fish are still shy. Talk to Bram if you want work; talk to me if you want sense."
+  ]
+ },
+ "broker_jessa": {
+  "q": "sr_pearls",
+  "who": "Broker Jessa",
+  "ask": "Will you find the three black pearls?",
+  "offer": [
+   "A new face with steady hands. I buy and sell pearls, and right now I need three black ones for a Pearlhaven buyer.",
+   "Two were lost in Pearlhaven when the tide turned. The third rolled into the Saltwind Shallows by the old low-tide rocks.",
+   "You will know a black pearl when you see it. It throws no light at all."
+  ],
+  "active": [
+   "Black pearls: two lost in Pearlhaven, one in the Saltwind Shallows."
+  ],
+  "done": [
+   "No light at all, just as I said. These will fetch a fine price. Take the brooch and the thanks of a fair broker."
+  ],
+  "after": [
+   "Pearlhaven runs on trust and good scales. I keep both. Ask about the market if you want to trade."
+  ]
+ },
+ "hunter_rook": {
+  "q": "sr_smuggle",
+  "who": "Rook",
+  "ask": "Will you find three stashed caches?",
+  "offer": [
+   "I am a treasure hunter. I find things, and some of those things turn out to belong to people who do not wish to be found.",
+   "There is a Hidden Quarter behind the cracked sea-wall of the Nerathis harbor. I know the cracks; I used to walk them.",
+   "Find three stashed caches in that quarter and I will pay you for the location. Do not take anything that is not in a cache."
+  ],
+  "active": [
+   "Three stashed caches hide in the Hidden Quarter. Find the cracked sea-wall in the Nerathis harbor first."
+  ],
+  "done": [
+   "Three caches, all found. So the quarter is real and it is still standing. Here is the rest of your pay, and my respect."
+  ],
+  "after": [
+   "Treasure is patient. So am I. Bring me a rumour worth following and I will make it worth your while."
+  ]
+ },
+ "keeper_maelin": {
+  "q": "sr_water",
+  "who": "Keeper Maelin",
+  "ask": "Will you calm the three restless tide pools?",
+  "offer": [
+   "Oldwater remembers what Nerathis forgot. The pools have been turning all week, each one around a stone we laid to settle them.",
+   "One pool lies in Pearlhaven, one here below the arch, and one in Tidewatch. Water calms a restless pool. Any other element will only make it spit.",
+   "Calm all three, and the stair beneath this arch will let you pass to the Drowned Sanctum."
+  ],
+  "active": [
+   "Three restless tide pools: one in Pearlhaven, one in Oldwater below the arch, one in Tidewatch."
+  ],
+  "done": [
+   "The pools are still. You have the touch of an old keeper, Wellkeeper. The stair is open to you now.",
+   "Go down to the Drowned Sanctum. Quiet the Coral Warden, and come back and tell me what the tablets say."
+  ],
+  "after": [
+   "Oldwater keeps the first shore. The stones remember; the sea forgets nothing."
+  ]
+ },
+ "keeper_maelin_sanctum": {
+  "q": "sr_sanctum",
+  "who": "Keeper Maelin",
+  "ask": "Will you go down to the Drowned Sanctum and face what waits?",
+  "offer": [
+   "The Drowned Sanctum holds the first temple of Nerathis. In its hall, three basins hold the flood. Fill each with the element it names and the hall drains.",
+   "Past the hall waits the Coral Warden. Fire scorches its shell. Beyond it, the Deep Hall and the Gatekeeper, and past the Gatekeeper... the Throne of Tides.",
+   "The Sovereign is a guardian, not a monster. Go down, hear it, and come back with the crown. The Council will want it, and so will Oldwater."
+  ],
+  "active": [
+   "Descend through the Drowned Sanctum. Quiet the Coral Warden, pass the Gatekeeper and face the Drowned Sovereign."
+  ],
+  "done": [
+   "The Crown of Nerath, in a Wellkeeper's hands. Mirelle would have liked you. The city will have to decide what to do with it now.",
+   "Take this. You carried a kingdom's grief and put it to rest. Oldwater will not forget."
+  ],
+  "after": [
+   "The Sanctum is quiet beneath us. Listen: even the water breathes easier."
+  ]
+ },
+ "weaver_ysra": {
+  "q": "sr_oldways",
+  "who": "Weaver Ysra",
+  "ask": "Will you wake the three memory stones?",
+  "offer": [
+   "The old faith of Nerathis was not kept in a palace. It was kept in the weaving: water, earth and wind, the three threads that hold a life.",
+   "Three memory stones stand in Oldwater. The wave stone remembers water. The root stone remembers earth. The gale stone remembers wind.",
+   "Touch each stone with what it remembers and they will wake. Then the old pattern is whole again."
+  ],
+  "active": [
+   "Wake the three memory stones of Oldwater with Water, Earth and Wind."
+  ],
+  "done": [
+   "The threads are whole again. I felt the stones wake from here, like a loom starting up. Take this for the old ways."
+  ],
+  "after": [
+   "A pattern is only lost when no one remembers it. You remembered."
+  ]
+ },
+ "drummer_halden": {
+  "q": "",
+  "who": "Drummer Halden",
+  "ask": "",
+  "offer": [
+   "Every full tide Oldwater beats the drum at the shore, so the sea knows we are still here. I am the drummer now, same as my mother was.",
+   "The Tidewarden used to come down for it. She stood right there and sang the old names. Not this week.",
+   "When the stones wake, we will beat a new rhythm. You should hear it."
+  ],
+  "active": [],
+  "done": [],
+  "after": [
+   "You can hear the tide in the drum if you listen. Try it. It is the oldest song in Oldwater."
+  ]
+ },
+ "elder_nyx": {
+  "q": "",
+  "who": "Elder Nyx",
+  "ask": "",
+  "offer": [
+   "So you found our door. The stone let you through; that is enough for me. We are the Quarter, and we have been here since before the palace was built.",
+   "We do not take from Nerathis. We mend what the tide brings, and we keep what the city has forgotten how to keep.",
+   "If you come back with the Crown of Nerath, the city above will argue over it. Remember: it was never theirs alone."
+  ],
+  "active": [],
+  "done": [],
+  "after": [
+   "The Quarter is yours to walk, Wellkeeper. Do not sell what you find here, and we will not sell you."
+  ]
+ },
+ "wren": {
+  "q": "",
+  "who": "Wren",
+  "ask": "",
+  "offer": [
+   "Look at my goggles! Rook fixed them. They show the really old stairs under the harbor wall.",
+   "Nyx says the city used to have a queen who could hear the tides. Now the queen is gone and the tide shouts.",
+   "I am not scared of the dark. I just do not go in it after lunch."
+  ],
+  "active": [],
+  "done": [],
+  "after": [
+   "Did you find the caches? Rook pays for caches. I told him about the quarter for free."
+  ]
  }
 }

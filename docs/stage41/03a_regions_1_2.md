@@ -132,3 +132,5 @@ Each region is listed in story and implementation order. "Area ids" match
   Ayla. The Drowned Bell was the city's guardian; the city drowned when the
   Water Well was sealed in anger. Sera joins the journey as chronicler. The quieted
   Water Well lets the Sealed Gate open alongside the Emberheart and the pearls.
+
+Stage 47 areas: nerathis nerathis_library nerathis_palace pearlhaven oldwater hidden_quarter drowned_sanctum sanctum_deep sanctum_core

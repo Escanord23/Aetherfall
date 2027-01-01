@@ -443,6 +443,115 @@
    "desc": "Skyward Temple and the Wellheart Altar. The four endings are chosen here.",
    "req": "boss3",
    "deny": "Defeat the Veil Magister at the Veil Gate first."
+  },
+  {
+   "id": "nerathis",
+   "name": "Nerathis",
+   "region": "r2_sunken",
+   "kind": "city",
+   "x": 700,
+   "y": 190,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "The last city of the deep. Market, harbor, palace, Library of Tides, forge and the four residential streets.",
+   "req": "boss1",
+   "deny": "Cleanse the Gloomroot in Whisperwood first."
+  },
+  {
+   "id": "nerathis_library",
+   "name": "Library of Tides",
+   "region": "r2_sunken",
+   "kind": "interior",
+   "x": 676,
+   "y": 162,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Shell-paper records of Nerathis, kept by Archivist Thal."
+  },
+  {
+   "id": "nerathis_palace",
+   "name": "Palace of Tides",
+   "region": "r2_sunken",
+   "kind": "interior",
+   "x": 724,
+   "y": 158,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Seat of the Council of Nerathis and Chancellor Vessa."
+  },
+  {
+   "id": "pearlhaven",
+   "name": "Pearlhaven",
+   "region": "r2_sunken",
+   "kind": "town",
+   "x": 802,
+   "y": 218,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Trading settlement east of Nerathis. Pearl auction, merchants and treasure hunters."
+  },
+  {
+   "id": "oldwater",
+   "name": "Oldwater",
+   "region": "r2_sunken",
+   "kind": "village",
+   "x": 622,
+   "y": 232,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Traditional village of the first shore. Memory stones, Keeper Maelin and the stair to the Drowned Sanctum."
+  },
+  {
+   "id": "hidden_quarter",
+   "name": "Hidden Quarter",
+   "region": "r2_sunken",
+   "kind": "village",
+   "x": 762,
+   "y": 252,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "A secret settlement behind the cracked sea-wall of the Nerathis harbor.",
+   "req": "sr_hidden_open",
+   "deny": "A cracked sea-wall hides the way."
+  },
+  {
+   "id": "drowned_sanctum",
+   "name": "The Drowned Sanctum",
+   "region": "r2_sunken",
+   "kind": "dungeon",
+   "x": 592,
+   "y": 330,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Upper halls of the drowned temple: three tide basins and the Coral Warden.",
+   "req": "quest_sr_water",
+   "deny": "Calm the three tide pools first."
+  },
+  {
+   "id": "sanctum_deep",
+   "name": "Deep Hall",
+   "region": "r2_sunken",
+   "kind": "dungeon",
+   "x": 566,
+   "y": 392,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "Lower hall: the four currents, the Abyssal Gatekeeper and the stair to the throne.",
+   "req": "sr_upper_open",
+   "deny": "Quiet the Coral Warden and open the tide gate."
+  },
+  {
+   "id": "sanctum_core",
+   "name": "Throne of Tides",
+   "region": "r2_sunken",
+   "kind": "dungeon",
+   "x": 540,
+   "y": 442,
+   "chapter": 4,
+   "implemented": true,
+   "desc": "The Drowned Sovereign's arena and the three tide wells.",
+   "req": "sr_deep_open",
+   "deny": "The Gatekeeper bars the core stair."
   }
  ],
  "ROUTES": [
@@ -668,6 +777,76 @@
    "req": "quest_ribbon",
    "deny": "Liora's Ribbon has not yet settled the tide.",
    "kind": "door"
+  },
+  {
+   "from": "ruins",
+   "to": "nerathis",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "nerathis",
+   "to": "nerathis_library",
+   "req": "",
+   "deny": "",
+   "kind": "door"
+  },
+  {
+   "from": "nerathis",
+   "to": "nerathis_palace",
+   "req": "",
+   "deny": "",
+   "kind": "door"
+  },
+  {
+   "from": "nerathis",
+   "to": "pearlhaven",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "nerathis",
+   "to": "oldwater",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "nerathis",
+   "to": "tidewatch",
+   "req": "",
+   "deny": "",
+   "kind": "road"
+  },
+  {
+   "from": "nerathis",
+   "to": "hidden_quarter",
+   "req": "sr_hidden_open",
+   "deny": "A cracked sea-wall hides the way.",
+   "kind": "secret"
+  },
+  {
+   "from": "oldwater",
+   "to": "drowned_sanctum",
+   "req": "quest_sr_water",
+   "deny": "Calm the three tide pools first.",
+   "kind": "stair"
+  },
+  {
+   "from": "drowned_sanctum",
+   "to": "sanctum_deep",
+   "req": "sr_upper_open",
+   "deny": "Quiet the Coral Warden and open the tide gate.",
+   "kind": "gate"
+  },
+  {
+   "from": "sanctum_deep",
+   "to": "sanctum_core",
+   "req": "sr_deep_open",
+   "deny": "The Gatekeeper bars the core stair.",
+   "kind": "gate"
   }
  ],
  "LANDMARKS": [
@@ -894,6 +1073,78 @@
    "y": 662,
    "icon": "peak",
    "desc": "The high rim where the Cinder Alpha prowls."
+  },
+  {
+   "name": "Nerathis Palace",
+   "region": "r2_sunken",
+   "x": 724,
+   "y": 158,
+   "icon": "tower",
+   "desc": "The teal-domed seat of the Council of Nerathis."
+  },
+  {
+   "name": "Library of Tides",
+   "region": "r2_sunken",
+   "x": 676,
+   "y": 162,
+   "icon": "book",
+   "desc": "The city's record of the drowned kingdom."
+  },
+  {
+   "name": "Harbor of Tides",
+   "region": "r2_sunken",
+   "x": 712,
+   "y": 210,
+   "icon": "dock",
+   "desc": "Nerathis docks, market and the cracked sea-wall."
+  },
+  {
+   "name": "Pearlhaven Market",
+   "region": "r2_sunken",
+   "x": 802,
+   "y": 218,
+   "icon": "stall",
+   "desc": "Trading stalls, the pearl auction and the travellers' road."
+  },
+  {
+   "name": "Oldwater Stones",
+   "region": "r2_sunken",
+   "x": 622,
+   "y": 232,
+   "icon": "stone",
+   "desc": "The wave, root and gale memory stones of the old faith."
+  },
+  {
+   "name": "The Hidden Quarter",
+   "region": "r2_sunken",
+   "x": 762,
+   "y": 252,
+   "icon": "gate",
+   "desc": "A secret settlement behind the harbor wall."
+  },
+  {
+   "name": "Drowned Sanctum Gate",
+   "region": "r2_sunken",
+   "x": 592,
+   "y": 330,
+   "icon": "arch",
+   "desc": "The stair into the temple of the deep."
+  },
+  {
+   "name": "Coral Hall",
+   "region": "r2_sunken",
+   "x": 626,
+   "y": 354,
+   "icon": "coral",
+   "desc": "The upper sanctum where the Coral Warden stands guard."
+  },
+  {
+   "name": "The Three Tide Wells",
+   "region": "r2_sunken",
+   "x": 540,
+   "y": 442,
+   "icon": "well",
+   "desc": "The wave, root and mist wells that shield the Drowned Sovereign."
   }
  ]
 }

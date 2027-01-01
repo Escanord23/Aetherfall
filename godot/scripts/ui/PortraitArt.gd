@@ -110,6 +110,21 @@ const CHARS := {
 		"eye": Color(0.24, 0.36, 0.34), "outfit": Color(0.34, 0.40, 0.34), "outfit2": Color(0.22, 0.27, 0.22),
 		"trim": Color(0.90, 0.74, 0.36), "accent": Color(0.88, 0.62, 0.28),
 	},
+	"captain_orla": {"name": "Captain Orla", "kind": "traveller", "def": "serious", "skin": Color(0.86, 0.66, 0.50), "skin2": Color(0.73, 0.54, 0.39), "hair": Color(0.46, 0.34, 0.24), "hair2": Color(0.30, 0.22, 0.16), "eye": Color(0.22, 0.30, 0.34), "outfit": Color(0.24, 0.34, 0.52), "outfit2": Color(0.16, 0.22, 0.36), "trim": Color(0.82, 0.70, 0.40), "accent": Color(0.70, 0.56, 0.30)},
+	"mira_vell": {"name": "Mira Vell", "kind": "traveller", "def": "happy", "skin": Color(0.92, 0.74, 0.58), "skin2": Color(0.79, 0.61, 0.46), "hair": Color(0.52, 0.30, 0.18), "hair2": Color(0.36, 0.20, 0.12), "eye": Color(0.26, 0.34, 0.30), "outfit": Color(0.46, 0.30, 0.40), "outfit2": Color(0.30, 0.19, 0.26), "trim": Color(0.88, 0.72, 0.42), "accent": Color(0.80, 0.52, 0.34)},
+	"brannoch": {"name": "Brannoch", "kind": "traveller", "def": "neutral", "skin": Color(0.84, 0.64, 0.48), "skin2": Color(0.71, 0.52, 0.38), "hair": Color(0.30, 0.20, 0.14), "hair2": Color(0.20, 0.13, 0.09), "eye": Color(0.30, 0.22, 0.16), "outfit": Color(0.40, 0.26, 0.18), "outfit2": Color(0.26, 0.17, 0.11), "trim": Color(0.90, 0.70, 0.34), "accent": Color(0.86, 0.56, 0.24)},
+	"little_pell": {"name": "Little Pell", "kind": "traveller", "def": "happy", "skin": Color(0.97, 0.82, 0.68), "skin2": Color(0.85, 0.68, 0.54), "hair": Color(0.40, 0.26, 0.16), "hair2": Color(0.28, 0.17, 0.10), "eye": Color(0.24, 0.40, 0.68), "outfit": Color(0.30, 0.52, 0.72), "outfit2": Color(0.19, 0.35, 0.50), "trim": Color(0.90, 0.40, 0.30), "accent": Color(0.94, 0.50, 0.36)},
+	"farmer_odo": {"name": "Farmer Odo", "kind": "traveller", "def": "neutral", "skin": Color(0.80, 0.62, 0.47), "skin2": Color(0.67, 0.50, 0.37), "hair": Color(0.56, 0.42, 0.28), "hair2": Color(0.38, 0.28, 0.19), "eye": Color(0.24, 0.30, 0.22), "outfit": Color(0.44, 0.36, 0.24), "outfit2": Color(0.29, 0.24, 0.16), "trim": Color(0.82, 0.68, 0.38), "accent": Color(0.72, 0.56, 0.30)},
+	"netmender_sila": {"name": "Netmender Sila", "kind": "traveller", "def": "neutral", "skin": Color(0.82, 0.64, 0.49), "skin2": Color(0.69, 0.52, 0.39), "hair": Color(0.60, 0.52, 0.42), "hair2": Color(0.42, 0.36, 0.28), "eye": Color(0.22, 0.30, 0.34), "outfit": Color(0.34, 0.46, 0.40), "outfit2": Color(0.22, 0.30, 0.26), "trim": Color(0.80, 0.70, 0.40), "accent": Color(0.66, 0.56, 0.32)},
+	"broker_jessa": {"name": "Broker Jessa", "kind": "traveller", "def": "happy", "skin": Color(0.90, 0.72, 0.56), "skin2": Color(0.77, 0.59, 0.44), "hair": Color(0.24, 0.16, 0.14), "hair2": Color(0.15, 0.10, 0.08), "eye": Color(0.26, 0.32, 0.38), "outfit": Color(0.38, 0.30, 0.46), "outfit2": Color(0.25, 0.19, 0.30), "trim": Color(0.88, 0.74, 0.42), "accent": Color(0.78, 0.56, 0.34)},
+	"hunter_rook": {"name": "Hunter Rook", "kind": "traveller", "def": "serious", "skin": Color(0.78, 0.60, 0.46), "skin2": Color(0.65, 0.48, 0.36), "hair": Color(0.18, 0.14, 0.12), "hair2": Color(0.11, 0.08, 0.07), "eye": Color(0.20, 0.26, 0.30), "outfit": Color(0.26, 0.34, 0.30), "outfit2": Color(0.17, 0.22, 0.20), "trim": Color(0.80, 0.68, 0.40), "accent": Color(0.68, 0.52, 0.30)},
+	"keeper_maelin": {"name": "Keeper Maelin", "kind": "traveller", "def": "serious", "skin": Color(0.88, 0.72, 0.58), "skin2": Color(0.75, 0.59, 0.46), "hair": Color(0.72, 0.70, 0.66), "hair2": Color(0.52, 0.50, 0.46), "eye": Color(0.24, 0.32, 0.38), "outfit": Color(0.28, 0.40, 0.48), "outfit2": Color(0.18, 0.26, 0.32), "trim": Color(0.84, 0.76, 0.44), "accent": Color(0.64, 0.56, 0.34)},
+	"weaver_ysra": {"name": "Weaver Ysra", "kind": "traveller", "def": "neutral", "skin": Color(0.90, 0.74, 0.58), "skin2": Color(0.77, 0.61, 0.46), "hair": Color(0.44, 0.26, 0.18), "hair2": Color(0.30, 0.17, 0.12), "eye": Color(0.26, 0.30, 0.34), "outfit": Color(0.42, 0.34, 0.48), "outfit2": Color(0.28, 0.22, 0.32), "trim": Color(0.88, 0.72, 0.42), "accent": Color(0.76, 0.54, 0.34)},
+	"drummer_halden": {"name": "Drummer Halden", "kind": "traveller", "def": "happy", "skin": Color(0.84, 0.66, 0.50), "skin2": Color(0.71, 0.54, 0.39), "hair": Color(0.36, 0.24, 0.16), "hair2": Color(0.24, 0.16, 0.10), "eye": Color(0.22, 0.28, 0.30), "outfit": Color(0.40, 0.30, 0.24), "outfit2": Color(0.26, 0.20, 0.16), "trim": Color(0.84, 0.68, 0.40), "accent": Color(0.74, 0.56, 0.30)},
+	"elder_nyx": {"name": "Elder Nyx", "kind": "traveller", "def": "serious", "skin": Color(0.74, 0.58, 0.45), "skin2": Color(0.61, 0.46, 0.35), "hair": Color(0.84, 0.84, 0.86), "hair2": Color(0.62, 0.62, 0.64), "eye": Color(0.20, 0.26, 0.30), "outfit": Color(0.30, 0.34, 0.40), "outfit2": Color(0.20, 0.22, 0.27), "trim": Color(0.80, 0.72, 0.42), "accent": Color(0.66, 0.56, 0.34)},
+	"wren": {"name": "Wren", "kind": "traveller", "def": "happy", "skin": Color(0.94, 0.76, 0.60), "skin2": Color(0.81, 0.63, 0.48), "hair": Color(0.20, 0.14, 0.12), "hair2": Color(0.12, 0.08, 0.07), "eye": Color(0.24, 0.40, 0.68), "outfit": Color(0.50, 0.36, 0.26), "outfit2": Color(0.34, 0.24, 0.17), "trim": Color(0.86, 0.70, 0.40), "accent": Color(0.78, 0.58, 0.32)},
+	"archivist_thal": {"name": "Archivist Thal", "kind": "traveller", "def": "serious", "skin": Color(0.86, 0.70, 0.54), "skin2": Color(0.73, 0.57, 0.43), "hair": Color(0.30, 0.22, 0.18), "hair2": Color(0.20, 0.14, 0.11), "eye": Color(0.22, 0.28, 0.36), "outfit": Color(0.24, 0.30, 0.46), "outfit2": Color(0.16, 0.20, 0.30), "trim": Color(0.84, 0.74, 0.42), "accent": Color(0.68, 0.56, 0.34)},
+	"chancellor_vessa": {"name": "Chancellor Vessa", "kind": "traveller", "def": "serious", "skin": Color(0.88, 0.72, 0.56), "skin2": Color(0.75, 0.59, 0.44), "hair": Color(0.52, 0.40, 0.30), "hair2": Color(0.36, 0.27, 0.20), "eye": Color(0.24, 0.30, 0.36), "outfit": Color(0.32, 0.36, 0.46), "outfit2": Color(0.21, 0.24, 0.30), "trim": Color(0.86, 0.74, 0.42), "accent": Color(0.74, 0.60, 0.34)},
 }
 
 const EXPR := {
@@ -175,6 +190,36 @@ static func char_for_title(title: String) -> String:
 		return "vane"
 	if t.contains("ayla"):
 		return "ayla"
+	if t.contains("orla") or t.contains("captain"):
+		return "captain_orla"
+	if t.contains("mira"):
+		return "mira_vell"
+	if t.contains("brannoch"):
+		return "brannoch"
+	if t.contains("pell"):
+		return "little_pell"
+	if t.contains("odo"):
+		return "farmer_odo"
+	if t.contains("sila"):
+		return "netmender_sila"
+	if t.contains("jessa"):
+		return "broker_jessa"
+	if t.contains("rook"):
+		return "hunter_rook"
+	if t.contains("maelin"):
+		return "keeper_maelin"
+	if t.contains("ysra"):
+		return "weaver_ysra"
+	if t.contains("halden"):
+		return "drummer_halden"
+	if t.contains("nyx"):
+		return "elder_nyx"
+	if t.contains("wren"):
+		return "wren"
+	if t.contains("thal"):
+		return "archivist_thal"
+	if t.contains("vessa"):
+		return "chancellor_vessa"
 	return ""
 
 static func _has_any(t: String, words: Array) -> bool:

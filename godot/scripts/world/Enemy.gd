@@ -362,6 +362,8 @@ func step(delta_ms: float) -> void:
 			_gloom_step(delta_ms, t)
 		elif type == "drownedbell":
 			_bell_step(delta_ms, t)
+		elif type == "tideking":
+			_king_step(delta_ms, t)
 		else:
 			_warden_step(delta_ms, t)
 	else:
@@ -454,7 +456,7 @@ func _normal_step(delta_ms: float, t: float) -> void:
 					_go(a, spd_now)
 				else:
 					_go(a, spd_now)
-				if d < float(T["trig"]) and t > cd and p != null and not p.dead:
+				if d < float(T.get("trig", 999999.0)) and t > cd and p != null and not p.dead:
 					state = "windup"
 					until = t + float(T["wind"])
 					aim = a
@@ -2125,3 +2127,6 @@ func _warden_recover(t: float, which: String) -> void:
 		world.popup(position.x, position.y - 96, "CORE EXPOSED!", "#ffd27a", 14)
 		world.ring_fx(position.x, position.y + 8, 0xffb347, 54, false)
 		Sfx.play("react")
+
+func _king_step(delta_ms: float, t: float) -> void:
+	_warden_step(delta_ms, t)

@@ -64,7 +64,7 @@
      "label": "Notice Board",
      "lines": [
       "LANTERN WATCH: oil is short. See Tobin.",
-      "FOUND: one very large slime-print behind the Warden’s post. Hask denies everything."
+      "FOUND: one very large slime-print behind the Warden\u2019s post. Hask denies everything."
      ]
     }
    ],
@@ -496,7 +496,7 @@
      "label": "The Sealed Gate",
      "lines": [
       "A great arch of drowned stone. The seal pulses with a slow blue light.",
-      "Spiral scratches mar the keystone: the Veil Order’s mark. The gate will not open yet. (A later chapter.)"
+      "Spiral scratches mar the keystone: the Veil Order\u2019s mark. The gate will not open yet. (A later chapter.)"
      ]
     }
    ],
@@ -643,6 +643,20 @@
      "req": "quest_pearls",
      "deny": "Three pearls still sing to the water.",
      "label": "Bell Deeps"
+    },
+    {
+     "x": 990,
+     "y": 540,
+     "w": 30,
+     "h": 90,
+     "to": "nerathis",
+     "sp": [
+      95,
+      500
+     ],
+     "label": "Nerathis",
+     "label_x": 900,
+     "label_y": 470
     }
    ]
   },
@@ -2118,6 +2132,72 @@
      "label": "Saltwind Shallows",
      "label_x": 930,
      "label_y": 404
+    },
+    {
+     "x": 990,
+     "y": 300,
+     "w": 30,
+     "h": 90,
+     "to": "nerathis",
+     "sp": [
+      1180,
+      800
+     ],
+     "label": "Nerathis",
+     "label_x": 920,
+     "label_y": 240
+    }
+   ],
+   "sr_npcs": [
+    [
+     "farmer_odo",
+     250,
+     500,
+     "Farmer Odo"
+    ],
+    [
+     "netmender_sila",
+     760,
+     300,
+     "Netmender Sila"
+    ]
+   ],
+   "sr_props": [
+    {
+     "id": "plot_1",
+     "x": 200,
+     "y": 580,
+     "label": "Touch the flooded field"
+    },
+    {
+     "id": "plot_2",
+     "x": 290,
+     "y": 590,
+     "label": "Touch the flooded field"
+    },
+    {
+     "id": "plot_3",
+     "x": 380,
+     "y": 600,
+     "label": "Touch the flooded field"
+    },
+    {
+     "id": "tide_3",
+     "x": 840,
+     "y": 560,
+     "label": "Touch the restless tide pool"
+    }
+   ],
+   "sr_signs": [
+    {
+     "x": 430,
+     "y": 540,
+     "tex": "board",
+     "label": "Tidewatch Fields",
+     "lines": [
+      "A slate in Bram's hand: \"Salt air is good for cabbages. Salt water is not.\"",
+      "Below it, in Odo's scratchy letters: \"When the fields flood, break the crust with Earth and the sea drains back through the old furrows.\""
+     ]
     }
    ]
   },
@@ -3244,6 +3324,2420 @@
      "x": 800,
      "y": 180,
      "label": "Touch the Order siphon stone"
+    }
+   ]
+  },
+  "nerathis": {
+   "name": "Nerathis",
+   "size": [
+    1400,
+    880
+   ],
+   "grass": "sr_stone",
+   "path_tex": "sr_path",
+   "trees": 0,
+   "spawn": [
+    95,
+    500
+   ],
+   "tint": [
+    2779770,
+    0.1
+   ],
+   "shrine": [
+    760,
+    780
+   ],
+   "paths": [
+    [
+     600,
+     500,
+     1040,
+     34
+    ],
+    [
+     700,
+     400,
+     36,
+     560
+    ],
+    [
+     330,
+     430,
+     40,
+     340
+    ],
+    [
+     330,
+     560,
+     36,
+     260
+    ],
+    [
+     540,
+     420,
+     36,
+     200
+    ],
+    [
+     1120,
+     480,
+     36,
+     640
+    ],
+    [
+     1040,
+     700,
+     36,
+     260
+    ],
+    [
+     1080,
+     620,
+     420,
+     30
+    ]
+   ],
+   "deco": [
+    [
+     "sr_coral_a",
+     16
+    ],
+    [
+     "sr_coral_b",
+     10
+    ],
+    [
+     "sr_coral_c",
+     14
+    ],
+    [
+     "sr_kelp",
+     12
+    ],
+    [
+     "sr_anemone",
+     10
+    ]
+   ],
+   "props": [
+    [
+     "sr_arch",
+     118,
+     455
+    ],
+    [
+     "sr_library",
+     330,
+     190
+    ],
+    [
+     "sr_palace",
+     700,
+     150
+    ],
+    [
+     "sr_forge",
+     330,
+     690
+    ],
+    [
+     "sr_house_a",
+     1080,
+     220
+    ],
+    [
+     "sr_house_b",
+     1230,
+     300
+    ],
+    [
+     "sr_house_c",
+     1040,
+     430
+    ],
+    [
+     "sr_house_a",
+     1208,
+     560
+    ],
+    [
+     "sr_house_b",
+     1120,
+     660
+    ],
+    [
+     "sr_stall",
+     470,
+     290
+    ],
+    [
+     "sr_stall",
+     610,
+     350
+    ],
+    [
+     "sr_column",
+     420,
+     230
+    ],
+    [
+     "sr_column",
+     250,
+     430
+    ],
+    [
+     "sr_column",
+     250,
+     580
+    ],
+    [
+     "sr_column",
+     640,
+     230
+    ],
+    [
+     "sr_column",
+     760,
+     230
+    ],
+    [
+     "sr_column",
+     560,
+     540
+    ],
+    [
+     "sr_column",
+     880,
+     500
+    ],
+    [
+     "sr_column",
+     960,
+     560
+    ],
+    [
+     "sr_column",
+     560,
+     660
+    ],
+    [
+     "sr_column",
+     860,
+     700
+    ],
+    [
+     "sr_column",
+     1180,
+     180
+    ],
+    [
+     "sr_column",
+     1290,
+     500
+    ],
+    [
+     "sr_bridge",
+     950,
+     500
+    ],
+    [
+     "sr_bridge",
+     700,
+     620
+    ],
+    [
+     "sr_dock",
+     1010,
+     830
+    ],
+    [
+     "sr_dock",
+     1120,
+     820
+    ],
+    [
+     "sr_boat",
+     1065,
+     800
+    ],
+    [
+     "sr_coral_b",
+     1290,
+     660
+    ],
+    [
+     "sr_coral_a",
+     1100,
+     790
+    ],
+    [
+     "sr_coral_c",
+     190,
+     760
+    ],
+    [
+     "sr_coral_b",
+     1340,
+     400
+    ],
+    [
+     "s18_crate",
+     1150,
+     780
+    ],
+    [
+     "s18_barrel",
+     990,
+     780
+    ],
+    [
+     "s18_crate",
+     430,
+     320
+    ],
+    [
+     "s18_basket",
+     520,
+     310
+    ],
+    [
+     "s16_bench",
+     660,
+     360
+    ],
+    [
+     "s16_bench",
+     860,
+     420
+    ]
+   ],
+   "npcs": [
+    [
+     "captain_orla",
+     230,
+     480,
+     "Captain Orla"
+    ],
+    [
+     "mira_vell",
+     520,
+     400,
+     "Mira Vell"
+    ],
+    [
+     "brannoch",
+     440,
+     735,
+     "Brannoch"
+    ],
+    [
+     "little_pell",
+     1160,
+     350,
+     "Little Pell"
+    ]
+   ],
+   "doors": [
+    {
+     "x": 10,
+     "y": 500,
+     "w": 30,
+     "h": 90,
+     "to": "ruins",
+     "sp": [
+      950,
+      520
+     ],
+     "label": "Sunken Ruins"
+    },
+    {
+     "x": 330,
+     "y": 266,
+     "w": 70,
+     "h": 24,
+     "to": "nerathis_library",
+     "sp": [
+      340,
+      300
+     ],
+     "label": "Library of Tides"
+    },
+    {
+     "x": 700,
+     "y": 244,
+     "w": 72,
+     "h": 24,
+     "to": "nerathis_palace",
+     "sp": [
+      360,
+      320
+     ],
+     "label": "Palace of Tides"
+    },
+    {
+     "x": 1390,
+     "y": 300,
+     "w": 24,
+     "h": 90,
+     "to": "pearlhaven",
+     "sp": [
+      90,
+      400
+     ],
+     "label": "Pearlhaven"
+    },
+    {
+     "x": 260,
+     "y": 868,
+     "w": 100,
+     "h": 22,
+     "to": "oldwater",
+     "sp": [
+      500,
+      90
+     ],
+     "label": "Oldwater"
+    },
+    {
+     "x": 1180,
+     "y": 868,
+     "w": 100,
+     "h": 22,
+     "to": "tidewatch",
+     "sp": [
+      930,
+      300
+     ],
+     "label": "Tidewatch Landing"
+    },
+    {
+     "x": 1390,
+     "y": 720,
+     "w": 26,
+     "h": 74,
+     "to": "hidden_quarter",
+     "sp": [
+      90,
+      420
+     ],
+     "label": "Hidden Quarter",
+     "req": "sr_hidden_open",
+     "deny": "A cracked sea-wall hides a narrow stair. The stone looks weak to Earth."
+    }
+   ],
+   "sr_props": [
+    {
+     "id": "market_shop",
+     "x": 470,
+     "y": 345,
+     "label": "Browse Mira's market stall"
+    },
+    {
+     "id": "smith_forge",
+     "x": 420,
+     "y": 710,
+     "label": "Warm at Brannoch's forge"
+    },
+    {
+     "id": "inn_nera",
+     "x": 1208,
+     "y": 630,
+     "label": "Rest at the Drowned Lamp (5 gold)"
+    },
+    {
+     "id": "harbor_clue",
+     "x": 1010,
+     "y": 790,
+     "label": "Read the harbor ledger"
+    },
+    {
+     "id": "crack",
+     "x": 1300,
+     "y": 720,
+     "label": "Touch the cracked sea-wall"
+    }
+   ],
+   "sr_signs": [
+    {
+     "x": 170,
+     "y": 440,
+     "tex": "board",
+     "label": "Nerathis",
+     "lines": [
+      "A city marker of pale stone, ringed with coral: \"NERATHIS - the last city of the deep. Market west, Palace north, Library north-west, harbor south-east.\"",
+      "Fresh chalk beneath: \"Tidewarden missing. See Captain Orla at the gate.\""
+     ]
+    },
+    {
+     "x": 520,
+     "y": 300,
+     "tex": "board",
+     "label": "Market Notice",
+     "lines": [
+      "\"Market Day every tide. Waterglass wanted: see Mira Vell.\"",
+      "\"Nerathis is a city of the living still. Walk softly, pay fairly, and do not wake the old stair.\""
+     ]
+    },
+    {
+     "x": 780,
+     "y": 280,
+     "tex": "board",
+     "label": "Palace Steps",
+     "lines": [
+      "The steps are worn smooth. A brass plate reads: \"Council of Nerathis - open to every citizen, wet or dry.\""
+     ]
+    }
+   ],
+   "sr_chests": [
+    {
+     "id": "sr_nera_cache",
+     "x": 1340,
+     "y": 840,
+     "hidden": 1,
+     "name": "Harbor Cache",
+     "rew": {
+      "gold": 60,
+      "items": {
+       "potion": 2
+      }
+     },
+     "note": "A dockhand's dry box, tucked behind the tide stairs."
+    }
+   ],
+   "foes": []
+  },
+  "nerathis_library": {
+   "name": "Library of Tides",
+   "size": [
+    680,
+    400
+   ],
+   "grass": "floor_temple",
+   "trees": 0,
+   "spawn": [
+    340,
+    320
+   ],
+   "wall_tex": "wall_stone",
+   "walls": [
+    [
+     340,
+     18,
+     680,
+     36
+    ],
+    [
+     8,
+     200,
+     16,
+     400
+    ],
+    [
+     672,
+     200,
+     16,
+     400
+    ],
+    [
+     340,
+     390,
+     680,
+     20
+    ]
+   ],
+   "path_tex": "floor_rug",
+   "tint": [
+    1985114,
+    0.08
+   ],
+   "paths": [],
+   "rugs": [
+    [
+     "in_rug_shop",
+     340,
+     190,
+     240,
+     48
+    ],
+    [
+     "in_runner_shop",
+     340,
+     300,
+     56,
+     100
+    ]
+   ],
+   "deco": [],
+   "doors": [
+    {
+     "x": 340,
+     "y": 374,
+     "w": 44,
+     "h": 22,
+     "to": "nerathis",
+     "sp": [
+      330,
+      300
+     ],
+     "label": "Nerathis",
+     "door_tex": "door_wood"
+    }
+   ],
+   "props": [
+    [
+     "in_bookshelf",
+     62,
+     100
+    ],
+    [
+     "in_bookshelf",
+     120,
+     100
+    ],
+    [
+     "in_bookshelf",
+     560,
+     100
+    ],
+    [
+     "in_bookshelf",
+     618,
+     100
+    ],
+    [
+     "in_ledger_desk",
+     430,
+     118
+    ],
+    [
+     "in_table",
+     180,
+     222
+    ],
+    [
+     "in_chair_teal",
+     220,
+     240
+    ],
+    [
+     "in_plant_fern",
+     610,
+     300
+    ],
+    [
+     "in_plant_fern",
+     74,
+     306
+    ],
+    [
+     "s18_basket",
+     262,
+     100
+    ],
+    [
+     "in_rack",
+     500,
+     90
+    ],
+    [
+     "in_clock",
+     600,
+     46
+    ]
+   ],
+   "wall_deco": [
+    [
+     "in_hanging_lantern",
+     250,
+     46
+    ],
+    [
+     "in_hanging_lantern",
+     430,
+     46
+    ],
+    [
+     "in_window_shop",
+     340,
+     38
+    ],
+    [
+     "in_painting_shop",
+     540,
+     42
+    ]
+   ],
+   "npcs": [
+    [
+     "archivist_thal",
+     460,
+     210,
+     "Archivist Thal"
+    ]
+   ],
+   "signs": [
+    {
+     "x": 130,
+     "y": 80,
+     "tex": "board",
+     "label": "The Library of Tides",
+     "lines": [
+      "\"Here lie the records of Nerathis, written on shell-paper and kept dry by lantern light.\"",
+      "\"Ask Archivist Thal for the chronicle. Mind the tide tables; they are older than the city.\""
+     ]
+    }
+   ],
+   "sr_props": [
+    {
+     "id": "library_table",
+     "x": 180,
+     "y": 250,
+     "label": "Read the tide chronicle"
+    }
+   ],
+   "sr_chests": [
+    {
+     "id": "sr_lib_cache",
+     "x": 600,
+     "y": 320,
+     "hidden": 1,
+     "name": "Archivist's Drawer",
+     "rew": {
+      "gold": 45,
+      "items": {
+       "potion": 1
+      }
+     },
+     "note": "A drawer of copied maps and pressed sea-flowers."
+    }
+   ],
+   "foes": []
+  },
+  "nerathis_palace": {
+   "name": "Palace of Tides",
+   "size": [
+    720,
+    420
+   ],
+   "grass": "floor_temple",
+   "trees": 0,
+   "spawn": [
+    360,
+    340
+   ],
+   "wall_tex": "wall_stone",
+   "walls": [
+    [
+     360,
+     18,
+     720,
+     36
+    ],
+    [
+     8,
+     210,
+     16,
+     420
+    ],
+    [
+     712,
+     210,
+     16,
+     420
+    ],
+    [
+     360,
+     410,
+     720,
+     20
+    ]
+   ],
+   "path_tex": "floor_rug",
+   "tint": [
+    1985114,
+    0.08
+   ],
+   "paths": [],
+   "rugs": [
+    [
+     "in_rug_inn",
+     360,
+     200,
+     280,
+     56
+    ],
+    [
+     "in_rug_inn_tall",
+     360,
+     310,
+     72,
+     110
+    ]
+   ],
+   "deco": [],
+   "doors": [
+    {
+     "x": 360,
+     "y": 394,
+     "w": 44,
+     "h": 22,
+     "to": "nerathis",
+     "sp": [
+      700,
+      290
+     ],
+     "label": "Nerathis",
+     "door_tex": "door_wood"
+    }
+   ],
+   "props": [
+    [
+     "in_armchair",
+     290,
+     116
+    ],
+    [
+     "in_armchair_red",
+     430,
+     116
+    ],
+    [
+     "in_table",
+     360,
+     132
+    ],
+    [
+     "in_bookshelf",
+     70,
+     100
+    ],
+    [
+     "in_bookshelf",
+     650,
+     100
+    ],
+    [
+     "in_plant_fern",
+     110,
+     330
+    ],
+    [
+     "in_plant_fern",
+     610,
+     330
+    ],
+    [
+     "s16_bench",
+     180,
+     260
+    ],
+    [
+     "s16_bench",
+     540,
+     260
+    ]
+   ],
+   "wall_deco": [
+    [
+     "in_window_shop",
+     200,
+     40
+    ],
+    [
+     "in_window_shop",
+     520,
+     40
+    ],
+    [
+     "in_hanging_lantern",
+     360,
+     44
+    ],
+    [
+     "in_painting_shop",
+     90,
+     42
+    ],
+    [
+     "in_painting_shop",
+     630,
+     42
+    ]
+   ],
+   "npcs": [
+    [
+     "chancellor_vessa",
+     360,
+     200,
+     "Chancellor Vessa"
+    ]
+   ],
+   "signs": [
+    {
+     "x": 560,
+     "y": 80,
+     "tex": "board",
+     "label": "The Council's Oath",
+     "lines": [
+      "\"We, the Council of Nerathis, keep the wells, the markets and the old stair. What the sea takes, we remember.\"",
+      "A newer line, scratched below: \"The Tidewarden's seat stands empty. The tide will not wait forever.\""
+     ]
+    }
+   ],
+   "sr_props": [
+    {
+     "id": "council_oath",
+     "x": 560,
+     "y": 110,
+     "label": "Read the Council's oath"
+    }
+   ],
+   "foes": []
+  },
+  "pearlhaven": {
+   "name": "Pearlhaven",
+   "size": [
+    1000,
+    640
+   ],
+   "grass": "sr_stone",
+   "path_tex": "sr_path",
+   "trees": 0,
+   "spawn": [
+    90,
+    400
+   ],
+   "tint": [
+    2779770,
+    0.1
+   ],
+   "paths": [
+    [
+     480,
+     400,
+     860,
+     30
+    ],
+    [
+     480,
+     480,
+     28,
+     240
+    ],
+    [
+     300,
+     350,
+     30,
+     160
+    ],
+    [
+     680,
+     440,
+     28,
+     260
+    ],
+    [
+     760,
+     560,
+     200,
+     26
+    ]
+   ],
+   "deco": [
+    [
+     "sr_coral_a",
+     12
+    ],
+    [
+     "sr_coral_b",
+     8
+    ],
+    [
+     "sr_coral_c",
+     10
+    ],
+    [
+     "sr_kelp",
+     8
+    ],
+    [
+     "sr_anemone",
+     8
+    ]
+   ],
+   "props": [
+    [
+     "sr_arch",
+     140,
+     330
+    ],
+    [
+     "sr_house_a",
+     230,
+     190
+    ],
+    [
+     "sr_house_b",
+     350,
+     180
+    ],
+    [
+     "sr_house_c",
+     180,
+     300
+    ],
+    [
+     "sr_stall",
+     440,
+     330
+    ],
+    [
+     "sr_stall",
+     600,
+     300
+    ],
+    [
+     "sr_column",
+     300,
+     300
+    ],
+    [
+     "sr_column",
+     660,
+     360
+    ],
+    [
+     "sr_column",
+     560,
+     520
+    ],
+    [
+     "sr_column",
+     860,
+     380
+    ],
+    [
+     "sr_dock",
+     700,
+     580
+    ],
+    [
+     "sr_dock",
+     830,
+     580
+    ],
+    [
+     "sr_boat",
+     765,
+     560
+    ],
+    [
+     "sr_coral_b",
+     940,
+     520
+    ],
+    [
+     "sr_coral_a",
+     170,
+     560
+    ],
+    [
+     "sr_coral_c",
+     120,
+     470
+    ],
+    [
+     "s18_crate",
+     520,
+     320
+    ],
+    [
+     "s18_crate",
+     650,
+     280
+    ],
+    [
+     "s18_barrel",
+     480,
+     360
+    ],
+    [
+     "s18_barrel",
+     680,
+     350
+    ],
+    [
+     "s16_bench",
+     360,
+     400
+    ],
+    [
+     "s16_brazier",
+     300,
+     470
+    ],
+    [
+     "s16_brazier",
+     820,
+     470
+    ]
+   ],
+   "npcs": [
+    [
+     "broker_jessa",
+     520,
+     385,
+     "Broker Jessa"
+    ],
+    [
+     "hunter_rook",
+     700,
+     460,
+     "Rook"
+    ]
+   ],
+   "doors": [
+    {
+     "x": 10,
+     "y": 400,
+     "w": 30,
+     "h": 90,
+     "to": "nerathis",
+     "sp": [
+      1310,
+      300
+     ],
+     "label": "Nerathis"
+    }
+   ],
+   "sr_props": [
+    {
+     "id": "pearl_shop",
+     "x": 440,
+     "y": 385,
+     "label": "Browse Pearlhaven wares"
+    },
+    {
+     "id": "pearl_auction",
+     "x": 600,
+     "y": 420,
+     "label": "Inspect the sealed pearl lot"
+    },
+    {
+     "id": "tide_1",
+     "x": 560,
+     "y": 560,
+     "label": "Touch the restless tide pool"
+    }
+   ],
+   "sr_signs": [
+    {
+     "x": 170,
+     "y": 440,
+     "tex": "board",
+     "label": "Pearlhaven Market",
+     "lines": [
+      "\"PEARLHAVEN - fair trade for fair tides. Pearl buyers meet at the auction block. No diving past the third reef.\"",
+      "\"Travellers: the road west leads to Nerathis. The old stair to the Drowned Sanctum lies through Oldwater.\""
+     ]
+    },
+    {
+     "x": 790,
+     "y": 330,
+     "tex": "board",
+     "label": "The Vanished Tidewarden",
+     "lines": [
+      "A weather-stained notice: \"Lady Mirelle, Tidewarden of Nerathis, has not been seen for three nights. Any who know her fate, speak to Captain Orla.\"",
+      "Someone has drawn a small wave beneath it, and a second line: \"The sea keeps what it is owed.\""
+     ]
+    }
+   ],
+   "sr_chests": [
+    {
+     "id": "sr_ph_chest",
+     "x": 900,
+     "y": 120,
+     "name": "Traveller's Chest",
+     "rew": {
+      "gold": 70,
+      "items": {
+       "tonic": 1
+      }
+     },
+     "note": "Left by a merchant who did not come back for it."
+    },
+    {
+     "id": "sr_ph_cache",
+     "x": 60,
+     "y": 600,
+     "hidden": 1,
+     "name": "Low-Tide Cache",
+     "rew": {
+      "gold": 50,
+      "items": {
+       "potion": 2
+      }
+     },
+     "note": "Wedged under the low-tide boards."
+    }
+   ],
+   "foes": [
+    [
+     "bell_jelly",
+     "water",
+     930,
+     470
+    ],
+    [
+     "reef_dasher",
+     "water",
+     900,
+     600
+    ]
+   ]
+  },
+  "oldwater": {
+   "name": "Oldwater",
+   "size": [
+    1000,
+    700
+   ],
+   "grass": "sr_stone",
+   "path_tex": "sr_path",
+   "trees": 0,
+   "spawn": [
+    500,
+    90
+   ],
+   "tint": [
+    1989226,
+    0.12
+   ],
+   "paths": [
+    [
+     500,
+     300,
+     32,
+     560
+    ],
+    [
+     500,
+     420,
+     420,
+     30
+    ],
+    [
+     500,
+     560,
+     32,
+     260
+    ]
+   ],
+   "deco": [
+    [
+     "sr_coral_a",
+     12
+    ],
+    [
+     "sr_coral_b",
+     8
+    ],
+    [
+     "sr_coral_c",
+     10
+    ],
+    [
+     "sr_kelp",
+     10
+    ],
+    [
+     "sr_anemone",
+     8
+    ]
+   ],
+   "props": [
+    [
+     "sr_arch",
+     430,
+     625
+    ],
+    [
+     "sr_arch",
+     570,
+     625
+    ],
+    [
+     "sr_house_c",
+     230,
+     180
+    ],
+    [
+     "sr_house_a",
+     350,
+     200
+    ],
+    [
+     "sr_house_b",
+     650,
+     180
+    ],
+    [
+     "sr_house_c",
+     780,
+     400
+    ],
+    [
+     "sr_column",
+     300,
+     480
+    ],
+    [
+     "sr_column",
+     700,
+     480
+    ],
+    [
+     "sr_column",
+     250,
+     610
+    ],
+    [
+     "sr_column",
+     760,
+     600
+    ],
+    [
+     "sr_coral_b",
+     900,
+     240
+    ],
+    [
+     "sr_coral_a",
+     120,
+     400
+    ],
+    [
+     "sr_coral_c",
+     860,
+     540
+    ],
+    [
+     "s16_brazier",
+     380,
+     560
+    ],
+    [
+     "s16_brazier",
+     620,
+     560
+    ],
+    [
+     "s16_bench",
+     560,
+     380
+    ],
+    [
+     "s18_barrel",
+     250,
+     380
+    ]
+   ],
+   "npcs": [
+    [
+     "keeper_maelin",
+     420,
+     320,
+     "Keeper Maelin"
+    ],
+    [
+     "weaver_ysra",
+     640,
+     420,
+     "Weaver Ysra"
+    ],
+    [
+     "drummer_halden",
+     300,
+     420,
+     "Drummer Halden"
+    ]
+   ],
+   "doors": [
+    {
+     "x": 500,
+     "y": 10,
+     "w": 100,
+     "h": 22,
+     "to": "nerathis",
+     "sp": [
+      260,
+      800
+     ],
+     "label": "Nerathis"
+    },
+    {
+     "x": 500,
+     "y": 686,
+     "w": 100,
+     "h": 22,
+     "to": "drowned_sanctum",
+     "sp": [
+      500,
+      90
+     ],
+     "label": "The Drowned Sanctum",
+     "req": "quest_sr_water",
+     "deny": "The old stair is drowned in a restless tide. Calm the three tide pools for Keeper Maelin first."
+    }
+   ],
+   "sr_props": [
+    {
+     "id": "tide_2",
+     "x": 720,
+     "y": 540,
+     "label": "Touch the restless tide pool"
+    },
+    {
+     "id": "mem_1",
+     "x": 300,
+     "y": 300,
+     "label": "Touch the wave stone"
+    },
+    {
+     "id": "mem_2",
+     "x": 330,
+     "y": 560,
+     "label": "Touch the root stone"
+    },
+    {
+     "id": "mem_3",
+     "x": 720,
+     "y": 300,
+     "label": "Touch the gale stone"
+    }
+   ],
+   "sr_signs": [
+    {
+     "x": 560,
+     "y": 120,
+     "tex": "board",
+     "label": "Oldwater",
+     "lines": [
+      "\"OLDWATER - the first shore. Here the tide was first read and the deep first named.\"",
+      "\"Keeper Maelin tends the memory stones. The stair below the arch leads to the Drowned Sanctum.\""
+     ]
+    },
+    {
+     "x": 520,
+     "y": 470,
+     "tex": "board",
+     "label": "The Old Ways",
+     "lines": [
+      "\"Three memory stones keep the old faith of Nerathis. The wave stone remembers water. The root stone remembers earth. The gale stone remembers wind.\"",
+      "\"Touch each with what it remembers, and the stones will wake.\""
+     ]
+    },
+    {
+     "x": 590,
+     "y": 640,
+     "tex": "board",
+     "label": "The Drowned Stair",
+     "lines": [
+      "\"Beyond the arch lies the Drowned Sanctum. In its hall, three basins hold the flood: the wave basin drinks water, the root basin drinks earth, the mist basin drinks wind.\"",
+      "\"Fill each with its own element and the hall drains. Only then will the Coral Warden's hall open.\""
+     ]
+    }
+   ],
+   "sr_chests": [
+    {
+     "id": "sr_ow_chest",
+     "x": 900,
+     "y": 620,
+     "name": "Oldwater Offering Box",
+     "rew": {
+      "gold": 55,
+      "items": {
+       "potion": 1
+      }
+     },
+     "note": "Left for the keepers of the old shore."
+    }
+   ],
+   "foes": [
+    [
+     "drowned_echo",
+     "water",
+     900,
+     300
+    ],
+    [
+     "tide_serpent",
+     "water",
+     130,
+     300
+    ]
+   ]
+  },
+  "hidden_quarter": {
+   "name": "Hidden Quarter",
+   "size": [
+    900,
+    620
+   ],
+   "grass": "sr_stone",
+   "path_tex": "sr_path",
+   "trees": 0,
+   "spawn": [
+    90,
+    420
+   ],
+   "tint": [
+    1194570,
+    0.18
+   ],
+   "paths": [
+    [
+     480,
+     420,
+     780,
+     28
+    ],
+    [
+     480,
+     500,
+     26,
+     200
+    ],
+    [
+     700,
+     420,
+     26,
+     200
+    ]
+   ],
+   "deco": [
+    [
+     "sr_coral_a",
+     10
+    ],
+    [
+     "sr_coral_b",
+     8
+    ],
+    [
+     "sr_coral_c",
+     10
+    ],
+    [
+     "sr_kelp",
+     10
+    ],
+    [
+     "sr_anemone",
+     8
+    ]
+   ],
+   "props": [
+    [
+     "sr_arch",
+     150,
+     370
+    ],
+    [
+     "sr_house_b",
+     210,
+     190
+    ],
+    [
+     "sr_house_c",
+     330,
+     190
+    ],
+    [
+     "sr_house_a",
+     540,
+     470
+    ],
+    [
+     "sr_stall",
+     628,
+     232
+    ],
+    [
+     "sr_column",
+     260,
+     480
+    ],
+    [
+     "sr_column",
+     420,
+     320
+    ],
+    [
+     "sr_column",
+     760,
+     320
+    ],
+    [
+     "sr_column",
+     300,
+     520
+    ],
+    [
+     "sr_bridge",
+     450,
+     522
+    ],
+    [
+     "sr_dock",
+     780,
+     560
+    ],
+    [
+     "sr_boat",
+     830,
+     540
+    ],
+    [
+     "sr_coral_b",
+     860,
+     220
+    ],
+    [
+     "sr_coral_a",
+     380,
+     560
+    ],
+    [
+     "sr_coral_c",
+     170,
+     300
+    ],
+    [
+     "s16_brazier",
+     480,
+     340
+    ],
+    [
+     "s16_brazier",
+     740,
+     470
+    ],
+    [
+     "s18_crate",
+     680,
+     270
+    ],
+    [
+     "s18_barrel",
+     590,
+     290
+    ]
+   ],
+   "npcs": [
+    [
+     "elder_nyx",
+     420,
+     330,
+     "Elder Nyx"
+    ],
+    [
+     "wren",
+     690,
+     500,
+     "Wren"
+    ]
+   ],
+   "doors": [
+    {
+     "x": 10,
+     "y": 420,
+     "w": 30,
+     "h": 90,
+     "to": "nerathis",
+     "sp": [
+      1305,
+      720
+     ],
+     "label": "Nerathis"
+    }
+   ],
+   "sr_props": [
+    {
+     "id": "hq_shop",
+     "x": 628,
+     "y": 290,
+     "label": "Trade at the quarter's stall"
+    },
+    {
+     "id": "hq_lantern",
+     "x": 430,
+     "y": 262,
+     "label": "Inspect the tide-lantern"
+    }
+   ],
+   "sr_signs": [
+    {
+     "x": 250,
+     "y": 380,
+     "tex": "board",
+     "label": "The Hidden Quarter",
+     "lines": [
+      "\"We were here before the palace, and we will be here after. The sea keeps our doors.\"",
+      "\"Travel quietly. What is found here is shared, not sold.\""
+     ]
+    }
+   ],
+   "sr_chests": [
+    {
+     "id": "sr_hq_chest",
+     "x": 840,
+     "y": 590,
+     "name": "Quiet Quarter Chest",
+     "rew": {
+      "gold": 80,
+      "items": {
+       "tonic": 1
+      }
+     },
+     "note": "A plain chest with no lock. The quarter shares what it keeps."
+    }
+   ],
+   "foes": []
+  },
+  "drowned_sanctum": {
+   "name": "The Drowned Sanctum",
+   "size": [
+    1500,
+    1000
+   ],
+   "grass": "sr_stone",
+   "path_tex": "sr_path",
+   "trees": 0,
+   "spawn": [
+    500,
+    90
+   ],
+   "tint": [
+    1197146,
+    0.2
+   ],
+   "paths": [
+    [
+     500,
+     250,
+     32,
+     340
+    ],
+    [
+     500,
+     520,
+     520,
+     28
+    ],
+    [
+     880,
+     660,
+     28,
+     300
+    ],
+    [
+     1210,
+     560,
+     660,
+     28
+    ],
+    [
+     1210,
+     700,
+     28,
+     300
+    ]
+   ],
+   "deco": [
+    [
+     "sr_coral_a",
+     14
+    ],
+    [
+     "sr_coral_b",
+     10
+    ],
+    [
+     "sr_coral_c",
+     12
+    ],
+    [
+     "sr_kelp",
+     12
+    ],
+    [
+     "sr_anemone",
+     10
+    ]
+   ],
+   "props": [
+    [
+     "sr_arch",
+     430,
+     120
+    ],
+    [
+     "sr_arch",
+     570,
+     120
+    ],
+    [
+     "sr_column",
+     380,
+     180
+    ],
+    [
+     "sr_column",
+     620,
+     180
+    ],
+    [
+     "sr_column",
+     380,
+     320
+    ],
+    [
+     "sr_column",
+     620,
+     320
+    ],
+    [
+     "sr_column",
+     380,
+     460
+    ],
+    [
+     "sr_column",
+     620,
+     460
+    ],
+    [
+     "sr_column",
+     1080,
+     220
+    ],
+    [
+     "sr_column",
+     1080,
+     640
+    ],
+    [
+     "sr_column",
+     1400,
+     220
+    ],
+    [
+     "sr_column",
+     1400,
+     640
+    ],
+    [
+     "sr_bridge",
+     880,
+     560
+    ],
+    [
+     "sr_bridge",
+     1210,
+     560
+    ],
+    [
+     "sr_coral_b",
+     130,
+     140
+    ],
+    [
+     "sr_coral_a",
+     900,
+     140
+    ],
+    [
+     "sr_coral_c",
+     1380,
+     900
+    ],
+    [
+     "sr_coral_b",
+     120,
+     760
+    ],
+    [
+     "s16_brazier",
+     430,
+     420
+    ],
+    [
+     "s16_brazier",
+     570,
+     420
+    ]
+   ],
+   "signs": [
+    {
+     "x": 560,
+     "y": 150,
+     "tex": "board",
+     "label": "The Rite of Tides",
+     "lines": [
+      "Carved in a hand older than Nerathis: \"Three basins hold the flood. The wave basin drinks only water. The root basin drinks only earth. The mist basin drinks only wind.\"",
+      "\"Fill each with its own element and the hall drains a step. When all three are full, the way east opens.\""
+     ]
+    },
+    {
+     "x": 1070,
+     "y": 380,
+     "tex": "board",
+     "label": "The Warden's Charge",
+     "lines": [
+      "\"The Coral Warden kept the deep gate. Its coral shell turns steel aside; Fire scorches the shell and opens it wide.\"",
+      "\"When it weakens it calls its jelly wards. Strike it while the shell is cracked.\""
+     ]
+    },
+    {
+     "x": 1350,
+     "y": 860,
+     "tex": "board",
+     "label": "The Deep Hall",
+     "lines": [
+      "\"Beyond this gate, the Gatekeeper of the deep hall waits. Find the three rightful currents before you pass.\""
+     ]
+    }
+   ],
+   "sr_props": [
+    {
+     "id": "basin_water",
+     "x": 360,
+     "y": 540,
+     "label": "Touch the wave basin"
+    },
+    {
+     "id": "basin_earth",
+     "x": 500,
+     "y": 640,
+     "label": "Touch the root basin"
+    },
+    {
+     "id": "basin_wind",
+     "x": 640,
+     "y": 540,
+     "label": "Touch the mist basin"
+    }
+   ],
+   "sr_chests": [
+    {
+     "id": "sr_ds_chest",
+     "x": 1340,
+     "y": 180,
+     "name": "Sanctum Reliquary",
+     "rew": {
+      "gold": 100,
+      "items": {
+       "tonic": 2
+      }
+     },
+     "note": "Offerings left for the Warden of the deep gate."
+    },
+    {
+     "id": "sr_ds_hidden",
+     "x": 120,
+     "y": 940,
+     "hidden": 1,
+     "name": "Hidden Chamber Cache",
+     "rew": {
+      "gold": 90,
+      "items": {
+       "tonic": 1,
+       "potion": 1
+      }
+     },
+     "note": "A dry chamber behind a fallen slab, untouched for an age."
+    }
+   ],
+   "doors": [
+    {
+     "x": 500,
+     "y": 10,
+     "w": 100,
+     "h": 22,
+     "to": "oldwater",
+     "sp": [
+      500,
+      620
+     ],
+     "label": "Oldwater"
+    },
+    {
+     "x": 1490,
+     "y": 800,
+     "w": 26,
+     "h": 90,
+     "to": "sanctum_deep",
+     "sp": [
+      100,
+      500
+     ],
+     "label": "The Deep Hall",
+     "req": "sr_upper_open",
+     "deny": "The sanctum tide gate is shut. Drain the hall with the three basins and quiet the Coral Warden."
+    }
+   ],
+   "miniboss": {
+    "type": "coral_warden",
+    "el": "water",
+    "x": 1230,
+    "y": 420,
+    "flag": "coral_warden_down"
+   },
+   "foes": [
+    [
+     "bell_jelly",
+     "water",
+     420,
+     760
+    ],
+    [
+     "drowned_echo",
+     "water",
+     760,
+     260
+    ],
+    [
+     "silt_stalker",
+     "water",
+     820,
+     760
+    ],
+    [
+     "tide_serpent",
+     "water",
+     340,
+     380
+    ]
+   ]
+  },
+  "sanctum_deep": {
+   "name": "Deep Hall",
+   "size": [
+    1400,
+    900
+   ],
+   "grass": "sr_stone",
+   "path_tex": "sr_path",
+   "trees": 0,
+   "spawn": [
+    100,
+    500
+   ],
+   "tint": [
+    932434,
+    0.22
+   ],
+   "paths": [
+    [
+     420,
+     500,
+     620,
+     28
+    ],
+    [
+     460,
+     520,
+     28,
+     280
+    ],
+    [
+     960,
+     600,
+     760,
+     28
+    ],
+    [
+     1340,
+     520,
+     28,
+     240
+    ],
+    [
+     960,
+     700,
+     28,
+     220
+    ]
+   ],
+   "deco": [
+    [
+     "sr_coral_a",
+     12
+    ],
+    [
+     "sr_coral_b",
+     10
+    ],
+    [
+     "sr_coral_c",
+     12
+    ],
+    [
+     "sr_kelp",
+     10
+    ],
+    [
+     "sr_anemone",
+     10
+    ]
+   ],
+   "props": [
+    [
+     "sr_arch",
+     110,
+     400
+    ],
+    [
+     "sr_column",
+     200,
+     220
+    ],
+    [
+     "sr_column",
+     650,
+     220
+    ],
+    [
+     "sr_column",
+     200,
+     720
+    ],
+    [
+     "sr_column",
+     650,
+     720
+    ],
+    [
+     "sr_column",
+     880,
+     280
+    ],
+    [
+     "sr_column",
+     880,
+     680
+    ],
+    [
+     "sr_column",
+     1240,
+     200
+    ],
+    [
+     "sr_column",
+     1240,
+     780
+    ],
+    [
+     "sr_bridge",
+     900,
+     480
+    ],
+    [
+     "sr_bridge",
+     960,
+     480
+    ],
+    [
+     "sr_coral_b",
+     760,
+     160
+    ],
+    [
+     "sr_coral_a",
+     180,
+     820
+    ],
+    [
+     "sr_coral_c",
+     1180,
+     860
+    ],
+    [
+     "s16_brazier",
+     270,
+     500
+    ],
+    [
+     "s16_brazier",
+     700,
+     620
+    ]
+   ],
+   "signs": [
+    {
+     "x": 170,
+     "y": 580,
+     "tex": "board",
+     "label": "The Four Currents",
+     "lines": [
+      "\"Three currents hold Nerathis: the wave, the root and the gale. Fire belongs to the land, not the deep.\"",
+      "\"Wake the three with their own elements. Wake the ember rune here and the hall turns over.\""
+     ]
+    },
+    {
+     "x": 820,
+     "y": 240,
+     "tex": "board",
+     "label": "The Gatekeeper",
+     "lines": [
+      "\"The Gatekeeper wears the sea-mist as a shield. Wind scatters the mist; then Earth bites its stone and every blow lands true.\"",
+      "\"It calls drowned echoes when it weakens.\""
+     ]
+    }
+   ],
+   "sr_props": [
+    {
+     "id": "rune_water",
+     "x": 320,
+     "y": 360,
+     "label": "Touch the wave rune"
+    },
+    {
+     "id": "rune_earth",
+     "x": 460,
+     "y": 360,
+     "label": "Touch the root rune"
+    },
+    {
+     "id": "rune_wind",
+     "x": 600,
+     "y": 360,
+     "label": "Touch the gale rune"
+    },
+    {
+     "id": "rune_fire",
+     "x": 460,
+     "y": 540,
+     "label": "Touch the ember rune"
+    }
+   ],
+   "sr_chests": [
+    {
+     "id": "sr_sd_chest",
+     "x": 1320,
+     "y": 820,
+     "name": "Gatekeeper's Vault",
+     "rew": {
+      "gold": 120,
+      "items": {
+       "tonic": 2
+      }
+     },
+     "note": "The old toll of the deep hall, kept in stone."
+    }
+   ],
+   "miniboss": {
+    "type": "abyssal_gatekeeper",
+    "el": "water",
+    "x": 1080,
+    "y": 480,
+    "flag": "abyssal_gatekeeper_down"
+   },
+   "foes": [
+    [
+     "drowned_echo",
+     "water",
+     900,
+     300
+    ],
+    [
+     "reef_dasher",
+     "water",
+     900,
+     660
+    ],
+    [
+     "salt_brute",
+     "water",
+     1240,
+     300
+    ],
+    [
+     "tide_serpent",
+     "water",
+     1080,
+     760
+    ],
+    [
+     "silt_stalker",
+     "water",
+     1000,
+     580
+    ]
+   ],
+   "doors": [
+    {
+     "x": 10,
+     "y": 500,
+     "w": 30,
+     "h": 90,
+     "to": "drowned_sanctum",
+     "sp": [
+      1440,
+      800
+     ],
+     "label": "The Upper Sanctum"
+    },
+    {
+     "x": 1390,
+     "y": 400,
+     "w": 24,
+     "h": 90,
+     "to": "sanctum_core",
+     "sp": [
+      90,
+      500
+     ],
+     "label": "The Throne of Tides",
+     "req": "sr_deep_open",
+     "deny": "The Gatekeeper bars the core stair. Wake the three rightful currents and lay it to rest."
+    }
+   ]
+  },
+  "sanctum_core": {
+   "name": "Throne of Tides",
+   "size": [
+    900,
+    720
+   ],
+   "grass": "sr_stone",
+   "path_tex": "sr_path",
+   "trees": 0,
+   "spawn": [
+    90,
+    500
+   ],
+   "tint": [
+    799312,
+    0.24
+   ],
+   "paths": [
+    [
+     450,
+     500,
+     660,
+     30
+    ],
+    [
+     450,
+     420,
+     30,
+     180
+    ]
+   ],
+   "deco": [
+    [
+     "sr_coral_a",
+     8
+    ],
+    [
+     "sr_coral_b",
+     6
+    ],
+    [
+     "sr_coral_c",
+     8
+    ],
+    [
+     "sr_kelp",
+     8
+    ],
+    [
+     "sr_anemone",
+     6
+    ]
+   ],
+   "props": [
+    [
+     "sr_arch",
+     110,
+     400
+    ],
+    [
+     "sr_column",
+     170,
+     200
+    ],
+    [
+     "sr_column",
+     730,
+     200
+    ],
+    [
+     "sr_column",
+     170,
+     600
+    ],
+    [
+     "sr_column",
+     730,
+     600
+    ],
+    [
+     "sr_bridge",
+     450,
+     140
+    ],
+    [
+     "sr_coral_b",
+     840,
+     640
+    ],
+    [
+     "sr_coral_a",
+     60,
+     680
+    ],
+    [
+     "sr_coral_c",
+     820,
+     80
+    ]
+   ],
+   "signs": [
+    {
+     "x": 180,
+     "y": 680,
+     "tex": "board",
+     "label": "The Crown of Tides",
+     "lines": [
+      "\"The crown drinks from the three wells. Seal the wave well with water, the root well with earth, the mist well with wind.\"",
+      "\"Every sealed well dims the crown. When three are sealed, the Sovereign is mortal, and Earth bites deepest.\""
+     ]
+    }
+   ],
+   "boss": [
+    450,
+    330
+   ],
+   "bossFlag": "sr_king_down",
+   "bossType": "tideking",
+   "bossEl": "water",
+   "foes": [],
+   "doors": [
+    {
+     "x": 10,
+     "y": 500,
+     "w": 30,
+     "h": 90,
+     "to": "sanctum_deep",
+     "sp": [
+      1340,
+      400
+     ],
+     "label": "The Deep Hall"
     }
    ]
   }

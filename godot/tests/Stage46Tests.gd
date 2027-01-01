@@ -124,8 +124,8 @@ func _run_all() -> void:
 # ------------------------------------------------------------------ 1 data
 func _t_data() -> void:
 	print("\n-- Emberdeep: data, world map and registered content --")
-	ok(Data.areas.has("ember_forge") and Data.areas.has("emberfall_mine") and Data.areas.has("slag_vault") and Data.areas.has("ashfall_overlook") and Data.areas.size() == 17, "r3: four Emberdeep areas exist and areas total 17", str(Data.areas.size()))
-	ok(Data.map_nodes.size() == 17 and Data.map_links.size() == 16, "r3: the legacy map has 17 nodes and 16 links", "%d/%d" % [Data.map_nodes.size(), Data.map_links.size()])
+	ok(Data.areas.has("ember_forge") and Data.areas.has("emberfall_mine") and Data.areas.has("slag_vault") and Data.areas.has("ashfall_overlook") and Data.areas.size() == 26, "r3: Emberdeep plus Sunken areas exist and areas total 26", str(Data.areas.size()))
+	ok(Data.map_nodes.size() == 26 and Data.map_links.size() == 26, "r3: the legacy map has 26 nodes and 26 links", "%d/%d" % [Data.map_nodes.size(), Data.map_links.size()])
 	var loc_ok := true
 	for lid in ["caves", "ember_forge", "emberfall_mine", "slag_vault", "ashfall_overlook"]:
 		var loc: Dictionary = Data.world_location(lid)
@@ -158,7 +158,7 @@ func _t_data() -> void:
 	ok(npc_ok, "r3: three new NPCs have sprites, dialogue, behaviour data and portraits")
 	ok(PortraitArt.char_for_title("Gatewatch Orrin") == "gatewatch_orrin" and PortraitArt.char_for_title("Foreman Dalk") == "foreman_dalk" and PortraitArt.char_for_title("Rilla") == "rilla", "r3: new NPC names map to their portraits")
 	ok(str(Data.dialogue["gatewatch_orrin"]["who"]) == "Gatewatch Orrin" and Data.dialogue["gatewatch_orrin"]["offer"].size() >= 3 and str(Data.LORE_BASE["gatewatch_orrin"]["topic"]) != "", "r3: Orrin is the watchful, cryptic entrance NPC")
-	var q_ok := Data.QUEST_IDS.size() == 17
+	var q_ok := Data.QUEST_IDS.size() == 27
 	for q in ["watchfire", "fireheart", "siphon", "miners"]:
 		if not Data.QUEST_IDS.has(q) or not Data.QUEST_META.has(q) or not Data.choice_defs.has("quest_" + q) or not Timeline.QUEST_CHOICE.has(q):
 			q_ok = false

@@ -21,7 +21,7 @@ TIMELINE_GD = os.path.join(ROOT, "godot", "scripts", "autoload", "Timeline.gd")
 
 REGIONS = [
     {"id": "r1_lumen", "n": 1, "name": "Lumen Hollow Vale", "element": "earth", "chapters": [1, 2, 3], "areas": 6, "landmarks": 7, "hidden": 7, "shrines": 2},
-    {"id": "r2_sunken", "n": 2, "name": "The Sunken Reach", "element": "water", "chapters": [4], "areas": 4, "landmarks": 6, "hidden": 5, "shrines": 1},
+    {"id": "r2_sunken", "n": 2, "name": "The Sunken Reach", "element": "water", "chapters": [4], "areas": 13, "landmarks": 6, "hidden": 5, "shrines": 1},
     {"id": "r3_emberdeep", "n": 3, "name": "Emberdeep", "element": "fire", "chapters": [5], "areas": 5, "landmarks": 6, "hidden": 5, "shrines": 1},
     {"id": "r4_hollowmere", "n": 4, "name": "Hollowmere", "element": "earth", "chapters": [6], "areas": 3, "landmarks": 6, "hidden": 4, "shrines": 1},
     {"id": "r5_cloister", "n": 5, "name": "The Spiral Cloister", "element": "veil", "chapters": [7], "areas": 2, "landmarks": 6, "hidden": 4, "shrines": 1},
@@ -41,6 +41,9 @@ AREAS = [
     ("tobin_shop", "r1_lumen", 1, True), ("lantern_rest", "r1_lumen", 1, True), ("maren_cottage", "r1_lumen", 1, True),
     ("ruins", "r2_sunken", 2, True), ("caves", "r3_emberdeep", 2, True), ("veilgate", "r8_veilgate", 5, True), ("temple", "r8_veilgate", 10, True),
     ("tidewatch", "r2_sunken", 4, True), ("bell_deeps", "r2_sunken", 4, True), ("saltwind", "r2_sunken", 4, True),
+    ("nerathis", "r2_sunken", 4, True), ("nerathis_library", "r2_sunken", 4, True), ("nerathis_palace", "r2_sunken", 4, True),
+    ("pearlhaven", "r2_sunken", 4, True), ("oldwater", "r2_sunken", 4, True), ("hidden_quarter", "r2_sunken", 4, True),
+    ("drowned_sanctum", "r2_sunken", 4, True), ("sanctum_deep", "r2_sunken", 4, True), ("sanctum_core", "r2_sunken", 4, True),
     ("ember_forge", "r3_emberdeep", 5, True), ("emberfall_mine", "r3_emberdeep", 5, True), ("slag_vault", "r3_emberdeep", 5, True),
     ("ashfall_overlook", "r3_emberdeep", 5, True),
     ("hollowmere", "r4_hollowmere", 6, False), ("mirewalk", "r4_hollowmere", 6, False), ("old_hall", "r4_hollowmere", 6, False),
@@ -57,6 +60,11 @@ ROUTES = [
     ("ruins", "veilgate", ["veilgate_open"], "existing"), ("veilgate", "temple", ["boss3"], "existing"),
     ("village", "hollowmere", ["road_west"], "planned"), ("ruins", "tidewatch", [], "existing"),
     ("ruins", "bell_deeps", ["quest_pearls"], "existing"), ("tidewatch", "saltwind", ["tide_heart"], "existing"),
+    ("ruins", "nerathis", [], "existing"), ("nerathis", "nerathis_library", [], "existing"),
+    ("nerathis", "nerathis_palace", [], "existing"), ("nerathis", "pearlhaven", [], "existing"),
+    ("nerathis", "oldwater", [], "existing"), ("nerathis", "tidewatch", [], "existing"),
+    ("nerathis", "hidden_quarter", [], "existing"), ("oldwater", "drowned_sanctum", [], "existing"),
+    ("drowned_sanctum", "sanctum_deep", [], "existing"), ("sanctum_deep", "sanctum_core", [], "existing"),
     ("tidewatch", "saltmere", ["tide_heart", "cloister_done", "gale_heart"], "planned"), ("tidewatch", "mirewalk", ["road_west"], "planned"),
     ("caves", "ember_forge", [], "existing"), ("caves", "emberfall_mine", ["quest_embers"], "existing"),
     ("emberfall_mine", "slag_vault", ["emberfall_cleared"], "existing"), ("caves", "ashfall_overlook", ["boss2"], "existing"),
@@ -248,11 +256,11 @@ def main():
     # 2. areas
     section("2. Areas")
     area_ids = {a[0] for a in AREAS}
-    if len(AREAS) != 30: err("expected 30 areas, got %d" % len(AREAS))
+    if len(AREAS) != 39: err("expected 39 areas, got %d" % len(AREAS))
     existing_bp = {a[0] for a in AREAS if a[3]}
     if existing_bp != set(godot_areas.keys()):
         err("existing area ids differ from areas.json: missing %s extra %s" % (sorted(set(godot_areas) - existing_bp), sorted(existing_bp - set(godot_areas))))
-    if len(existing_bp) != 17: err("expected 17 existing areas")
+    if len(existing_bp) != 26: err("expected 26 existing areas")
     new_bp = {a[0] for a in AREAS if not a[3]}
     if len(new_bp) != 13: err("expected 13 planned areas")
     for aid, rid, intro, is_existing in AREAS:
@@ -263,7 +271,7 @@ def main():
     for r in REGIONS:
         n = sum(1 for a in AREAS if a[1] == r["id"])
         if n != r["areas"]: err("%s: area count %d != declared %d" % (r["id"], n, r["areas"]))
-    if sum(r["areas"] for r in REGIONS) != 30: err("region area counts do not sum to 30")
+    if sum(r["areas"] for r in REGIONS) != 39: err("region area counts do not sum to 39")
     map_ids = {n[0] for n in godot_map["MAP_NODES"]}
     if map_ids != set(godot_areas.keys()): err("map.json nodes differ from areas.json")
     out.append("OK     30 areas (13 existing match areas.json, 17 planned); every area id in docs; all have a region")
@@ -280,8 +288,8 @@ def main():
         for t in req:
             if t not in TOKENS: err("route %s-%s requires unknown token %s" % (a, b, t))
         if st not in ("existing", "planned"): err("bad route status: " + st)
-    if len(ROUTES) != 31: err("expected 31 routes, got %d" % len(ROUTES))
-    if sum(1 for r in ROUTES if r[3] == "existing") != 16: err("expected 16 existing routes")
+    if len(ROUTES) != 41: err("expected 41 routes, got %d" % len(ROUTES))
+    if sum(1 for r in ROUTES if r[3] == "existing") != 26: err("expected 26 existing routes")
     if sum(1 for r in ROUTES if r[3] == "planned") != 15: err("expected 15 planned routes")
     door_pairs = set()
     for aid, ad in godot_areas.items():
@@ -405,8 +413,8 @@ def main():
         if q[1] != ename: err("existing quest name changed: %s -> %s" % (eid, q[1]))
         if q[8] is not True: err("existing quest not marked existing: " + eid)
         if ("\"%s\"" % ename) not in data_gd: err("existing quest name missing in Data.gd: " + ename)
-    if 'const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden", "waterheart", "tidewatch", "locket", "bells", "watchfire", "fireheart", "siphon", "miners"]' not in data_gd:
-        err("Data.gd QUEST_IDS is not the Stage 46 set")
+    if 'const QUEST_IDS := ["flicker", "glow", "secret", "trial", "pearls", "embers", "promises", "nooks", "garden", "waterheart", "tidewatch", "locket", "bells", "watchfire", "fireheart", "siphon", "miners", "sr_hunt", "sr_market", "sr_smith", "sr_lost", "sr_salt", "sr_pearls", "sr_smuggle", "sr_water", "sr_sanctum", "sr_oldways"]' not in data_gd:
+        err("Data.gd QUEST_IDS is not the Stage 47 set")
     promise_ids = {q[0] for q in QUESTS if q[7]}
     if promise_ids != set(PROMISES): err("promise quest set differs from the six original quests: %s" % sorted(promise_ids))
     for q in QUESTS:

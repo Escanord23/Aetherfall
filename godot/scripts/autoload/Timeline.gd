@@ -12,6 +12,7 @@ const EVENT_DEFS := ["guardian_gloomroot_cleansed", "guardian_ashenwarden_quelle
 	"quest_done_waterheart", "quest_done_tidewatch", "quest_done_locket", "quest_done_bells",
 	"miniboss_tidebound_vanquished", "guardian_drowned_bell_quelled",
 	"miniboss_slagwarden_vanquished", "miniboss_cinder_alpha_vanquished", "emberheart_siphon_broken",
+	"miniboss_coral_warden_vanquished", "miniboss_abyssal_gatekeeper_vanquished", "guardian_tideking_quelled",
 	"quest_done_watchfire", "quest_done_fireheart", "quest_done_siphon", "quest_done_miners"]
 const QUEST_CHOICE := {"flicker": "quest_flicker", "glow": "quest_glow", "secret": "quest_secret", "trial": "quest_trial", "pearls": "quest_pearls", "embers": "quest_embers",
 	"promises": "quest_promises", "nooks": "quest_nooks", "garden": "quest_garden",
@@ -186,6 +187,12 @@ func sync() -> void:
 		_record_silent(tl, "miniboss_cinder_alpha_vanquished")
 	if fl.get("ed_heart_siphon", false):
 		_record_silent(tl, "emberheart_siphon_broken")
+	if fl.get("coral_warden_down", false):
+		_record_silent(tl, "miniboss_coral_warden_vanquished")
+	if fl.get("abyssal_gatekeeper_down", false):
+		_record_silent(tl, "miniboss_abyssal_gatekeeper_vanquished")
+	if fl.get("tideking_down", false):
+		_record_silent(tl, "guardian_tideking_quelled")
 	var end_flag := str(fl.get("ending", ""))
 	if end_flag != "" and Data.endings.has(end_flag):
 		_record_silent(tl, "ending_" + str(Data.endings[end_flag]["well"]))

@@ -462,6 +462,14 @@ func _keep_points() -> Array:
 		keep.append(Vector2(float(c["x"]), float(c["y"])))
 	for pr in area.get("r3_props", []):
 		keep.append(Vector2(float(pr["x"]), float(pr["y"])))
+	for pr in area.get("sr_props", []):
+		keep.append(Vector2(float(pr["x"]), float(pr["y"])))
+	for sg in area.get("sr_signs", []):
+		keep.append(Vector2(float(sg["x"]), float(sg["y"])))
+	for c in area.get("sr_chests", []):
+		keep.append(Vector2(float(c["x"]), float(c["y"])))
+	for n in area.get("sr_npcs", []):
+		keep.append(Vector2(float(n[1]), float(n[2])))
 	for q in area.get("props", []):
 		keep.append(Vector2(float(q[1]), float(q[2])))
 	for f in area.get("r1_foes", []):
@@ -743,7 +751,7 @@ func _build_area() -> void:
 			pois.append({"kind": "tablet", "x": sx + 34.0, "y": sy + 20.0, "label": "Read the shrine tablet", "title": str(Data.plaques.get(area_id, {}).get("title", "Shrine Tablet"))})
 		pois.append({"kind": "shrine", "x": sx, "y": sy + 10.0, "label": "Aether Shrine: save and rest"})
 	# signs
-	for sg in area.get("signs", []) + area.get("r3_signs", []):
+	for sg in area.get("signs", []) + area.get("r3_signs", []) + area.get("sr_signs", []):
 		var sx2 := float(sg["x"])
 		var sy2 := float(sg["y"])
 		_add_sorted_sprite(str(sg.get("tex", "board")), sx2, sy2)
@@ -778,7 +786,7 @@ func _build_area() -> void:
 			_bob(ps)
 		pois.append({"kind": "item", "id": str(l[0]), "item": str(l[1]), "x": float(l[2]), "y": float(l[3]), "sprite": ps, "auto": 20.0})
 	# chests
-	for c in area.get("chests", []) + area.get("r3_chests", []):
+	for c in area.get("chests", []) + area.get("r3_chests", []) + area.get("sr_chests", []):
 		if State.data["opened"].get(str(c["id"]), false):
 			continue
 		var cs := _add_sorted_sprite("chest", float(c["x"]), float(c["y"]))
@@ -789,7 +797,7 @@ func _build_area() -> void:
 				cs.modulate.a = 0.2
 		pois.append({"kind": "chest2", "c": c, "x": float(c["x"]), "y": float(c["y"]), "sprite": cs, "hid": bool(c.get("hidden", 0) == 1), "shown": false, "label": "Sealed cache" if c.has("lock") else "Open chest"})
 	# npcs
-	for n in area.get("npcs", []) + area.get("r3_npcs", []):
+	for n in area.get("npcs", []) + area.get("r3_npcs", []) + area.get("sr_npcs", []):
 		var npc = NPC_SCRIPT.new()
 		npc.setup(self, str(n[0]), float(n[1]), float(n[2]), str(n[3]))
 		ents.add_child(npc)
@@ -900,6 +908,9 @@ func _build_s18_pois() -> void:
 		pois.append({"kind": "s18prop", "prop": pr, "x": float(pr["x"]), "y": float(pr["y"]), "label": str(pr["label"])})
 	# Stage 46: Emberdeep interactive props (braziers, siphons, pylons, vents, forge).
 	for pr in area.get("r3_props", []):
+		pois.append({"kind": "s18prop", "prop": pr, "x": float(pr["x"]), "y": float(pr["y"]), "label": str(pr.get("label", ""))})
+	# Stage 47: Sunken Ruins interactive props.
+	for pr in area.get("sr_props", []):
 		pois.append({"kind": "s18prop", "prop": pr, "x": float(pr["x"]), "y": float(pr["y"]), "label": str(pr.get("label", ""))})
 
 func _build_s16_pois() -> void:
@@ -2148,6 +2159,15 @@ func on_enemy_killed(e) -> void:
 	elif e.type == "cinder_alpha":
 		gold_gain = 50
 		xp_gain = 70
+	elif e.type == "coral_warden":
+		gold_gain = 60
+		xp_gain = 80
+	elif e.type == "abyssal_gatekeeper":
+		gold_gain = 70
+		xp_gain = 90
+	elif e.type == "tideking":
+		gold_gain = 200
+		xp_gain = 220
 	elif e.type == "order_siphon":
 		gold_gain = 0
 		xp_gain = 10
@@ -2186,7 +2206,7 @@ func on_enemy_killed(e) -> void:
 		shake(240.0 if boss_kind else (150.0 if e.type == "bramble_sentinel" else 120.0), 0.007 if boss_kind else 0.006)
 	if e.type in ["gloomroot", "ashenwarden", "veilwarden", "drownedbell"]:
 		boss_down(e.type)
-	elif e.type in ["bramble_sentinel", "tidebound_sentinel", "slagwarden", "cinder_alpha"]:
+	elif e.type in ["bramble_sentinel", "tidebound_sentinel", "slagwarden", "cinder_alpha", "coral_warden", "abyssal_gatekeeper", "tideking"]:
 		boss_down(e.type)
 
 func boss_down(kind: String) -> void:
@@ -2227,6 +2247,64 @@ func boss_down(kind: String) -> void:
 			aw = player.position
 		popup(aw.x, aw.y - 76.0, "CINDER ALPHA CALMED", "#ffd0a0", 18)
 		flash(Color(1.0, 0.7, 0.4), 0.28)
+		Sfx.play("surge")
+		return
+	# Stage 47: Coral Warden mini-boss.
+	if kind == "coral_warden":
+		if State.data["flags"].get("coral_warden_down", false):
+			return
+		State.data["flags"]["coral_warden_down"] = true
+		State.add_gold(60)
+		Timeline.record_event("miniboss_coral_warden_vanquished")
+		State.commit()
+		schedule(900.0, func():
+			toast("The Coral Warden breaks apart. +60 gold")
+			if menu != null:
+				menu.say("Coral Warden", ["The living coral shell splits and the light inside it gutters out.", "The path deeper into the Sanctum opens. +60 gold."], Callable(), "serious", "Coral Warden"))
+		var cw := Vector2(500, 300)
+		if player != null:
+			cw = player.position
+		popup(cw.x, cw.y - 76.0, "CORAL WARDEN BROKEN", "#9fe8ff", 18)
+		flash(Color(0.5, 0.85, 0.95), 0.28)
+		Sfx.play("surge")
+		return
+	# Stage 47: Abyssal Gatekeeper mini-boss.
+	if kind == "abyssal_gatekeeper":
+		if State.data["flags"].get("abyssal_gatekeeper_down", false):
+			return
+		State.data["flags"]["abyssal_gatekeeper_down"] = true
+		State.add_gold(70)
+		Timeline.record_event("miniboss_abyssal_gatekeeper_vanquished")
+		State.commit()
+		schedule(900.0, func():
+			toast("The Abyssal Gatekeeper falls. +70 gold")
+			if menu != null:
+				menu.say("Abyssal Gatekeeper", ["The gate of black water opens at last.", "The Sanctum Core lies beyond. +70 gold."], Callable(), "serious", "Abyssal Gatekeeper"))
+		var ag := Vector2(500, 300)
+		if player != null:
+			ag = player.position
+		popup(ag.x, ag.y - 76.0, "GATEKEEPER FALLEN", "#9fe8ff", 18)
+		flash(Color(0.4, 0.7, 0.95), 0.28)
+		Sfx.play("surge")
+		return
+	# Stage 47: Drowned Sovereign main boss.
+	if kind == "tideking":
+		if State.data["flags"].get("tideking_down", false):
+			return
+		State.data["flags"]["tideking_down"] = true
+		State.give_item("sovereign_crown")
+		State.add_gold(200)
+		Timeline.record_event("guardian_tideking_quelled")
+		State.commit()
+		schedule(900.0, func():
+			toast("The Drowned Sovereign is quelled. +200 gold")
+			if menu != null:
+				menu.say("The Drowned Sovereign", ["The crown of black water sinks into the still pool.", "Nerathis is free of the wrong tide. +200 gold."], Callable(), "serious", "The Drowned Sovereign"))
+		var tk := Vector2(500, 300)
+		if player != null:
+			tk = player.position
+		popup(tk.x, tk.y - 86.0, "DROWNED SOVEREIGN QUELLED", "#bfeaff", 19)
+		flash(Color(0.5, 0.8, 1.0), 0.3)
 		Sfx.play("surge")
 		return
 	# Stage 43: the Tidebound Sentinel guards the stair down into Bell Deeps.
