@@ -140,6 +140,14 @@ const LORE_BASE := {
 	"wren": {"topic": "the old stairs", "lines": [["Look at my goggles! Rook fixed them.", "They show the really old stairs under the harbor wall."], ["I am not scared of the dark. I just do not go in it after lunch."]]},
 	"archivist_thal": {"topic": "Nerathis", "lines": [["Nerathis was not always under the water.", "When the Water Well dimmed and the sea came in, the Council sank the temple."], ["Every king since wore the Tide Crown. The last was Sovereign Nerath."]]},
 	"chancellor_vessa": {"topic": "the Council", "lines": [["The Council of Nerathis governs a city of the living.", "The Tidewarden is our office, not our ruler."], ["Bring me proof before you bring me fear, Wellkeeper."]]},
+	"king_aerandor": {"topic": "the World Tree", "lines": [["The World Tree has fallen silent. Its roots drink, but no song rises.", "I fear the corruption in the Emerald Citadel."], ["You have faced the Verdant Warden. The roots stir again."]]},
+	"elyndra": {"topic": "the Citadel", "lines": [["The inscriptions point to the Emerald Citadel. The Verdant Warden guards the heart.", "Take care. The roots there are old and angry."], ["The Warden is quelled. The heart beats again."]]},
+	"lord_vaelthor": {"topic": "the passage", "lines": [["The passages must be sealed. The king hides the truth.", "Aeloria must be safe."], ["The council's dispute is settled. The kingdom breathes."]]},
+	"greenwood_captain": {"topic": "the borders", "lines": [["Hold the line. The borders are watched.", "Greenwood Guard stands."], ["The borders hold. The kingdom is safe."]]},
+	"thorn_leader": {"topic": "the hunt", "lines": [["The forest stirs. Hunters stand ready.", "Strange tracks in the wood."], ["The corrupted creatures are hunted. The forest rests."]]},
+	"moss_scholar": {"topic": "the lake", "lines": [["The lake remembers. Old inscriptions.", "Knowledge endures."], ["The ancient knowledge is recovered. The lake is still."]]},
+	"briar_commander": {"topic": "the wall", "lines": [["Hold the wall. Briarwatch stands.", "No passage."], ["The borders are defended. Briarwatch holds."]]},
+	"grove_keeper": {"topic": "the grove", "lines": [["The grove is old. Roots run deep.", "Silence here."], ["The inscriptions are read. The grove stirs."]]},
 }
 
 const NPC_BASE := {

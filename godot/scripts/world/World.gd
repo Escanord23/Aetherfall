@@ -2311,6 +2311,7 @@ func boss_down(kind: String) -> void:
 		State.data["flags"]["catacombs_cleared"] = true
 		State.data["flags"]["thorn_hunt_done"] = true
 		State.add_gold(60)
+		Timeline.record_event("miniboss_hollow_treant_vanquished")
 		State.commit()
 		schedule(900.0, func():
 			toast("The Hollow Treant is calmed. +60 gold")
@@ -2332,6 +2333,7 @@ func boss_down(kind: String) -> void:
 		State.data["flags"]["briar_defended"] = true
 		State.data["flags"]["council_resolved"] = true
 		State.add_gold(70)
+		Timeline.record_event("miniboss_emerald_sentinel_vanquished")
 		State.commit()
 		schedule(900.0, func():
 			toast("The Emerald Sentinel falls. +70 gold")
@@ -2352,6 +2354,8 @@ func boss_down(kind: String) -> void:
 		State.data["flags"]["world_tree_awakened"] = true
 		State.give_item("verdant_crown")
 		State.add_gold(200)
+		Timeline.record_event("guardian_verdant_warden_quelled")
+		Timeline.record_event("world_tree_awakened")
 		State.commit()
 		schedule(900.0, func():
 			toast("The Verdant Warden is quelled. +200 gold")

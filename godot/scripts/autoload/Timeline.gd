@@ -15,7 +15,8 @@ const EVENT_DEFS := ["guardian_gloomroot_cleansed", "guardian_ashenwarden_quelle
 	"miniboss_coral_warden_vanquished", "miniboss_abyssal_gatekeeper_vanquished", "guardian_tideking_quelled",
 	"miniboss_hollow_treant_vanquished", "miniboss_emerald_sentinel_vanquished", "guardian_verdant_warden_quelled",
 	"world_tree_awakened",
-	"quest_done_watchfire", "quest_done_fireheart", "quest_done_siphon", "quest_done_miners"]
+	"quest_done_watchfire", "quest_done_fireheart", "quest_done_siphon", "quest_done_miners",
+	"quest_done_vk_main", "quest_done_vk_politics", "quest_done_vk_grove", "quest_done_vk_catacombs", "quest_done_vk_thorn", "quest_done_vk_moss", "quest_done_vk_briar", "quest_done_vk_citadel"]
 const QUEST_CHOICE := {"flicker": "quest_flicker", "glow": "quest_glow", "secret": "quest_secret", "trial": "quest_trial", "pearls": "quest_pearls", "embers": "quest_embers",
 	"promises": "quest_promises", "nooks": "quest_nooks", "garden": "quest_garden",
 	"waterheart": "quest_waterheart", "tidewatch": "quest_tidewatch", "locket": "quest_locket", "bells": "quest_bells",
